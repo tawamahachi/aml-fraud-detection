@@ -1,0 +1,366 @@
+import pandas as pd
+import numpy as np
+from typing import Dict
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from sanctions_screening.sanctions_matcher import SanctionsMatcher
+
+class IntegratedAMLSystem:
+    """
+    Integrated AML system combining fraud detection and sanctions screening
+    """
+    
+    def __init__(self,
+                 isolation_forest_path: str,
+                 lightgbm_path: str,
+                 feature_engineer_path: str,
+                 sanctions_list_path: str = None,
+                 use_api_sanctions: bool = True,
+                 cache_dir: str = 'data/sanctions_lists',
+                 cache_hours: int = 24):
+        """
+        Initialize integrated system
+
+        Args:
+            isolation_forest_path: Path to Isolation Forest model
+            lightgbm_path: Path to LightGBM model
+            feature_engineer_path: Path to feature engineer
+            sanctions_list_path: Path to sanctions list CSV (optional if using API)
+            use_api_sanctions: Use API to fetch live sanctions lists (default: True)
+            cache_dir: Directory to cache downloaded sanctions lists
+            cache_hours: Hours before sanctions cache expires
+        """
+        print("="*70)
+        print("🛡️  INITIALIZING INTEGRATED AML SYSTEM")
+        print("="*70)
+
+        # Load fraud detection system
+        print("\n📊 Loading fraud detection models...")
+        from fraud_detection.hybrid_predictor import HybridFraudDetector
+
+        self.fraud_detector = HybridFraudDetector(
+            isolation_forest_path=isolation_forest_path,
+            lightgbm_path=lightgbm_path,
+            feature_engineer_path=feature_engineer_path,
+            iso_threshold=0.3,  # Lower threshold for better detection
+            lgb_threshold=0.15,  # Very low threshold to catch more suspicious patterns
+            use_ensemble=False  # Use LightGBM only (more accurate)
+        )
+
+        # Load sanctions matcher
+        print("\n🔍 Loading sanctions screening...")
+        self.sanctions_matcher = SanctionsMatcher(
+            exact_match_threshold=100,
+            fuzzy_match_threshold=85,
+            phonetic_match_threshold=80,
+            use_api=use_api_sanctions,
+            cache_dir=cache_dir,
+            cache_hours=cache_hours
+        )
+
+        # Load sanctions list (from API or file)
+        if use_api_sanctions:
+            self.sanctions_matcher.load_sanctions_list()
+        else:
+            if sanctions_list_path is None:
+                raise ValueError("sanctions_list_path is required when use_api_sanctions=False")
+            self.sanctions_matcher.load_sanctions_list(sanctions_list_path)
+
+        print("\n✅ Integrated AML system ready!")
+    
+    def screen_transaction(self, 
+                          transaction: Dict, 
+                          customer: Dict,
+                          sender_name: str = None,
+                          receiver_name: str = None) -> Dict:
+        """
+        Complete AML screening: fraud detection + sanctions check
+        
+        Args:
+            transaction: Transaction data
+            customer: Customer data
+            sender_name: Sender's name (optional, defaults to customer)
+            receiver_name: Receiver's name (required)
+            
+        Returns:
+            Complete screening result
+        """
+        # Step 1: Fraud Detection
+        fraud_result = self.fraud_detector.predict_single(transaction, customer)
+
+        # Debug: Print fraud detection results
+        print(f"💳 TXN {transaction.get('transaction_id')}: Amount=${transaction['amount']:.2f} | "
+              f"LGB Prob={fraud_result['lightgbm_probability']:.3f} | "
+              f"ISO Score={fraud_result['isolation_forest_score']:.3f} | "
+              f"Fraud={fraud_result['is_fraud']}")
+
+        # Rule-based fraud detection (complement ML model)
+        rule_based_fraud = self._check_rule_based_fraud(transaction, customer)
+        if rule_based_fraud['is_suspicious']:
+            fraud_result['is_fraud'] = True
+            fraud_result['confidence'] = max(fraud_result['confidence'], rule_based_fraud['confidence'])
+            fraud_result['risk_level'] = rule_based_fraud['risk_level']
+            print(f"  🚨 RULE-BASED FRAUD DETECTED: {rule_based_fraud['reason']}")
+
+        # Step 2: Sanctions Screening (only if fraud detected or high value)
+        run_sanctions_check = (
+            fraud_result['is_fraud'] or 
+            transaction['amount'] > 5000 or
+            transaction['receiver_country'] in ['IR', 'KP', 'SY', 'CU', 'VE']
+        )
+        
+        if run_sanctions_check:
+            # Use customer name if sender_name not provided
+            if sender_name is None:
+                sender_name = f"Customer {customer['customer_id']}"
+            
+            # Check sanctions
+            sanctions_result = self.sanctions_matcher.check_transaction(
+                sender_name=sender_name,
+                receiver_name=receiver_name if receiver_name else "Unknown Receiver",
+                sender_country=transaction.get('sender_country'),
+                receiver_country=transaction.get('receiver_country')
+            )
+        else:
+            sanctions_result = {
+                'transaction_sanctioned': False,
+                'overall_confidence': 0,
+                'sender_check': {'is_match': False, 'match_type': 'SKIPPED'},
+                'receiver_check': {'is_match': False, 'match_type': 'SKIPPED'},
+                'risk_level': 'NOT_CHECKED'
+            }
+        
+        # Step 3: Combine Results
+        combined_result = self._combine_results(fraud_result, sanctions_result, transaction)
+        
+        return combined_result
+
+    def _check_rule_based_fraud(self, transaction: Dict, customer: Dict) -> Dict:
+        """
+        Rule-based fraud detection for known patterns
+        Complements ML model with explicit rules
+        """
+        amount = transaction.get('amount', 0)
+        receiver_country = transaction.get('receiver_country', '')
+
+        # Rule 1: Structuring (just below $10k reporting threshold)
+        if 9000 <= amount < 10000:
+            return {
+                'is_suspicious': True,
+                'confidence': 0.75,
+                'risk_level': 'HIGH',
+                'reason': 'Structuring - Amount just below $10k threshold'
+            }
+
+        # Rule 2: Unusually high value (>$20k)
+        if amount > 20000:
+            return {
+                'is_suspicious': True,
+                'confidence': 0.70,
+                'risk_level': 'HIGH',
+                'reason': f'High value transaction - ${amount:,.2f}'
+            }
+
+        # Rule 3: High-risk country
+        high_risk_countries = ['IR', 'KP', 'SY', 'AF', 'YE', 'VE', 'CU']
+        if receiver_country in high_risk_countries:
+            return {
+                'is_suspicious': True,
+                'confidence': 0.65,
+                'risk_level': 'HIGH',
+                'reason': f'High-risk destination country: {receiver_country}'
+            }
+
+        # Rule 4: Moderate high value
+        if amount > 15000:
+            return {
+                'is_suspicious': True,
+                'confidence': 0.55,
+                'risk_level': 'MEDIUM',
+                'reason': f'Elevated transaction amount - ${amount:,.2f}'
+            }
+
+        return {
+            'is_suspicious': False,
+            'confidence': 0,
+            'risk_level': 'LOW',
+            'reason': None
+        }
+
+    def _combine_results(self, fraud_result: Dict, sanctions_result: Dict, transaction: Dict) -> Dict:
+        """Combine fraud detection and sanctions results"""
+        
+        # Determine final decision
+        is_blocked = sanctions_result['transaction_sanctioned']
+        is_flagged = fraud_result['is_fraud'] or sanctions_result['transaction_sanctioned']
+        
+        # Determine overall risk
+        if sanctions_result['transaction_sanctioned']:
+            if sanctions_result['risk_level'] == 'CRITICAL':
+                overall_risk = 'CRITICAL'
+            else:
+                overall_risk = 'HIGH'
+        elif fraud_result['risk_level'] == 'HIGH':
+            overall_risk = 'HIGH'
+        elif fraud_result['risk_level'] == 'MEDIUM' or sanctions_result['risk_level'] == 'HIGH':
+            overall_risk = 'MEDIUM'
+        else:
+            overall_risk = 'LOW'
+        
+        # Determine actions
+        actions = self._determine_actions(is_blocked, overall_risk, fraud_result, sanctions_result)
+        
+        return {
+            'transaction_id': transaction.get('transaction_id', 'N/A'),
+            'timestamp': str(transaction.get('timestamp', '')),
+            'amount': transaction.get('amount', 0),
+            
+            # Overall assessment
+            'is_blocked': is_blocked,
+            'is_flagged': is_flagged,
+            'overall_risk_level': overall_risk,
+            
+            # Fraud detection results
+            'fraud_detected': fraud_result['is_fraud'],
+            'fraud_confidence': fraud_result['confidence'],
+            'fraud_risk_level': fraud_result['risk_level'],
+            'iso_score': fraud_result['isolation_forest_score'],
+            'lgb_probability': fraud_result['lightgbm_probability'],
+            
+            # Sanctions results
+            'sanctions_match': sanctions_result['transaction_sanctioned'],
+            'sanctions_confidence': sanctions_result['overall_confidence'],
+            'sanctions_risk_level': sanctions_result['risk_level'],
+            'sender_sanctioned': sanctions_result['sender_check']['is_match'],
+            'receiver_sanctioned': sanctions_result['receiver_check']['is_match'],
+            
+            # Actions
+            'actions': actions,
+            
+            # Full details
+            'fraud_details': fraud_result,
+            'sanctions_details': sanctions_result
+        }
+    
+    def _determine_actions(self, is_blocked: bool, overall_risk: str, 
+                          fraud_result: Dict, sanctions_result: Dict) -> list[str]:
+        """Determine required actions"""
+        actions = []
+        
+        if is_blocked:
+            actions.append("🚫 BLOCK TRANSACTION IMMEDIATELY")
+            actions.append("📋 File Suspicious Activity Report (SAR)")
+            actions.append("👮 Notify law enforcement")
+            actions.append("🔒 Freeze related accounts")
+        
+        if overall_risk == 'CRITICAL':
+            actions.append("🚨 CRITICAL ALERT - Immediate escalation required")
+            actions.append("📞 Contact compliance officer")
+        
+        if overall_risk == 'HIGH':
+            actions.append("⚠️  Hold transaction for Tier 2 review")
+            actions.append("🔍 Conduct enhanced due diligence")
+            actions.append("📄 Request additional documentation")
+        
+        if overall_risk == 'MEDIUM':
+            actions.append("📌 Flag for Tier 1 review")
+            actions.append("👁️  Monitor customer activity (48 hours)")
+        
+        if fraud_result['is_fraud']:
+            actions.append("🔎 Investigate fraud patterns")
+            actions.append("📊 Review customer transaction history")
+        
+        if sanctions_result['transaction_sanctioned']:
+            actions.append("📋 Document sanctions match details")
+            actions.append("✉️  Report to OFAC (if US-related)")
+        
+        if not actions:
+            actions.append("✅ Process transaction normally")
+        
+        return actions
+
+
+if __name__ == "__main__":
+    print("\n" + "="*70)
+    print("INTEGRATED AML SYSTEM - TEST")
+    print("="*70)
+    
+    # Initialize integrated system
+    system = IntegratedAMLSystem(
+        isolation_forest_path='../../data/models/isolation_forest_detector.pkl',
+        lightgbm_path='../../data/models/lightgbm_classifier.pkl',
+        feature_engineer_path='../../data/models/feature_engineer.pkl',
+        sanctions_list_path='../../data/sanctions_lists/master_sanctions_list.csv'
+    )
+    
+    # Load test data
+    print("\n📂 Loading test data...")
+    transactions = pd.read_csv('../../data/processed/test_predictions.csv')
+    transactions['timestamp'] = pd.to_datetime(transactions['timestamp'])
+    customers = pd.read_csv('../../data/raw/customers.csv')
+    sanctions = pd.read_csv('../../data/sanctions_lists/master_sanctions_list.csv')
+    
+    # Test 1: Normal transaction
+    print("\n" + "="*70)
+    print("TEST 1: Normal Transaction")
+    print("="*70)
+    
+    normal_txn = transactions[transactions['is_fraud'] == 0].iloc[0]
+    customer = customers[customers['customer_id'] == normal_txn['customer_id']].iloc[0]
+    
+    txn_dict = {
+        'transaction_id': normal_txn['transaction_id'],
+        'timestamp': normal_txn['timestamp'],
+        'customer_id': normal_txn['customer_id'],
+        'amount': normal_txn['amount'],
+        'currency': 'USD',
+        'transaction_type': normal_txn['transaction_type'],
+        'sender_country': normal_txn['sender_country'],
+        'receiver_country': normal_txn['receiver_country']
+    }
+    
+    result = system.screen_transaction(
+        transaction=txn_dict,
+        customer=customer.to_dict(),
+        sender_name="John Doe",
+        receiver_name="Jane Smith"
+    )
+    
+    print(f"\n📋 Screening Result:")
+    print(f"   - Transaction ID: {result['transaction_id']}")
+    print(f"   - Amount: ${result['amount']:,.2f}")
+    print(f"   - Overall Risk: {result['overall_risk_level']}")
+    print(f"   - Blocked: {result['is_blocked']}")
+    print(f"   - Fraud Detected: {result['fraud_detected']}")
+    print(f"   - Sanctions Match: {result['sanctions_match']}")
+    print(f"\n🔔 Required Actions:")
+    for action in result['actions']:
+        print(f"   {action}")
+    
+    # Test 2: Transaction with sanctioned entity
+    print("\n" + "="*70)
+    print("TEST 2: Transaction with Sanctioned Entity")
+    print("="*70)
+    
+    sanctioned_name = sanctions.iloc[0]['name']
+    print(f"\nUsing sanctioned entity: {sanctioned_name}")
+    
+    result = system.screen_transaction(
+        transaction=txn_dict,
+        customer=customer.to_dict(),
+        sender_name="John Doe",
+        receiver_name=sanctioned_name
+    )
+    
+    print(f"\n📋 Screening Result:")
+    print(f"   - Overall Risk: {result['overall_risk_level']}")
+    print(f"   - Blocked: {'YES 🚫' if result['is_blocked'] else 'NO'}")
+    print(f"   - Sanctions Match: {'YES ⚠️' if result['sanctions_match'] else 'NO'}")
+    print(f"   - Match Confidence: {result['sanctions_confidence']}%")
+    print(f"\n🔔 Required Actions:")
+    for action in result['actions']:
+        print(f"   {action}")
+    
+    print("\n✅ Testing complete!")

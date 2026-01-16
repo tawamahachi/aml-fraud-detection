@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python live_demo.py:*)",
+      "Bash(where:*)",
+      "Bash(python:*)",
+      "Bash(nul)",
+      "Bash(dir:*)",
+      "Bash(findstr:*)",
+      "Bash(del \"c:\\Users\\tawan\\Documents\\aml-fraud-detection\\src\\api\\aml_dashboard.html\" \"c:\\Users\\tawan\\Documents\\aml-fraud-detection\\src\\api\\dashboard.html\" \"c:\\Users\\tawan\\Documents\\aml-fraud-detection\\src\\osint\\dashboard.html\")",
+      "Bash(echo:*)",
+      "Bash(wc:*)",
+      "Bash(ls:*)",
+      "Bash(del \"c:\\Users\\tawan\\Documents\\aml-fraud-detection\\nul\" \"c:\\Users\\tawan\\Documents\\aml-fraud-detection\\COMMANDS.txt\")",
+      "Bash(rmdir:*)",
+      "Bash(find:*)",
+      "Bash(rm:*)",
+      "Bash(mv:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

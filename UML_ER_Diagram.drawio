@@ -1,0 +1,70 @@
+<mxfile host="65bd71144e">
+    <diagram id="AML-ERD" name="AML Database Schema">
+        <mxGraphModel dx="1200" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+
+                <!-- Transaction Entity -->
+                <mxCell id="Transaction" value="Transaction" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#dae8fc;strokeColor=#6c8ebf;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;" vertex="1" parent="1">
+                    <mxGeometry x="440" y="80" width="280" height="420" as="geometry"/>
+                </mxCell>
+                <mxCell id="tr_pk" value="PK  id: Integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1" vertex="1" parent="Transaction">
+                    <mxGeometry y="26" width="280" height="26" as="geometry"/>
+                </mxCell>
+                 <mxCell id="tr_dk" value="UK  transaction_id: String" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1" vertex="1" parent="Transaction">
+                    <mxGeometry y="52" width="280" height="26" as="geometry"/>
+                </mxCell>
+                <mxCell id="tr_fk" value="FK  customer_id: String" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1" vertex="1" parent="Transaction">
+                    <mxGeometry y="78" width="280" height="26" as="geometry"/>
+                </mxCell>
+                <mxCell id="tr_cols" value="    timestamp: DateTime&#10;    amount: Float&#10;    currency: String&#10;    transaction_type: String&#10;    sender_country: String&#10;    receiver_country: String&#10;    is_fraud: Boolean&#10;    fraud_confidence: Float&#10;    fraud_risk_level: String&#10;    is_sanctioned: Boolean&#10;    sanctions_confidence: Float&#10;    overall_risk_level: String&#10;    is_blocked: Boolean&#10;    is_flagged: Boolean&#10;    fraud_details: JSON&#10;    sanctions_details: JSON&#10;    processed_at: DateTime&#10;    processed_by: String&#10;    created_at: DateTime" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" vertex="1" parent="Transaction">
+                    <mxGeometry y="104" width="280" height="316" as="geometry"/>
+                </mxCell>
+
+                <!-- Customer Entity -->
+                <mxCell id="Customer" value="Customer" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#d5e8d4;strokeColor=#82b366;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="80" width="240" height="220" as="geometry"/>
+                </mxCell>
+                <mxCell id="cus_pk" value="PK  id: Integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1" vertex="1" parent="Customer">
+                    <mxGeometry y="26" width="240" height="26" as="geometry"/>
+                </mxCell>
+                <mxCell id="cus_uk" value="UK  customer_id: String" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1" vertex="1" parent="Customer">
+                    <mxGeometry y="52" width="240" height="26" as="geometry"/>
+                </mxCell>
+                <mxCell id="cus_cols" value="    name: String&#10;    email: String&#10;    country: String&#10;    account_age_days: Integer&#10;    kyc_status: String" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" vertex="1" parent="Customer">
+                    <mxGeometry y="78" width="240" height="142" as="geometry"/>
+                </mxCell>
+
+                <!-- Alert Entity -->
+                <mxCell id="Alert" value="Alert" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#e1d5e7;strokeColor=#9673a6;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;" vertex="1" parent="1">
+                    <mxGeometry x="840" y="80" width="280" height="340" as="geometry"/>
+                </mxCell>
+                <mxCell id="alert_pk" value="PK  id: Integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1" vertex="1" parent="Alert">
+                    <mxGeometry y="26" width="280" height="26" as="geometry"/>
+                </mxCell>
+                <mxCell id="alert_uk" value="UK  alert_id: String" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1" vertex="1" parent="Alert">
+                    <mxGeometry y="52" width="280" height="26" as="geometry"/>
+                </mxCell>
+                 <mxCell id="alert_fk" value="FK  transaction_id: String" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1" vertex="1" parent="Alert">
+                    <mxGeometry y="78" width="280" height="26" as="geometry"/>
+                </mxCell>
+                <mxCell id="alert_cols" value="    alert_type: String&#10;    risk_level: String&#10;    title: String&#10;    description: Text&#10;    status: String&#10;    priority: Integer&#10;    assigned_to: String&#10;    actions_required: JSON&#10;    actions_taken: JSON&#10;    created_at: DateTime&#10;    updated_at: DateTime&#10;    closed_at: DateTime&#10;    notes: Text" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" vertex="1" parent="Alert">
+                    <mxGeometry y="104" width="280" height="236" as="geometry"/>
+                </mxCell>
+      
+                <!-- Relationships -->
+                <!-- Customer 1:N Transaction -->
+                 <mxCell id="rel_cust_trans" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.25;entryDx=0;entryDy=0;exitX=1;exitY=0.25;exitDx=0;exitDy=0;endArrow=none;startArrow=diamondThin;startFill=1;endFill=0;" edge="1" parent="1" source="Customer" target="Transaction">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                 <!-- Transaction 1:0..1 Alert -->
+                 <mxCell id="rel_trans_alert" value="1:0..1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.25;entryDx=0;entryDy=0;exitX=1;exitY=0.25;exitDx=0;exitDy=0;endArrow=none;startArrow=diamondThin;startFill=1;endFill=0;" edge="1" parent="1" source="Transaction" target="Alert">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

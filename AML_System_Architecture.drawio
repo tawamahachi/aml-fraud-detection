@@ -1,0 +1,239 @@
+<mxfile host="65bd71144e">
+    <diagram id="AML-Architecture" name="System Architecture">
+        <mxGraphModel dx="1115" dy="1048" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1200" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="2" value="AML Fraud Detection System" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=16;" parent="1" vertex="1">
+                    <mxGeometry x="40" y="40" width="1520" height="1120" as="geometry"/>
+                </mxCell>
+                <mxCell id="3" value="&lt;&lt; Core ML Components &gt;&gt;" style="text;strokeColor=none;fillColor=none;align=center;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;fontSize=14;" parent="2" vertex="1">
+                    <mxGeometry y="40" width="1520" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="feature-engineer" value="FeatureEngineer" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="2" vertex="1">
+                    <mxGeometry x="40" y="90" width="320" height="240" as="geometry"/>
+                </mxCell>
+                <mxCell id="feature-engineer-attr" value="- customer_profiles: Dict&#xa;- scaler: StandardScaler&#xa;- feature_names: List[str]" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="feature-engineer" vertex="1">
+                    <mxGeometry y="26" width="320" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="feature-engineer-line" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" parent="feature-engineer" vertex="1">
+                    <mxGeometry y="80" width="320" height="8" as="geometry"/>
+                </mxCell>
+                <mxCell id="feature-engineer-methods" value="+ fit(transactions, customers): void&#xa;+ transform(transactions, customers): DataFrame&#xa;+ calculate_velocity_features(): DataFrame&#xa;+ calculate_amount_features(): DataFrame&#xa;+ calculate_behavioral_features(): DataFrame&#xa;+ calculate_risk_features(): DataFrame&#xa;+ get_feature_names(): List[str]" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="feature-engineer" vertex="1">
+                    <mxGeometry y="88" width="320" height="152" as="geometry"/>
+                </mxCell>
+                <mxCell id="iso-forest" value="IsolationForestDetector" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#fff2cc;strokeColor=#d6b656;" parent="2" vertex="1">
+                    <mxGeometry x="400" y="90" width="340" height="280" as="geometry"/>
+                </mxCell>
+                <mxCell id="iso-forest-attr" value="- model: IsolationForest&#xa;- scaler: StandardScaler&#xa;- n_estimators: int = 200&#xa;- contamination: float = 0.05&#xa;- max_samples: int = 256&#xa;- feature_names: List[str]&#xa;- trained_at: datetime" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="iso-forest" vertex="1">
+                    <mxGeometry y="26" width="340" height="114" as="geometry"/>
+                </mxCell>
+                <mxCell id="iso-forest-line" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" parent="iso-forest" vertex="1">
+                    <mxGeometry y="140" width="340" height="8" as="geometry"/>
+                </mxCell>
+                <mxCell id="iso-forest-methods" value="+ fit(X, feature_names): void&#xa;+ predict(X): ndarray&#xa;+ predict_proba(X): ndarray&#xa;+ find_optimal_threshold(X, y): float&#xa;+ evaluate(X, y, threshold): Dict&#xa;+ save(path): void&#xa;+ load(path): IsolationForestDetector" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="iso-forest" vertex="1">
+                    <mxGeometry y="148" width="340" height="132" as="geometry"/>
+                </mxCell>
+                <mxCell id="lightgbm" value="LightGBMFraudClassifier" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#ffe6cc;strokeColor=#d79b00;" parent="2" vertex="1">
+                    <mxGeometry x="780" y="90" width="380" height="310" as="geometry"/>
+                </mxCell>
+                <mxCell id="lightgbm-attr" value="- model: lgb.Booster&#xa;- learning_rate: float = 0.05&#xa;- n_estimators: int = 300&#xa;- max_depth: int = 7&#xa;- num_leaves: int = 31&#xa;- feature_names: List[str]&#xa;- feature_importance: DataFrame&#xa;- trained_at: datetime" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="lightgbm" vertex="1">
+                    <mxGeometry y="26" width="380" height="124" as="geometry"/>
+                </mxCell>
+                <mxCell id="lightgbm-line" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" parent="lightgbm" vertex="1">
+                    <mxGeometry y="150" width="380" height="8" as="geometry"/>
+                </mxCell>
+                <mxCell id="lightgbm-methods" value="+ fit(X, y, feature_names, handle_imbalance): void&#xa;+ predict(X): ndarray&#xa;+ predict_proba(X): ndarray&#xa;+ find_optimal_threshold(X, y, metric): float&#xa;+ evaluate(X, y, threshold): Dict&#xa;+ get_feature_importance(): DataFrame&#xa;+ plot_performance(X, y, save_path): void&#xa;+ save(path): void&#xa;+ load(path): LightGBMFraudClassifier" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="lightgbm" vertex="1">
+                    <mxGeometry y="158" width="380" height="152" as="geometry"/>
+                </mxCell>
+                <mxCell id="hybrid" value="HybridFraudDetector" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#f8cecc;strokeColor=#b85450;" parent="2" vertex="1">
+                    <mxGeometry x="1200" y="90" width="280" height="280" as="geometry"/>
+                </mxCell>
+                <mxCell id="hybrid-attr" value="- iso_detector: IsolationForestDetector&#xa;- lgb_classifier: LightGBMFraudClassifier&#xa;- feature_engineer: FeatureEngineer&#xa;- iso_threshold: float = 0.5&#xa;- lgb_threshold: float = 0.5&#xa;- use_ensemble: bool = True" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="hybrid" vertex="1">
+                    <mxGeometry y="26" width="280" height="104" as="geometry"/>
+                </mxCell>
+                <mxCell id="hybrid-line" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" parent="hybrid" vertex="1">
+                    <mxGeometry y="130" width="280" height="8" as="geometry"/>
+                </mxCell>
+                <mxCell id="hybrid-methods" value="+ predict(transaction, customer): Dict&#xa;+ predict_batch(transactions, customers): List&#xa;+ get_detailed_prediction(txn, cust): Dict&#xa;+ set_thresholds(iso, lgb): void&#xa;+ evaluate_hybrid(X, y): Dict" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="hybrid" vertex="1">
+                    <mxGeometry y="138" width="280" height="142" as="geometry"/>
+                </mxCell>
+                <mxCell id="divider1" value="&lt;&lt; Sanctions Screening &gt;&gt;" style="text;strokeColor=none;fillColor=none;align=center;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;fontSize=14;" parent="2" vertex="1">
+                    <mxGeometry y="410" width="1520" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="sanctions-matcher" value="SanctionsMatcher" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#e1d5e7;strokeColor=#9673a6;" parent="2" vertex="1">
+                    <mxGeometry x="40" y="460" width="380" height="260" as="geometry"/>
+                </mxCell>
+                <mxCell id="sanctions-matcher-attr" value="- sanctions_list: DataFrame&#xa;- sanctions_dict: Dict&#xa;- exact_match_threshold: int = 100&#xa;- fuzzy_match_threshold: int = 85&#xa;- phonetic_match_threshold: int = 80&#xa;- use_api: bool = True&#xa;- api_client: SanctionsAPIClient" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="sanctions-matcher" vertex="1">
+                    <mxGeometry y="26" width="380" height="114" as="geometry"/>
+                </mxCell>
+                <mxCell id="sanctions-matcher-line" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" parent="sanctions-matcher" vertex="1">
+                    <mxGeometry y="140" width="380" height="8" as="geometry"/>
+                </mxCell>
+                <mxCell id="sanctions-matcher-methods" value="+ load_sanctions_list(path): void&#xa;+ screen_entity(name, country, dob): Dict&#xa;+ fuzzy_match(name, threshold): List[Tuple]&#xa;+ exact_match(name): bool&#xa;+ phonetic_match(name): List[Tuple]&#xa;+ batch_screen(entities): List[Dict]" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="sanctions-matcher" vertex="1">
+                    <mxGeometry y="148" width="380" height="112" as="geometry"/>
+                </mxCell>
+                <mxCell id="integrated-aml" value="IntegratedAMLSystem" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#d0cee2;strokeColor=#56517e;" parent="2" vertex="1">
+                    <mxGeometry x="460" y="460" width="380" height="260" as="geometry"/>
+                </mxCell>
+                <mxCell id="integrated-aml-attr" value="- fraud_detector: HybridFraudDetector&#xa;- sanctions_matcher: SanctionsMatcher&#xa;- enable_fraud_detection: bool = True&#xa;- enable_sanctions_screening: bool = True&#xa;- alert_threshold: float = 0.7&#xa;- auto_block: bool = False" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="integrated-aml" vertex="1">
+                    <mxGeometry y="26" width="380" height="104" as="geometry"/>
+                </mxCell>
+                <mxCell id="integrated-aml-line" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" parent="integrated-aml" vertex="1">
+                    <mxGeometry y="130" width="380" height="8" as="geometry"/>
+                </mxCell>
+                <mxCell id="integrated-aml-methods" value="+ screen_transaction(txn, customer): Dict&#xa;+ screen_customer(customer): Dict&#xa;+ screen_batch(transactions, customers): List[Dict]&#xa;+ generate_alert(screening_result): Alert&#xa;+ configure(fraud_enabled, sanctions_enabled): void&#xa;+ get_statistics(): Dict" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="integrated-aml" vertex="1">
+                    <mxGeometry y="138" width="380" height="122" as="geometry"/>
+                </mxCell>
+                <mxCell id="api-client" value="SanctionsAPIClient" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#b1ddf0;strokeColor=#10739e;" parent="2" vertex="1">
+                    <mxGeometry x="880" y="460" width="340" height="200" as="geometry"/>
+                </mxCell>
+                <mxCell id="api-client-attr" value="- base_url: str&#xa;- api_key: str&#xa;- cache_dir: str&#xa;- cache_hours: int = 24&#xa;- session: requests.Session" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="api-client" vertex="1">
+                    <mxGeometry y="26" width="340" height="84" as="geometry"/>
+                </mxCell>
+                <mxCell id="api-client-line" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" parent="api-client" vertex="1">
+                    <mxGeometry y="110" width="340" height="8" as="geometry"/>
+                </mxCell>
+                <mxCell id="api-client-methods" value="+ fetch_ofac_list(): DataFrame&#xa;+ fetch_un_list(): DataFrame&#xa;+ fetch_eu_list(): DataFrame&#xa;+ get_consolidated_list(): DataFrame&#xa;+ is_cache_valid(): bool" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="api-client" vertex="1">
+                    <mxGeometry y="118" width="340" height="82" as="geometry"/>
+                </mxCell>
+                <mxCell id="divider2" value="&lt;&lt; API Layer &gt;&gt;" style="text;strokeColor=none;fillColor=none;align=center;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;fontSize=14;" parent="2" vertex="1">
+                    <mxGeometry y="750" width="1520" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="fastapi" value="FastAPI Application" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#fad9d5;strokeColor=#ae4132;" parent="2" vertex="1">
+                    <mxGeometry x="40" y="800" width="360" height="260" as="geometry"/>
+                </mxCell>
+                <mxCell id="fastapi-attr" value="- aml_system: IntegratedAMLSystem&#xa;- database: SQLAlchemy Database&#xa;- cors_middleware: CORSMiddleware&#xa;- static_files: StaticFiles" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="fastapi" vertex="1">
+                    <mxGeometry y="26" width="360" height="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="fastapi-line" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" parent="fastapi" vertex="1">
+                    <mxGeometry y="100" width="360" height="8" as="geometry"/>
+                </mxCell>
+                <mxCell id="fastapi-methods" value="+ POST /screen: screen_transaction()&#xa;+ POST /screen-customer: screen_customer()&#xa;+ GET /alerts: get_alerts()&#xa;+ GET /stats: get_dashboard_stats()&#xa;+ GET /health: health_check()&#xa;+ POST /batch-screen: batch_screen()&#xa;+ GET /transactions/{id}: get_transaction()&#xa;+ WebSocket /ws: real_time_updates()" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="fastapi" vertex="1">
+                    <mxGeometry y="108" width="360" height="152" as="geometry"/>
+                </mxCell>
+                <mxCell id="database" value="Database Models (SQLAlchemy)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#fad7ac;strokeColor=#b46504;" parent="2" vertex="1">
+                    <mxGeometry x="440" y="800" width="340" height="260" as="geometry"/>
+                </mxCell>
+                <mxCell id="database-attr" value="&lt;&lt;Tables&gt;&gt;&#xa;• Transaction&#xa;   - id, transaction_id, customer_id&#xa;   - amount, currency, timestamp&#xa;   - fraud_score, sanctions_score&#xa;   - status, risk_level&#xa;• Alert&#xa;   - id, transaction_id, alert_type&#xa;   - severity, status, created_at&#xa;• Customer&#xa;   - id, customer_id, name&#xa;   - country, risk_rating, account_age" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="database" vertex="1">
+                    <mxGeometry y="26" width="340" height="214" as="geometry"/>
+                </mxCell>
+                <mxCell id="data-models" value="Pydantic Models" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#b0e3e6;strokeColor=#0e8088;" parent="2" vertex="1">
+                    <mxGeometry x="820" y="800" width="340" height="220" as="geometry"/>
+                </mxCell>
+                <mxCell id="data-models-attr" value="• TransactionRequest&#xa;• CustomerInfo&#xa;• ScreeningResponse&#xa;• FraudResult&#xa;• SanctionsResult&#xa;• AlertResponse&#xa;• DashboardStats&#xa;• HealthCheck" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="data-models" vertex="1">
+                    <mxGeometry y="26" width="340" height="194" as="geometry"/>
+                </mxCell>
+                <mxCell id="frontend" value="Frontend Dashboard (HTML/JS)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#f9f7ed;strokeColor=#36393d;" parent="2" vertex="1">
+                    <mxGeometry x="1200" y="800" width="280" height="180" as="geometry"/>
+                </mxCell>
+                <mxCell id="frontend-attr" value="• Real-time transaction monitoring&#xa;• Alert dashboard&#xa;• Transaction history&#xa;• Statistics &amp; charts&#xa;• Manual review interface&#xa;• Search &amp; filter capabilities" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="frontend" vertex="1">
+                    <mxGeometry y="26" width="280" height="154" as="geometry"/>
+                </mxCell>
+                <mxCell id="edge1" value="" style="endArrow=diamondThin;endFill=1;endSize=24;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="2" source="feature-engineer-attr" target="iso-forest-attr" edge="1">
+                    <mxGeometry width="160" relative="1" as="geometry">
+                        <mxPoint x="580" y="340" as="sourcePoint"/>
+                        <mxPoint x="740" y="340" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge2" value="" style="endArrow=diamondThin;endFill=1;endSize=24;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="2" source="feature-engineer-attr" target="lightgbm-attr" edge="1">
+                    <mxGeometry width="160" relative="1" as="geometry">
+                        <mxPoint x="580" y="340" as="sourcePoint"/>
+                        <mxPoint x="740" y="340" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge3" value="uses" style="endArrow=open;endFill=1;endSize=12;html=1;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;dashed=1;" parent="2" source="hybrid" target="iso-forest" edge="1">
+                    <mxGeometry width="160" relative="1" as="geometry">
+                        <mxPoint x="1160" y="180" as="sourcePoint"/>
+                        <mxPoint x="760" y="180" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="1180" y="160"/>
+                            <mxPoint x="1180" y="50"/>
+                            <mxPoint x="380" y="50"/>
+                            <mxPoint x="380" y="160"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge4" value="uses" style="endArrow=open;endFill=1;endSize=12;html=1;exitX=0.75;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;dashed=1;" parent="2" source="hybrid" target="lightgbm" edge="1">
+                    <mxGeometry width="160" relative="1" as="geometry">
+                        <mxPoint x="1160" y="90" as="sourcePoint"/>
+                        <mxPoint x="970" y="70" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="1410" y="70"/>
+                            <mxPoint x="970" y="70"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge5" value="uses" style="endArrow=open;endFill=1;endSize=12;html=1;exitX=0.25;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;dashed=1;" parent="2" source="hybrid" target="feature-engineer" edge="1">
+                    <mxGeometry width="160" relative="1" as="geometry">
+                        <mxPoint x="1000" y="90" as="sourcePoint"/>
+                        <mxPoint x="200" y="70" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="1270" y="70"/>
+                            <mxPoint x="200" y="70"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge6" value="uses" style="endArrow=open;endFill=1;endSize=12;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;dashed=1;" parent="2" source="sanctions-matcher" target="api-client-attr" edge="1">
+                    <mxGeometry width="160" relative="1" as="geometry">
+                        <mxPoint x="420" y="560" as="sourcePoint"/>
+                        <mxPoint x="580" y="560" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="230" y="440"/>
+                            <mxPoint x="860" y="440"/>
+                            <mxPoint x="860" y="528"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge7" value="uses" style="endArrow=open;endFill=1;endSize=12;html=1;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;dashed=1;" parent="2" source="integrated-aml" target="hybrid" edge="1">
+                    <mxGeometry width="160" relative="1" as="geometry">
+                        <mxPoint x="860" y="560" as="sourcePoint"/>
+                        <mxPoint x="1020" y="560" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="1180" y="525"/>
+                            <mxPoint x="1180" y="160"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge8" value="uses" style="endArrow=open;endFill=1;endSize=12;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;dashed=1;" parent="2" source="integrated-aml-attr" target="sanctions-matcher-attr" edge="1">
+                    <mxGeometry width="160" relative="1" as="geometry">
+                        <mxPoint x="440" y="580" as="sourcePoint"/>
+                        <mxPoint x="600" y="580" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge9" value="uses" style="endArrow=open;endFill=1;endSize=12;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;dashed=1;" parent="2" source="fastapi" target="integrated-aml" edge="1">
+                    <mxGeometry width="160" relative="1" as="geometry">
+                        <mxPoint x="220" y="780" as="sourcePoint"/>
+                        <mxPoint x="380" y="780" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="220" y="780"/>
+                            <mxPoint x="555" y="780"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge10" value="stores" style="endArrow=open;endFill=1;endSize=12;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;dashed=1;" parent="2" source="fastapi-attr" target="database-attr" edge="1">
+                    <mxGeometry width="160" relative="1" as="geometry">
+                        <mxPoint x="420" y="920" as="sourcePoint"/>
+                        <mxPoint x="580" y="920" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge11" value="validates" style="endArrow=open;endFill=1;endSize=12;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;dashed=1;" parent="2" source="database-attr" target="data-models-attr" edge="1">
+                    <mxGeometry width="160" relative="1" as="geometry">
+                        <mxPoint x="800" y="960" as="sourcePoint"/>
+                        <mxPoint x="960" y="960" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge12" value="HTTP/WebSocket" style="endArrow=open;endFill=1;endSize=12;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.75;entryY=1;entryDx=0;entryDy=0;dashed=1;" parent="2" source="frontend" target="fastapi" edge="1">
+                    <mxGeometry width="160" relative="1" as="geometry">
+                        <mxPoint x="1340" y="780" as="sourcePoint"/>
+                        <mxPoint x="1500" y="780" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="1340" y="780"/>
+                            <mxPoint x="310" y="780"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

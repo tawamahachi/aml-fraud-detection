@@ -1,0 +1,182 @@
+<mxfile host="65bd71144e">
+    <diagram id="AML-Sequence" name="Transaction Screening Sequence">
+        <mxGraphModel dx="1200" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+
+                <!-- Lifelines -->
+                <mxCell id="Client" value=":Client (Web/API)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="40" width="100" height="700" as="geometry"/>
+                </mxCell>
+                <mxCell id="API" value=":FastAPI" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+                    <mxGeometry x="200" y="40" width="100" height="700" as="geometry"/>
+                </mxCell>
+                <mxCell id="AMLSystem" value=":IntegratedAMLSystem" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+                    <mxGeometry x="380" y="40" width="140" height="700" as="geometry"/>
+                </mxCell>
+                <mxCell id="HybridFraud" value=":HybridFraudDetector" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+                    <mxGeometry x="580" y="40" width="140" height="700" as="geometry"/>
+                </mxCell>
+                <mxCell id="Sanctions" value=":SanctionsMatcher" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+                    <mxGeometry x="780" y="40" width="120" height="700" as="geometry"/>
+                </mxCell>
+                <mxCell id="Database" value=":Database" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+                    <mxGeometry x="960" y="40" width="100" height="700" as="geometry"/>
+                </mxCell>
+
+                <!-- Messages -->
+                <!-- 1. Request -->
+                <mxCell id="msg1" value="POST /screen (transaction)" style="html=1;verticalAlign=bottom;endArrow=block;entryX=0;entryY=0;" edge="1" parent="1" source="Client" target="API">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="90" y="100" as="sourcePoint"/>
+                        <mxPoint x="195" y="100" as="targetPoint"/>
+                        <Array as="points">
+                             <mxPoint x="160" y="100"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <!-- Activation Bar: API -->
+                <mxCell id="act_api" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;" vertex="1" parent="API">
+                    <mxGeometry x="45" y="60" width="10" height="600" as="geometry"/>
+                </mxCell>
+
+                <!-- 2. Screen Call -->
+                <mxCell id="msg2" value="screen_transaction(txn)" style="html=1;verticalAlign=bottom;endArrow=block;entryX=0;entryY=0;" edge="1" parent="1" source="API" target="AMLSystem">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="255" y="130" as="sourcePoint"/>
+                        <mxPoint x="445" y="130" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="320" y="130"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <!-- Activation Bar: AMLSystem -->
+                <mxCell id="act_aml" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;" vertex="1" parent="AMLSystem">
+                    <mxGeometry x="65" y="90" width="10" height="520" as="geometry"/>
+                </mxCell>
+
+                <!-- PARALLEL PROCESSING -->
+                <mxCell id="frame_par" value="par" style="shape=umlFrame;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+                    <mxGeometry x="360" y="150" width="580" height="260" as="geometry"/>
+                </mxCell>
+
+                <!-- 3. Fraud Detection -->
+                <mxCell id="msg3" value="predict(txn)" style="html=1;verticalAlign=bottom;endArrow=block;entryX=0;entryY=0;" edge="1" parent="1" source="AMLSystem" target="HybridFraud">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="455" y="180" as="sourcePoint"/>
+                        <mxPoint x="645" y="180" as="targetPoint"/>
+                         <Array as="points">
+                            <mxPoint x="520" y="180"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                 <!-- Activation Bar: HybridFraud -->
+                <mxCell id="act_fraud" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;" vertex="1" parent="HybridFraud">
+                    <mxGeometry x="65" y="140" width="10" height="100" as="geometry"/>
+                </mxCell>
+                
+                <mxCell id="msg4" value="fraud_result" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;exitX=0;exitY=1;" edge="1" parent="1" source="HybridFraud" target="AMLSystem">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="645" y="240" as="sourcePoint"/>
+                        <mxPoint x="455" y="240" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="520" y="240"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- Divider -->
+                 <mxCell id="div_par" value="" style="shape=line;html=1;strokeWidth=1;strokeColor=#000000;dashed=1;" vertex="1" parent="1">
+                    <mxGeometry x="360" y="270" width="580" height="10" as="geometry"/>
+                </mxCell>
+
+
+                <!-- 4. Sanctions Screening -->
+                <mxCell id="msg5" value="screen_entity(name)" style="html=1;verticalAlign=bottom;endArrow=block;entryX=0;entryY=0;" edge="1" parent="1" source="AMLSystem" target="Sanctions">
+                    <mxGeometry relative="1" as="geometry">
+                         <mxPoint x="455" y="300" as="sourcePoint"/>
+                         <mxPoint x="835" y="300" as="targetPoint"/>
+                          <Array as="points">
+                            <mxPoint x="620" y="300"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                 <!-- Activation Bar: Sanctions -->
+                <mxCell id="act_sanc" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;" vertex="1" parent="Sanctions">
+                    <mxGeometry x="55" y="260" width="10" height="100" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="msg6" value="sanctions_result" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;exitX=0;exitY=1;" edge="1" parent="1" source="Sanctions" target="AMLSystem">
+                    <mxGeometry relative="1" as="geometry">
+                         <mxPoint x="835" y="360" as="sourcePoint"/>
+                         <mxPoint x="455" y="360" as="targetPoint"/>
+                         <Array as="points">
+                            <mxPoint x="620" y="360"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 5. Generate Alert -->
+                 <mxCell id="msg7" value="generate_alert(combined_result)" style="html=1;verticalAlign=bottom;endArrow=block;entryX=1;entryY=0;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="AMLSystem" target="AMLSystem">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="455" y="440" as="sourcePoint"/>
+                        <mxPoint x="460" y="470" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="500" y="440"/>
+                            <mxPoint x="500" y="470"/>
+                        </Array>
+                    </mxGeometry>
+                 </mxCell>
+
+                 <!-- 6. Persist -->
+                 <mxCell id="msg8" value="save(transaction, alert)" style="html=1;verticalAlign=bottom;endArrow=block;entryX=0;entryY=0;" edge="1" parent="1" source="AMLSystem" target="Database">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="455" y="500" as="sourcePoint"/>
+                        <mxPoint x="1005" y="500" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="710" y="500"/>
+                        </Array>
+                    </mxGeometry>
+                 </mxCell>
+                  <!-- Activation Bar: Database -->
+                <mxCell id="act_db" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;" vertex="1" parent="Database">
+                    <mxGeometry x="45" y="460" width="10" height="60" as="geometry"/>
+                </mxCell>
+
+                 <mxCell id="msg9" value="return confirmation" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;exitX=0;exitY=1;" edge="1" parent="1" source="Database" target="AMLSystem">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="1005" y="540" as="sourcePoint"/>
+                        <mxPoint x="455" y="540" as="targetPoint"/>
+                         <Array as="points">
+                            <mxPoint x="710" y="540"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+
+                 <!-- 7. Return to API -->
+                 <mxCell id="msg10" value="screening_response" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;exitX=0;exitY=1;" edge="1" parent="1" source="AMLSystem" target="API">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="445" y="580" as="sourcePoint"/>
+                        <mxPoint x="255" y="580" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="320" y="580"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                
+                <!-- 8. Return to Client -->
+                 <mxCell id="msg11" value="200 OK (risk_status)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;exitX=0;exitY=1;" edge="1" parent="1" source="API" target="Client">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="245" y="620" as="sourcePoint"/>
+                        <mxPoint x="90" y="620" as="targetPoint"/>
+                        <Array as="points">
+                             <mxPoint x="160" y="620"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

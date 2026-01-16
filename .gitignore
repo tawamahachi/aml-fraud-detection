@@ -1,0 +1,62 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Environment variables
+.env
+.env.local
+
+# Data files (adjust as needed)
+data/raw/*.csv
+data/processed/*.csv
+data/models/*.pkl
+data/models/*.json
+data/models/*.png
+data/reports/*.xlsx
+data/reports/*.csv
+data/reports/*.json
+data/sanctions_lists/*.csv
+data/sanctions_lists/*.xml
+
+# Logs
+logs/
+*.log
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/
+
+# Testing
+.coverage
+.pytest_cache/
+htmlcov/
+
+# OS
+Thumbs.db
+nul
+
+# Temporary files
+*.tmp
+*.bak
+*.swp

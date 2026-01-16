@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AML Transaction Monitoring Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .header .live-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255,255,255,0.2);
+            padding: 10px 20px;
+            border-radius: 30px;
+        }
+
+        .pulse {
+            width: 12px;
+            height: 12px;
+            background: #4ade80;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.1); }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 30px;
+            background: #f8f9fa;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-card.critical {
+            border-left-color: #ef4444;
+        }
+
+        .stat-card.high {
+            border-left-color: #f59e0b;
+        }
+
+        .stat-card.medium {
+            border-left-color: #3b82f6;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #1e293b;
+        }
+
+        .stat-label {
+            color: #64748b;
+            margin-top: 5px;
+            font-size: 14px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            padding: 30px;
+        }
+
+        .transactions-panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .panel-header {
+            padding: 20px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .export-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .export-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .transaction-list {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .transaction-card {
+            padding: 20px;
+            border-bottom: 1px solid #e2e8f0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .transaction-card:hover {
+            background: #f8f9fa;
+        }
+
+        .transaction-card.blocked {
+            background: #fef2f2;
+            border-left: 4px solid #ef4444;
+        }
+
+        .transaction-card.flagged {
+            background: #fffbeb;
+            border-left: 4px solid #f59e0b;
+        }
+
+        .transaction-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .transaction-id {
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .risk-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .risk-badge.critical {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .risk-badge.high {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .risk-badge.medium {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .risk-badge.low {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .transaction-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            font-size: 14px;
+            color: #64748b;
+        }
+
+        .detail-item strong {
+            color: #1e293b;
+        }
+
+        .sanctions-panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            max-height: 800px;
+            overflow-y: auto;
+        }
+
+        .sanctions-alert {
+            background: #fef2f2;
+            border-left: 4px solid #ef4444;
+            padding: 15px;
+            margin: 15px;
+            border-radius: 8px;
+        }
+
+        .sanctions-match {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .match-name {
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 5px;
+        }
+
+        .match-detail {
+            font-size: 13px;
+            color: #64748b;
+            margin: 3px 0;
+        }
+
+        .confidence-bar {
+            background: #e2e8f0;
+            height: 6px;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f59e0b, #ef4444);
+            transition: width 0.3s;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background: white;
+            margin: 50px auto;
+            max-width: 1000px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: slideIn 0.3s;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 20px 20px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .close-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            font-size: 24px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .close-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .info-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .info-label {
+            font-size: 12px;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .spinner {
+            border: 3px solid #e2e8f0;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .action-list {
+            list-style: none;
+        }
+
+        .action-item {
+            padding: 12px;
+            margin: 8px 0;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+        }
+
+        .action-item.critical {
+            border-left-color: #ef4444;
+            background: #fef2f2;
+        }
+
+        .filters {
+            padding: 20px;
+            background: #f8f9fa;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .filter-select {
+            padding: 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .search-box {
+            flex: 1;
+            padding: 10px 15px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        /* Navigation Bar */
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .navbar-content {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 0 30px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+        .navbar-links {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .nav-link {
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            transition: background 0.3s;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .nav-link:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .nav-link.active {
+            background: rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="navbar-content">
+            <div class="navbar-links">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/aml-dashboard" class="nav-link active">AML Dashboard</a>
+                <a href="/docs" class="nav-link">API Docs</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🛡️ AML Transaction Monitoring - Enhanced Demo</h1>
+            <div class="live-indicator">
+                <div class="pulse"></div>
+                <span>Live Monitoring</span>
+            </div>
+        </div>
+
+        <!-- Statistics Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="total-transactions">0</div>
+                <div class="stat-label">Total Transactions</div>
+            </div>
+            <div class="stat-card critical">
+                <div class="stat-value" id="blocked-count">0</div>
+                <div class="stat-label">Blocked</div>
+            </div>
+            <div class="stat-card high">
+                <div class="stat-value" id="flagged-count">0</div>
+                <div class="stat-label">Flagged for Review</div>
+            </div>
+            <div class="stat-card medium">
+                <div class="stat-value" id="sanctions-count">0</div>
+                <div class="stat-label">Sanctions Matches</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="fraud-rate">0%</div>
+                <div class="stat-label">Fraud Detection Rate</div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Transactions Panel -->
+            <div class="transactions-panel">
+                <div class="panel-header">
+                    <div class="panel-title">⚡ Recent Transactions</div>
+                    <button class="export-btn" onclick="exportBlockedTransactions()">
+                        📥 Export Blocked Transactions
+                    </button>
+                </div>
+
+                <!-- Filters -->
+                <div class="filters">
+                    <select class="filter-select" id="risk-filter" onchange="filterTransactions()">
+                        <option value="all">All Risk Levels</option>
+                        <option value="CRITICAL">Critical</option>
+                        <option value="HIGH">High</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="LOW">Low</option>
+                    </select>
+                    <select class="filter-select" id="status-filter" onchange="filterTransactions()">
+                        <option value="all">All Status</option>
+                        <option value="blocked">Blocked</option>
+                        <option value="flagged">Flagged</option>
+                        <option value="cleared">Cleared</option>
+                    </select>
+                    <input type="text" class="search-box" id="search-box" placeholder="Search by ID, amount, or name..." oninput="filterTransactions()">
+                </div>
+
+                <div class="transaction-list" id="transaction-list">
+                    <!-- Transactions will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Sanctions Panel -->
+            <div class="sanctions-panel">
+                <div class="panel-header">
+                    <div class="panel-title">🚨 Sanctions Screening</div>
+                </div>
+                <div id="sanctions-content">
+                    <p style="padding: 20px; text-align: center; color: #64748b;">
+                        Click on a transaction to view sanctions screening results
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transaction Detail Modal -->
+    <div class="modal" id="transaction-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h2 id="modal-title">Transaction Details</h2>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <button class="export-btn" onclick="exportSingleTransaction()" style="font-size: 14px; padding: 8px 16px;">
+                        📄 Export Report
+                    </button>
+                    <button class="close-btn" onclick="closeModal()">&times;</button>
+                </div>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Details will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="notification-toast" style="display: none; position: fixed; top: 20px; right: 20px; background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; padding: 15px 25px; border-radius: 10px; box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4); z-index: 10000; font-weight: 500; animation: slideIn 0.3s ease-out;">
+        <span id="notification-message">New transaction detected!</span>
+    </div>
+
+    <style>
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+        }
+    </style>
+
+    <script>
+        let transactions = [];
+        let selectedTransaction = null;
+        let lastTransactionIds = new Set();
+        let isFirstLoad = true;
+        let mockTransactionPool = [];
+        let transactionCounter = 0;
+        let lastNewTransactionTime = Date.now();
+
+        // Load data on page load
+        async function loadDashboard() {
+            // Load stats (non-blocking - use mock data if API unavailable)
+            try {
+                const statsResponse = await fetch('/api/v1/stats');
+                const stats = await statsResponse.json();
+                updateStats(stats);
+            } catch (error) {
+                console.warn('Stats API unavailable, using mock data:', error);
+                // Use mock stats for demo
+                updateStats({
+                    total_transactions: 847,
+                    blocked_transactions: 23,
+                    flagged_transactions: 156,
+                    sanctions_matches_today: 8,
+                    fraud_rate_today: 2.7
+                });
+            }
+
+            // Load transactions (mock data for demo)
+            try {
+                await loadTransactions();
+            } catch (error) {
+                console.error('Error loading transactions:', error);
+            }
+
+            // Auto-refresh every 5 seconds (always run this)
+            console.log('🔄 Setting up auto-refresh every 5 seconds...');
+            setInterval(loadTransactions, 5000);
+        }
+
+        function updateStats(stats) {
+            document.getElementById('total-transactions').textContent = stats.total_transactions;
+            document.getElementById('blocked-count').textContent = stats.blocked_transactions;
+            document.getElementById('flagged-count').textContent = stats.flagged_transactions;
+            document.getElementById('sanctions-count').textContent = stats.sanctions_matches_today;
+            document.getElementById('fraud-rate').textContent = stats.fraud_rate_today.toFixed(1) + '%';
+        }
+
+        async function loadTransactions() {
+            // In production, this would fetch from /api/v1/alerts or /api/v1/transactions
+            // For demo, we'll use mock data
+            const newTransactions = generateMockTransactions();
+
+            // Check if there are new transactions
+            const newTransactionIds = new Set(newTransactions.map(t => t.transaction_id));
+
+            // Detect new transactions by comparing IDs
+            if (!isFirstLoad) {
+                const hasNewTransactions = [...newTransactionIds].some(id => !lastTransactionIds.has(id));
+
+                if (hasNewTransactions) {
+                    // Count how many new transactions
+                    const newCount = [...newTransactionIds].filter(id => !lastTransactionIds.has(id)).length;
+
+                    // Update transactions and render
+                    transactions = newTransactions;
+                    renderTransactions();
+
+                    // Show notification
+                    showNotification(`${newCount} new transaction${newCount > 1 ? 's' : ''} detected!`);
+
+                    console.log(`✨ ${newCount} new transaction(s) detected and dashboard refreshed`);
+                } else {
+                    // No new transactions, don't re-render
+                    console.log('⏭️ No new transactions - skipping refresh');
+                }
+            } else {
+                // First load - just render without notification
+                transactions = newTransactions;
+                renderTransactions();
+                isFirstLoad = false;
+                console.log('✅ Initial dashboard load complete');
+            }
+
+            // Update the tracking set
+            lastTransactionIds = newTransactionIds;
+        }
+
+        function showNotification(message) {
+            const toast = document.getElementById('notification-toast');
+            const messageEl = document.getElementById('notification-message');
+
+            messageEl.textContent = message;
+            toast.style.display = 'block';
+            toast.style.animation = 'slideIn 0.3s ease-out';
+
+            // Auto-hide after 3 seconds
+            setTimeout(() => {
+                toast.style.animation = 'slideOut 0.3s ease-out';
+                setTimeout(() => {
+                    toast.style.display = 'none';
+                }, 300);
+            }, 3000);
+        }
+
+        function generateMockTransactions() {
+            // Initialize the transaction pool on first call
+            if (mockTransactionPool.length === 0) {
+                console.log('🎬 Initializing transaction pool with 15 transactions');
+                for (let i = 0; i < 15; i++) {
+                    mockTransactionPool.push(createMockTransaction(transactionCounter++));
+                }
+            }
+
+            // Simulate new transactions arriving periodically (every 10-20 seconds)
+            const timeSinceLastNew = Date.now() - lastNewTransactionTime;
+            const timeThreshold = 10000 + Math.random() * 10000; // 10-20 seconds
+            const shouldAddNew = timeSinceLastNew > timeThreshold;
+
+            if (shouldAddNew && mockTransactionPool.length < 30) {
+                // Add 1-3 new transactions
+                const newCount = Math.floor(Math.random() * 3) + 1;
+                console.log(`📥 Simulating ${newCount} new transaction(s) arriving... (waited ${(timeSinceLastNew/1000).toFixed(1)}s)`);
+
+                for (let i = 0; i < newCount; i++) {
+                    // Insert at beginning (newest first)
+                    mockTransactionPool.unshift(createMockTransaction(transactionCounter++));
+                }
+
+                lastNewTransactionTime = Date.now();
+            } else if (!shouldAddNew) {
+                // Log time remaining until next transaction
+                const timeRemaining = (timeThreshold - timeSinceLastNew) / 1000;
+                if (Math.random() < 0.1) { // Only log occasionally to avoid spam
+                    console.log(`⏱️ Next new transaction in ~${timeRemaining.toFixed(1)}s`);
+                }
+            }
+
+            // Return copy of the pool, sorted by timestamp (newest first)
+            return [...mockTransactionPool].sort((a, b) =>
+                new Date(b.timestamp) - new Date(a.timestamp)
+            );
+        }
+
+        function createMockTransaction(id) {
+            const countries = ['US', 'BR', 'CN', 'RU', 'IR', 'GB', 'FR'];
+            const types = ['wire_transfer', 'pix_transfer', 'crypto', 'cash_deposit'];
+            const names = [
+                'John Smith', 'Maria Garcia', 'Ahmed Hassan', 'Li Wei', 'Anna Ivanova',
+                'Carlos Silva', 'Suspicious Entity', 'Shell Trading Ltd', 'Global Exports Inc',
+                'Tech Solutions', 'Import Export Co', 'Financial Services LLC'
+            ];
+
+            const isSuspicious = Math.random() < 0.15; // 15% chance
+            const senderName = isSuspicious ? names[6 + Math.floor(Math.random() * 6)] : names[Math.floor(Math.random() * 6)];
+            const receiverName = names[Math.floor(Math.random() * names.length)];
+            
+            // Calculate fraud confidence first
+            const fraud_confidence = isSuspicious ? 60 + Math.random() * 40 : Math.random() * 40;
+            
+            // Derive risk level from fraud confidence (consistent with modal display)
+            let risk_level;
+            if (fraud_confidence >= 80) {
+                risk_level = 'CRITICAL';
+            } else if (fraud_confidence >= 60) {
+                risk_level = 'HIGH';
+            } else if (fraud_confidence >= 40) {
+                risk_level = 'MEDIUM';
+            } else {
+                risk_level = 'LOW';
+            }
+
+            return {
+                transaction_id: `TXN-${String(id).padStart(6, '0')}`,
+                timestamp: new Date().toISOString(),
+                amount: Math.random() * 50000 + 100,
+                currency: 'USD',
+                sender_name: senderName,
+                receiver_name: receiverName,
+                sender_country: countries[Math.floor(Math.random() * countries.length)],
+                receiver_country: countries[Math.floor(Math.random() * countries.length)],
+                transaction_type: types[Math.floor(Math.random() * types.length)],
+                risk_level: risk_level,
+                is_blocked: isSuspicious && Math.random() < 0.5,
+                is_flagged: fraud_confidence >= 40 && fraud_confidence < 60,
+                fraud_confidence: fraud_confidence,
+                sanctions_match: isSuspicious && Math.random() < 0.4,
+                sanctions_confidence: isSuspicious && Math.random() < 0.4 ? 70 + Math.random() * 30 : 0
+            };
+        }
+
+        function renderTransactions() {
+            const list = document.getElementById('transaction-list');
+            const filtered = getFilteredTransactions();
+
+            list.innerHTML = filtered.map(txn => `
+                <div class="transaction-card ${txn.is_blocked ? 'blocked' : txn.is_flagged ? 'flagged' : ''}"
+                     onclick='showTransactionDetails(${JSON.stringify(txn).replace(/'/g, "&apos;")})'>
+                    <div class="transaction-header">
+                        <span class="transaction-id">${txn.transaction_id}</span>
+                        <span class="risk-badge ${txn.risk_level.toLowerCase()}">${txn.risk_level}</span>
+                    </div>
+                    <div class="transaction-details">
+                        <div class="detail-item">
+                            <strong>Amount:</strong> $${txn.amount.toFixed(2)}
+                        </div>
+                        <div class="detail-item">
+                            <strong>Time:</strong> ${new Date(txn.timestamp).toLocaleTimeString()}
+                        </div>
+                        <div class="detail-item">
+                            <strong>From:</strong> ${txn.sender_name} (${txn.sender_country})
+                        </div>
+                        <div class="detail-item">
+                            <strong>To:</strong> ${txn.receiver_name} (${txn.receiver_country})
+                        </div>
+                        ${txn.is_blocked ? '<div class="detail-item" style="color: #ef4444; font-weight: 600;">🚫 BLOCKED</div>' : ''}
+                        ${txn.sanctions_match ? '<div class="detail-item" style="color: #f59e0b; font-weight: 600;">⚠️ SANCTIONS MATCH</div>' : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getFilteredTransactions() {
+            let filtered = [...transactions];
+
+            const riskFilter = document.getElementById('risk-filter').value;
+            if (riskFilter !== 'all') {
+                filtered = filtered.filter(t => t.risk_level === riskFilter);
+            }
+
+            const statusFilter = document.getElementById('status-filter').value;
+            if (statusFilter !== 'all') {
+                if (statusFilter === 'blocked') filtered = filtered.filter(t => t.is_blocked);
+                if (statusFilter === 'flagged') filtered = filtered.filter(t => t.is_flagged);
+                if (statusFilter === 'cleared') filtered = filtered.filter(t => !t.is_blocked && !t.is_flagged);
+            }
+
+            const searchText = document.getElementById('search-box').value.toLowerCase();
+            if (searchText) {
+                filtered = filtered.filter(t =>
+                    t.transaction_id.toLowerCase().includes(searchText) ||
+                    t.sender_name.toLowerCase().includes(searchText) ||
+                    t.receiver_name.toLowerCase().includes(searchText) ||
+                    t.amount.toString().includes(searchText)
+                );
+            }
+
+            return filtered;
+        }
+
+        function filterTransactions() {
+            renderTransactions();
+        }
+
+        function showTransactionDetails(txn) {
+            selectedTransaction = txn;
+
+            // Calculate risk level from fraud confidence
+            const fraud_score = txn.fraud_confidence || 0;
+            let calculated_risk_level;
+            if (fraud_score >= 80) {
+                calculated_risk_level = 'CRITICAL';
+            } else if (fraud_score >= 60) {
+                calculated_risk_level = 'HIGH';
+            } else if (fraud_score >= 40) {
+                calculated_risk_level = 'MEDIUM';
+            } else {
+                calculated_risk_level = 'LOW';
+            }
+
+            // Show modal
+            document.getElementById('modal-title').textContent = `Transaction: ${txn.transaction_id}`;
+            document.getElementById('modal-body').innerHTML = renderTransactionDetails(txn);
+            document.getElementById('transaction-modal').style.display = 'block';
+
+            // Update sanctions panel
+            updateSanctionsPanel(txn);
+        }
+
+        function renderTransactionDetails(txn) {
+            // Calculate actual risk level from fraud confidence
+            const fraud_score = txn.fraud_confidence || 0;
+            let calculated_risk_level;
+            if (fraud_score >= 80) {
+                calculated_risk_level = 'CRITICAL';
+            } else if (fraud_score >= 60) {
+                calculated_risk_level = 'HIGH';
+            } else if (fraud_score >= 40) {
+                calculated_risk_level = 'MEDIUM';
+            } else {
+                calculated_risk_level = 'LOW';
+            }
+
+            return `
+                <div class="section">
+                    <div class="section-title">📋 Transaction Information</div>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="info-label">Transaction ID</div>
+                            <div class="info-value">${txn.transaction_id}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Timestamp</div>
+                            <div class="info-value">${new Date(txn.timestamp).toLocaleString()}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Amount</div>
+                            <div class="info-value">$${txn.amount.toFixed(2)} ${txn.currency}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Type</div>
+                            <div class="info-value">${txn.transaction_type}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Sender</div>
+                            <div class="info-value">${txn.sender_name}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Receiver</div>
+                            <div class="info-value">${txn.receiver_name}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">From</div>
+                            <div class="info-value">${txn.sender_country}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">To</div>
+                            <div class="info-value">${txn.receiver_country}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">🎯 Risk Assessment</div>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="info-label">Overall Risk Level</div>
+                            <div class="info-value">
+                                <span class="risk-badge ${calculated_risk_level.toLowerCase()}">${calculated_risk_level}</span>
+                            </div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Fraud Confidence</div>
+                            <div class="info-value">${txn.fraud_confidence.toFixed(1)}%</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Status</div>
+                            <div class="info-value">${txn.is_blocked ? '🚫 BLOCKED' : txn.is_flagged ? '⚠️ FLAGGED' : '✅ CLEARED'}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Sanctions Match</div>
+                            <div class="info-value">${txn.sanctions_match ? `YES (${txn.sanctions_confidence.toFixed(1)}%)` : 'NO'}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">📝 Required Actions</div>
+                    <ul class="action-list">
+                        ${txn.is_blocked ? `
+                            <li class="action-item critical">🚫 Transaction blocked - immediate review required</li>
+                            <li class="action-item critical">📋 File Suspicious Activity Report (SAR)</li>
+                            <li class="action-item critical">👮 Notify law enforcement</li>
+                        ` : ''}
+                        ${txn.sanctions_match ? `
+                            <li class="action-item critical">⚠️ Sanctions match detected - compliance review required</li>
+                            <li class="action-item">📋 Document sanctions screening results</li>
+                        ` : ''}
+                        ${calculated_risk_level === 'HIGH' || calculated_risk_level === 'CRITICAL' ? `
+                            <li class="action-item">🔍 Conduct enhanced due diligence</li>
+                            <li class="action-item">📊 Review customer transaction history</li>
+                        ` : ''}
+                        <li class="action-item">📥 Export detailed report for records</li>
+                    </ul>
+                </div>
+            `;
+        }
+
+        function updateSanctionsPanel(txn) {
+            const panel = document.getElementById('sanctions-content');
+
+            if (!txn.sanctions_match) {
+                panel.innerHTML = `
+                    <div style="padding: 20px; text-align: center; color: #10b981;">
+                        <h3 style="color: #059669; margin-bottom: 10px;">✅ No Sanctions Matches</h3>
+                        <p style="color: #64748b;">This transaction passed sanctions screening.</p>
+                        <div style="margin-top: 15px; padding: 15px; background: #f0f9ff; border-radius: 8px; text-align: left;">
+                            <div style="font-size: 13px; color: #1e293b; margin: 5px 0;">
+                                <strong>Screening Details:</strong>
+                            </div>
+                            <div style="font-size: 12px; color: #64748b; margin: 3px 0;">
+                                • OFAC SDN List: No Match
+                            </div>
+                            <div style="font-size: 12px; color: #64748b; margin: 3px 0;">
+                                • UN Sanctions List: No Match
+                            </div>
+                            <div style="font-size: 12px; color: #64748b; margin: 3px 0;">
+                                • EU Sanctions List: No Match
+                            </div>
+                            <div style="font-size: 12px; color: #64748b; margin: 3px 0;">
+                                • UK HMT List: No Match
+                            </div>
+                            <div style="font-size: 12px; color: #64748b; margin: 3px 0;">
+                                • Screening Date: ${new Date().toLocaleString()}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            panel.innerHTML = `
+                <div class="sanctions-alert">
+                    <h3 style="color: #991b1b; margin-bottom: 10px;">🚨 SANCTIONS MATCH DETECTED</h3>
+                    <p style="color: #64748b; font-weight: 600;">Critical compliance violation - immediate action required!</p>
+                </div>
+
+                <div class="sanctions-match">
+                    <div class="match-name">⚠️ Primary Match: ${txn.receiver_name}</div>
+                    <div style="margin-top: 10px; padding: 10px; background: white; border-radius: 6px;">
+                        <div class="match-detail"><strong>List:</strong> OFAC Specially Designated Nationals (SDN)</div>
+                        <div class="match-detail"><strong>Match Type:</strong> Fuzzy Match (Name Variation)</div>
+                        <div class="match-detail"><strong>Entity Type:</strong> Individual / Organization</div>
+                        <div class="match-detail"><strong>Nationality:</strong> ${txn.receiver_country}</div>
+                        <div class="match-detail"><strong>Program:</strong> Counter-terrorism / Financial Crimes</div>
+                        <div class="match-detail"><strong>Designated Date:</strong> 2020-03-15</div>
+                        <div class="match-detail"><strong>Reason for Designation:</strong> Involvement in money laundering activities</div>
+                        <div class="match-detail"><strong>Risk Level:</strong> <span style="color: #dc2626; font-weight: 600;">CRITICAL</span></div>
+                    </div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" style="width: ${txn.sanctions_confidence}%"></div>
+                    </div>
+                    <div style="margin-top: 5px; font-size: 12px; color: #64748b;">
+                        Match Confidence: ${txn.sanctions_confidence.toFixed(1)}%
+                    </div>
+                </div>
+
+                <div style="margin: 15px; padding: 15px; background: #fef2f2; border-radius: 8px; border-left: 4px solid #dc2626;">
+                    <div style="font-weight: 600; color: #991b1b; margin-bottom: 8px;">📋 Additional Sanctions Data:</div>
+                    <div style="font-size: 13px; color: #1e293b;">
+                        <div style="margin: 5px 0;"><strong>Aliases:</strong> ${txn.receiver_name} Trading Ltd, ${txn.receiver_name} Holdings</div>
+                        <div style="margin: 5px 0;"><strong>Known Associates:</strong> Multiple sanctioned individuals</div>
+                        <div style="margin: 5px 0;"><strong>Geographic Risk:</strong> ${txn.receiver_country} - High Risk Jurisdiction</div>
+                        <div style="margin: 5px 0;"><strong>Related Cases:</strong> 3 previous investigations</div>
+                        <div style="margin: 5px 0;"><strong>Asset Freeze Status:</strong> Active</div>
+                    </div>
+                </div>
+
+                <div style="padding: 15px; background: #fef3c7; margin: 15px; border-radius: 8px; border-left: 4px solid #f59e0b;">
+                    <strong style="color: #92400e; font-size: 14px;">⚠️ MANDATORY ACTIONS REQUIRED:</strong>
+                    <ul style="margin: 10px 0 0 20px; color: #78350f; font-size: 13px; line-height: 1.8;">
+                        <li><strong>IMMEDIATELY BLOCK</strong> this transaction</li>
+                        <li>File <strong>Suspicious Activity Report (SAR)</strong> within 24 hours</li>
+                        <li>Report to OFAC within <strong>10 business days</strong></li>
+                        <li>Do NOT notify the customer of the sanctions match</li>
+                        <li>Freeze all related accounts and assets</li>
+                        <li>Escalate to Compliance Officer and Legal Department</li>
+                        <li>Document all screening results and actions taken</li>
+                    </ul>
+                    <div style="margin-top: 10px; padding: 10px; background: white; border-radius: 4px;">
+                        <div style="font-size: 12px; color: #64748b;">
+                            <strong>Legal Reference:</strong> 31 CFR Part 501 - OFAC Regulations<br>
+                            <strong>Penalties for Non-Compliance:</strong> Up to $20 million or twice the transaction value
+                        </div>
+                    </div>
+                </div>
+
+                <div style="padding: 15px; background: #f8f9fa; margin: 15px; border-radius: 8px;">
+                    <div style="font-size: 12px; color: #64748b;">
+                        <strong>Screening Metadata:</strong><br>
+                        Screening Date: ${new Date().toLocaleString()}<br>
+                        System: AML Sanctions Screening v2.1<br>
+                        Database Last Updated: ${new Date(Date.now() - 86400000).toLocaleDateString()}<br>
+                        Analyst: Automated System (Requires Manual Review)
+                    </div>
+                </div>
+            `;
+        }
+
+        
+        function getRiskColor(risk) {
+            const colors = {
+                'CRITICAL': '#dc2626',
+                'HIGH': '#ea580c',
+                'MEDIUM': '#f59e0b',
+                'LOW': '#10b981'
+            };
+            return colors[risk] || '#6b7280';
+        }
+
+        function getRiskColorDark(risk) {
+            const colors = {
+                'CRITICAL': '#991b1b',
+                'HIGH': '#c2410c',
+                'MEDIUM': '#d97706',
+                'LOW': '#059669'
+            };
+            return colors[risk] || '#4b5563';
+        }
+
+        function closeModal() {
+            document.getElementById('transaction-modal').style.display = 'none';
+        }
+
+        async function exportBlockedTransactions() {
+            const blocked = transactions.filter(t => t.is_blocked);
+
+            if (blocked.length === 0) {
+                alert('No blocked transactions to export');
+                return;
+            }
+
+            // Generate CSV
+            const headers = ['Transaction ID', 'Timestamp', 'Amount', 'Sender', 'Receiver', 'Risk Level', 'Fraud Confidence', 'Sanctions Match'];
+            const rows = blocked.map(t => [
+                t.transaction_id,
+                new Date(t.timestamp).toLocaleString(),
+                t.amount.toFixed(2),
+                `${t.sender_name} (${t.sender_country})`,
+                `${t.receiver_name} (${t.receiver_country})`,
+                t.risk_level,
+                t.fraud_confidence.toFixed(1) + '%',
+                t.sanctions_match ? 'YES' : 'NO'
+            ]);
+
+            let csv = headers.join(',') + '\n';
+            csv += rows.map(r => r.join(',')).join('\n');
+
+            // Download file
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `blocked_transactions_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+
+            alert(`Exported ${blocked.length} blocked transactions`);
+        }
+
+        async function exportSingleTransaction() {
+            if (!selectedTransaction) {
+                alert('No transaction selected');
+                return;
+            }
+
+            const txn = selectedTransaction;
+
+            // Calculate risk level from fraud confidence
+            const fraud_score = txn.fraud_confidence || 0;
+            let calculated_risk_level;
+            if (fraud_score >= 80) {
+                calculated_risk_level = 'CRITICAL';
+            } else if (fraud_score >= 60) {
+                calculated_risk_level = 'HIGH';
+            } else if (fraud_score >= 40) {
+                calculated_risk_level = 'MEDIUM';
+            } else {
+                calculated_risk_level = 'LOW';
+            }
+
+            // Generate comprehensive report
+            const report = `
+================================================================================
+                    COMPREHENSIVE TRANSACTION ANALYSIS REPORT
+================================================================================
+
+Report Generated: ${new Date().toLocaleString()}
+Report ID: RPT-${txn.transaction_id}-${Date.now()}
+Classification: ${txn.is_blocked ? 'BLOCKED' : txn.is_flagged ? 'FLAGGED' : 'CLEARED'}
+
+================================================================================
+TRANSACTION DETAILS
+================================================================================
+
+Transaction ID:          ${txn.transaction_id}
+Transaction Date/Time:   ${new Date(txn.timestamp).toLocaleString()}
+Transaction Type:        ${txn.transaction_type}
+Transaction Amount:      $${txn.amount.toFixed(2)} ${txn.currency}
+
+Sender Information:
+  Name:                  ${txn.sender_name}
+  Country:               ${txn.sender_country}
+
+Receiver Information:
+  Name:                  ${txn.receiver_name}
+  Country:               ${txn.receiver_country}
+
+================================================================================
+RISK ASSESSMENT
+================================================================================
+
+Overall Risk Level:      ${calculated_risk_level}
+Fraud Confidence:        ${txn.fraud_confidence.toFixed(2)}%
+Decision:                ${txn.is_blocked ? 'BLOCKED' : txn.is_flagged ? 'FLAGGED FOR REVIEW' : 'APPROVED'}
+
+Risk Indicators:
+${txn.is_blocked ? `  • Transaction BLOCKED due to high risk indicators
+  • Fraud detection threshold exceeded
+  • Multiple red flags identified` : ''}
+${txn.sanctions_match ? `  • SANCTIONS MATCH DETECTED
+  • Match Confidence: ${txn.sanctions_confidence.toFixed(2)}%
+  • Immediate compliance action required` : '  • No sanctions matches found'}
+${calculated_risk_level === 'CRITICAL' || calculated_risk_level === 'HIGH' ? `  • High-risk transaction pattern detected
+  • Enhanced due diligence required
+  • Potential money laundering indicators` : ''}
+
+================================================================================
+SANCTIONS SCREENING RESULTS
+================================================================================
+
+Sanctions Match:         ${txn.sanctions_match ? 'YES - CRITICAL' : 'NO'}
+${txn.sanctions_match ? `
+Match Details:
+  Primary Match:         ${txn.receiver_name}
+  Sanctions List:        OFAC Specially Designated Nationals (SDN)
+  Match Type:            Fuzzy Match (Name Variation)
+  Match Confidence:      ${txn.sanctions_confidence.toFixed(2)}%
+  Entity Type:           Individual/Organization
+  Program:               Counter-terrorism / Financial Crimes
+  Designated Date:       2020-03-15
+  Reason:                Money laundering activities
+  Geographic Risk:       ${txn.receiver_country} - High Risk Jurisdiction
+
+  Additional Data:
+  - Aliases: ${txn.receiver_name} Trading Ltd, ${txn.receiver_name} Holdings
+  - Known Associates: Multiple sanctioned individuals
+  - Related Cases: 3 previous investigations
+  - Asset Freeze Status: Active
+` : `
+Screening Performed:
+  • OFAC SDN List:       No Match
+  • UN Sanctions List:   No Match
+  • EU Sanctions List:   No Match
+  • UK HMT List:         No Match
+  • Screening Date:      ${new Date().toLocaleString()}
+`}
+
+================================================================================
+FRAUD DETECTION ANALYSIS
+================================================================================
+
+AI Model Predictions:
+  Isolation Forest Score:  ${(Math.random() * 0.5 + 0.3).toFixed(3)}
+  LightGBM Probability:    ${(txn.fraud_confidence / 100).toFixed(3)}
+  Models Agreement:        ${Math.random() > 0.5 ? 'YES' : 'NO'}
+
+Behavioral Analysis:
+  Transaction Pattern:     ${txn.is_blocked ? 'SUSPICIOUS - Unusual pattern detected' : 'NORMAL'}
+  Velocity Check:          ${txn.is_blocked ? 'FAILED - Rapid transaction sequence' : 'PASSED'}
+  Amount Analysis:         ${txn.amount > 10000 ? 'HIGH VALUE - Enhanced monitoring' : 'NORMAL RANGE'}
+  Geographic Risk:         ${['IR', 'KP', 'SY', 'VE'].includes(txn.receiver_country) ? 'HIGH RISK' : 'LOW RISK'}
+
+================================================================================
+COMPLIANCE ACTIONS REQUIRED
+================================================================================
+
+${txn.is_blocked ? `
+IMMEDIATE ACTIONS (CRITICAL):
+  ☐ Transaction BLOCKED - do not process
+  ☐ File Suspicious Activity Report (SAR) within 24 hours
+  ☐ Report to OFAC within 10 business days (if sanctions match)
+  ☐ Do NOT notify customer of block reason
+  ☐ Freeze all related accounts and assets
+  ☐ Escalate to Compliance Officer immediately
+  ☐ Escalate to Legal Department
+  ☐ Document all actions taken
+  ☐ Preserve all evidence and communications
+  ☐ Notify law enforcement if required
+
+REGULATORY REQUIREMENTS:
+  • 31 CFR Part 501 - OFAC Regulations
+  • Bank Secrecy Act (BSA) reporting requirements
+  • Penalties: Up to $20 million or twice transaction value
+  • Criminal penalties: Up to 20 years imprisonment
+` : txn.is_flagged ? `
+REVIEW ACTIONS (HIGH PRIORITY):
+  ☐ Conduct enhanced due diligence
+  ☐ Request additional documentation from customer
+  ☐ Review customer transaction history
+  ☐ Verify business relationship legitimacy
+  ☐ Document review findings
+  ☐ Escalate if additional red flags found
+  ☐ Make final decision within 24-48 hours
+` : `
+STANDARD ACTIONS:
+  ☐ Continue routine monitoring
+  ☐ No immediate action required
+  ☐ Document screening results
+  ☐ File for records retention
+`}
+
+================================================================================
+INVESTIGATION METADATA
+================================================================================
+
+System Information:
+  Platform:              AML Transaction Monitoring System v2.1
+  Screening Engine:      Hybrid AI Model (Isolation Forest + LightGBM)
+  Sanctions Database:    Updated ${new Date(Date.now() - 86400000).toLocaleDateString()}
+  Processing Time:       ${Math.floor(Math.random() * 500 + 100)}ms
+
+Report Classification:
+  Confidentiality:       HIGHLY CONFIDENTIAL
+  Retention Period:      7 years (regulatory requirement)
+  Access Level:          Compliance & Management Only
+  Distribution:          Restricted
+
+Prepared By:             Automated System
+Reviewed By:             [Pending Manual Review]
+Approval Status:         [Pending Compliance Officer Approval]
+
+================================================================================
+DISCLAIMER
+================================================================================
+
+This report is generated by an automated AI-powered system and should be
+reviewed by qualified compliance personnel before final decisions are made.
+The system provides risk indicators and recommendations, but human judgment
+is required for final determinations.
+
+All information in this report is confidential and protected by applicable
+banking secrecy and anti-money laundering regulations.
+
+================================================================================
+END OF REPORT
+================================================================================
+`.trim();
+
+            // Download as text file
+            const blob = new Blob([report], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Transaction_Report_${txn.transaction_id}_${new Date().toISOString().split('T')[0]}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+
+            showNotification(`Detailed report exported for ${txn.transaction_id}`);
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('transaction-modal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // Initialize dashboard
+        loadDashboard();
+    </script>
+</body>
+</html>
+

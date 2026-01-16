@@ -1,0 +1,510 @@
+"""
+Live Demo Script for AML Fraud Detection System
+Generates transactions in real-time and displays analysis results
+"""
+
+import sys
+import io
+
+# Set UTF-8 encoding for Windows console
+if sys.platform == 'win32':
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
+    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8', errors='replace')
+
+import requests
+import random
+import time
+from datetime import datetime
+from typing import Dict, List
+from collections import defaultdict
+
+# Try to import colorama for colored output, fall back to plain text if not available
+try:
+    from colorama import Fore, Back, Style, init
+    init(autoreset=True)
+    HAS_COLOR = True
+except ImportError:
+    # Fallback: no colors
+    class Fore:
+        RED = GREEN = YELLOW = BLUE = MAGENTA = CYAN = WHITE = RESET = ""
+    class Back:
+        RED = GREEN = YELLOW = BLUE = MAGENTA = CYAN = WHITE = BLACK = RESET = ""
+    class Style:
+        BRIGHT = DIM = NORMAL = RESET_ALL = ""
+    HAS_COLOR = False
+
+
+class LiveTransactionDemo:
+    """Live demonstration with continuous transaction generation"""
+
+    def __init__(self, api_base="http://localhost:8000", delay=2.0):
+        """
+        Args:
+            api_base: Base URL for the API
+            delay: Delay between transactions (seconds)
+        """
+        self.api_base = api_base
+        self.delay = delay
+        # Use timestamp to make transaction IDs unique across restarts
+        import time
+        self.transaction_counter = int(time.time() * 1000) % 100000000  # Use millisecond timestamp
+        self.transaction_sequence = 0  # Track sequence for fraud pattern rotation
+        self.fraud_scenarios = ['structuring', 'high_value', 'high_risk_country', 'sanctioned_entity']
+        self.fraud_scenario_index = 0  # Current fraud scenario index
+        self.stats = {
+            'total': 0,
+            'approved': 0,
+            'flagged': 0,
+            'blocked': 0,
+            'fraud_detected': 0,
+            'sanctions_detected': 0
+        }
+
+        # Customer and entity data
+        self.customers = self._generate_customer_pool()
+        self.sanctioned_names = self._get_sanctioned_names()
+
+        # High-risk countries for compliance screening
+        self.high_risk_countries = ['IR', 'KP', 'SY', 'AF', 'YE', 'VE', 'CU']
+        self.low_risk_countries = ['US', 'UK', 'DE', 'FR', 'CA', 'AU', 'JP', 'SG', 'NL', 'CH']
+
+        # Transaction types
+        self.transaction_types = ['wire_transfer', 'ach_transfer', 'online_payment',
+                                   'card_payment', 'check_deposit']
+
+    def _generate_customer_pool(self, n=100) -> List[Dict]:
+        """Generate a pool of customer profiles"""
+        customers = []
+        countries = ['US', 'UK', 'DE', 'FR', 'CA', 'AU', 'JP', 'SG', 'BR', 'IN']
+        names = [
+            'ABC Corporation', 'XYZ Limited', 'Global Trading LLC', 'Tech Innovations Inc',
+            'John Smith', 'Jane Doe', 'Michael Johnson', 'Sarah Williams', 'David Brown',
+            'Emma Davis', 'James Wilson', 'Olivia Taylor', 'Robert Anderson', 'Sophia Martinez',
+            'William Thomas', 'Isabella Garcia', 'Richard Lee', 'Mia Rodriguez', 'Joseph Lopez'
+        ]
+
+        for i in range(n):
+            customers.append({
+                'customer_id': f'CUST{i:06d}',
+                'name': random.choice(names),
+                'country': random.choice(countries),
+                'typical_amount': random.uniform(500, 5000)
+            })
+
+        return customers
+
+    def _get_sanctioned_names(self) -> List[str]:
+        """Get sanctioned entity names from the sanctions list"""
+        try:
+            import pandas as pd
+            sanctions = pd.read_csv('data/sanctions_lists/master_sanctions_list.csv')
+            return sanctions['name'].tolist()[:20]  # Get first 20
+        except:
+            # Fallback names if file not found
+            return [
+                'Sanctioned Individual', 'Blocked Entity', 'Prohibited Organization',
+                'Restricted Company', 'Banned Trading Corp'
+            ]
+
+    def _generate_transaction(self, fraud_scenario=None) -> Dict:
+        """Generate a single transaction with 1 fraud per 5 transactions"""
+        self.transaction_counter += 1
+        self.transaction_sequence += 1
+        customer = random.choice(self.customers)
+
+        # Determine fraud scenario if not specified
+        if fraud_scenario is None:
+            # Every 5th transaction is fraudulent, rotating through fraud types
+            if self.transaction_sequence % 5 == 0:
+                # Get current fraud scenario and rotate
+                fraud_scenario = self.fraud_scenarios[self.fraud_scenario_index]
+                self.fraud_scenario_index = (self.fraud_scenario_index + 1) % len(self.fraud_scenarios)
+                print(f"\n🚨 Generating FRAUD scenario: {fraud_scenario.upper().replace('_', ' ')}")
+            else:
+                fraud_scenario = 'normal'
+
+        # Generate transaction based on scenario
+        if fraud_scenario == 'normal':
+            return self._generate_normal_transaction(customer)
+        elif fraud_scenario == 'structuring':
+            return self._generate_structuring_transaction(customer)
+        elif fraud_scenario == 'high_value':
+            return self._generate_high_value_transaction(customer)
+        elif fraud_scenario == 'high_risk_country':
+            return self._generate_high_risk_country_transaction(customer)
+        elif fraud_scenario == 'sanctioned_entity':
+            return self._generate_sanctioned_transaction(customer)
+        else:
+            return self._generate_normal_transaction(customer)
+
+    def _generate_normal_transaction(self, customer: Dict) -> Dict:
+        """Generate a normal, legitimate transaction"""
+        receiver_country = random.choice(self.low_risk_countries)
+        amount = customer['typical_amount'] * random.uniform(0.5, 2.0)
+
+        return {
+            'transaction_id': f'TXN{self.transaction_counter:08d}',
+            'customer_id': customer['customer_id'],
+            'amount': round(amount, 2),
+            'currency': 'USD',
+            'transaction_type': random.choice(self.transaction_types),
+            'sender_country': customer['country'],
+            'receiver_country': receiver_country,
+            'sender_name': customer['name'],
+            'receiver_name': random.choice(['Business Partner', 'Supplier Inc', 'Customer LLC', 'Trade Corp']),
+            'timestamp': datetime.now().isoformat()
+        }
+
+    def _generate_structuring_transaction(self, customer: Dict) -> Dict:
+        """Generate structuring attempt (just below $10k threshold)"""
+        return {
+            'transaction_id': f'TXN{self.transaction_counter:08d}',
+            'customer_id': customer['customer_id'],
+            'amount': round(random.uniform(9000, 9999), 2),  # Just below $10k reporting threshold
+            'currency': 'USD',
+            'transaction_type': 'wire_transfer',
+            'sender_country': customer['country'],
+            'receiver_country': random.choice(self.low_risk_countries),
+            'sender_name': customer['name'],
+            'receiver_name': 'Cash Business LLC',
+            'timestamp': datetime.now().isoformat()
+        }
+
+    def _generate_high_value_transaction(self, customer: Dict) -> Dict:
+        """Generate unusually high value transaction"""
+        return {
+            'transaction_id': f'TXN{self.transaction_counter:08d}',
+            'customer_id': customer['customer_id'],
+            'amount': round(customer['typical_amount'] * random.uniform(10, 30), 2),  # 10-30x normal
+            'currency': 'USD',
+            'transaction_type': 'wire_transfer',
+            'sender_country': customer['country'],
+            'receiver_country': random.choice(self.low_risk_countries + ['BR', 'IN', 'ZA']),
+            'sender_name': customer['name'],
+            'receiver_name': 'Offshore Holdings',
+            'timestamp': datetime.now().isoformat()
+        }
+
+    def _generate_high_risk_country_transaction(self, customer: Dict) -> Dict:
+        """Generate transaction to high-risk country"""
+        return {
+            'transaction_id': f'TXN{self.transaction_counter:08d}',
+            'customer_id': customer['customer_id'],
+            'amount': round(random.uniform(5000, 20000), 2),
+            'currency': 'USD',
+            'transaction_type': 'wire_transfer',
+            'sender_country': customer['country'],
+            'receiver_country': random.choice(self.high_risk_countries),
+            'sender_name': customer['name'],
+            'receiver_name': 'Foreign Entity',
+            'timestamp': datetime.now().isoformat()
+        }
+
+    def _generate_sanctioned_transaction(self, customer: Dict) -> Dict:
+        """Generate transaction involving sanctioned entity"""
+        return {
+            'transaction_id': f'TXN{self.transaction_counter:08d}',
+            'customer_id': customer['customer_id'],
+            'amount': round(random.uniform(3000, 15000), 2),
+            'currency': 'USD',
+            'transaction_type': 'wire_transfer',
+            'sender_country': customer['country'],
+            'receiver_country': random.choice(self.high_risk_countries),
+            'sender_name': customer['name'],
+            'receiver_name': random.choice(self.sanctioned_names),
+            'timestamp': datetime.now().isoformat()
+        }
+
+    def check_server_health(self) -> bool:
+        """Check if the API server is running"""
+        try:
+            response = requests.get(f"{self.api_base}/health", timeout=5)
+            return response.status_code == 200
+        except:
+            return False
+
+    def screen_transaction(self, transaction: Dict) -> Dict:
+        """Send transaction for screening"""
+        try:
+            response = requests.post(
+                f"{self.api_base}/api/v1/screen",
+                json=transaction,
+                timeout=30
+            )
+
+            if response.status_code == 200:
+                return response.json()
+            else:
+                return None
+        except Exception as e:
+            print(f"{Fore.RED}Error screening transaction: {e}{Style.RESET_ALL}")
+            return None
+
+    def print_header(self):
+        """Print demo header"""
+        print("\n" + "="*80)
+        print(f"{Fore.CYAN}{Style.BRIGHT}{'AML FRAUD DETECTION SYSTEM - LIVE DEMO':^80}{Style.RESET_ALL}")
+        print(f"{Fore.CYAN}{'Real-time Transaction Analysis & Compliance Screening':^80}{Style.RESET_ALL}")
+        print("="*80)
+
+    def print_transaction(self, transaction: Dict):
+        """Print transaction details"""
+        print(f"\n{Fore.YELLOW}{Style.BRIGHT}{'─'*80}{Style.RESET_ALL}")
+        print(f"{Fore.WHITE}{Style.BRIGHT}💳 NEW TRANSACTION #{self.stats['total'] + 1}{Style.RESET_ALL}")
+        print(f"{Fore.YELLOW}{'─'*80}{Style.RESET_ALL}")
+
+        print(f"{Fore.WHITE}  ID:          {Fore.CYAN}{transaction['transaction_id']}{Style.RESET_ALL}")
+        print(f"{Fore.WHITE}  Amount:      {Fore.GREEN}${transaction['amount']:,.2f} {transaction['currency']}{Style.RESET_ALL}")
+        print(f"{Fore.WHITE}  Type:        {transaction['transaction_type']}{Style.RESET_ALL}")
+        print(f"{Fore.WHITE}  Route:       {transaction['sender_country']} → {transaction['receiver_country']}{Style.RESET_ALL}")
+        print(f"{Fore.WHITE}  Sender:      {transaction['sender_name']}{Style.RESET_ALL}")
+        print(f"{Fore.WHITE}  Receiver:    {transaction['receiver_name']}{Style.RESET_ALL}")
+
+    def print_result(self, result: Dict):
+        """Print screening results with colors"""
+        if result is None:
+            print(f"{Fore.RED}  ❌ Failed to screen transaction{Style.RESET_ALL}")
+            return
+
+        # Overall decision
+        print(f"\n{Fore.MAGENTA}{Style.BRIGHT}🔍 SCREENING RESULTS:{Style.RESET_ALL}")
+
+        if result['is_blocked']:
+            print(f"  {Back.RED}{Fore.WHITE}{Style.BRIGHT} 🚫 BLOCKED {Style.RESET_ALL} Transaction denied")
+            status_color = Fore.RED
+        elif result['is_flagged']:
+            print(f"  {Back.YELLOW}{Fore.BLACK}{Style.BRIGHT} ⚠️  FLAGGED {Style.RESET_ALL} Requires review")
+            status_color = Fore.YELLOW
+        else:
+            print(f"  {Back.GREEN}{Fore.WHITE}{Style.BRIGHT} ✅ APPROVED {Style.RESET_ALL} Transaction cleared")
+            status_color = Fore.GREEN
+
+        print(f"  {Fore.WHITE}Risk Level: {status_color}{Style.BRIGHT}{result['overall_risk_level']}{Style.RESET_ALL}")
+        print(f"  {Fore.WHITE}Processing Time: {Fore.CYAN}{result.get('processing_time_ms', 0):.1f}ms{Style.RESET_ALL}")
+
+        # Fraud detection results
+        fraud = result['fraud_result']
+        print(f"\n  {Fore.BLUE}🤖 AI Fraud Detection:{Style.RESET_ALL}")
+
+        fraud_icon = "🚨" if fraud['is_fraud'] else "✓"
+        fraud_color = Fore.RED if fraud['is_fraud'] else Fore.GREEN
+        print(f"     {fraud_color}{fraud_icon} Fraud: {fraud['is_fraud']} (Confidence: {fraud['confidence']:.1%}){Style.RESET_ALL}")
+        print(f"     {Fore.WHITE}Isolation Forest: {fraud['isolation_forest_score']:.3f}{Style.RESET_ALL}")
+        print(f"     {Fore.WHITE}LightGBM: {fraud['lightgbm_probability']:.3f}{Style.RESET_ALL}")
+
+        agreement_icon = "✓" if fraud['models_agree'] else "⚠"
+        agreement_color = Fore.GREEN if fraud['models_agree'] else Fore.YELLOW
+        print(f"     {agreement_color}{agreement_icon} Models Agreement: {fraud['models_agree']}{Style.RESET_ALL}")
+
+        # Sanctions screening
+        sanctions = result['sanctions_result']
+        print(f"\n  {Fore.MAGENTA}🔍 Sanctions Screening (Compliance Check):{Style.RESET_ALL}")
+
+        if sanctions['transaction_sanctioned']:
+            print(f"     {Fore.RED}🚫 SANCTIONED ENTITY DETECTED!{Style.RESET_ALL}")
+            print(f"     {Fore.WHITE}Confidence: {sanctions['overall_confidence']:.1f}%{Style.RESET_ALL}")
+            if sanctions['sender_sanctioned']:
+                print(f"     {Fore.RED}⚠ Sender is on sanctions list{Style.RESET_ALL}")
+            if sanctions['receiver_sanctioned']:
+                print(f"     {Fore.RED}⚠ Receiver is on sanctions list{Style.RESET_ALL}")
+        else:
+            print(f"     {Fore.GREEN}✓ No sanctions matches found{Style.RESET_ALL}")
+
+        # Actions
+        if result.get('actions'):
+            print(f"\n  {Fore.CYAN}🔔 Required Actions:{Style.RESET_ALL}")
+            for action in result['actions'][:3]:  # Show first 3 actions
+                print(f"     • {action}")
+
+        # Update stats
+        self.stats['total'] += 1
+        if result['is_blocked']:
+            self.stats['blocked'] += 1
+        elif result['is_flagged']:
+            self.stats['flagged'] += 1
+        else:
+            self.stats['approved'] += 1
+
+        if fraud['is_fraud']:
+            self.stats['fraud_detected'] += 1
+        if sanctions['transaction_sanctioned']:
+            self.stats['sanctions_detected'] += 1
+
+    def print_stats(self):
+        """Print current statistics"""
+        print(f"\n{Fore.CYAN}{'─'*80}{Style.RESET_ALL}")
+        print(f"{Fore.CYAN}{Style.BRIGHT}📊 SESSION STATISTICS:{Style.RESET_ALL}")
+        print(f"{Fore.CYAN}{'─'*80}{Style.RESET_ALL}")
+
+        total = self.stats['total']
+        if total == 0:
+            print("  No transactions processed yet")
+            return
+
+        print(f"  {Fore.WHITE}Total Processed:     {Fore.CYAN}{Style.BRIGHT}{total:,}{Style.RESET_ALL}")
+        print(f"  {Fore.GREEN}✅ Approved:          {self.stats['approved']:,} ({self.stats['approved']/total*100:.1f}%){Style.RESET_ALL}")
+        print(f"  {Fore.YELLOW}⚠️  Flagged:           {self.stats['flagged']:,} ({self.stats['flagged']/total*100:.1f}%){Style.RESET_ALL}")
+        print(f"  {Fore.RED}🚫 Blocked:           {self.stats['blocked']:,} ({self.stats['blocked']/total*100:.1f}%){Style.RESET_ALL}")
+        print(f"  {Fore.MAGENTA}🤖 Fraud Detected:    {self.stats['fraud_detected']:,} ({self.stats['fraud_detected']/total*100:.1f}%){Style.RESET_ALL}")
+        print(f"  {Fore.RED}🚨 Sanctions Matches: {self.stats['sanctions_detected']:,} ({self.stats['sanctions_detected']/total*100:.1f}%){Style.RESET_ALL}")
+
+    def run_continuous_demo(self, num_transactions=None, show_stats_every=10):
+        """
+        Run continuous demo with transaction generation
+
+        Args:
+            num_transactions: Number of transactions to generate (None = infinite)
+            show_stats_every: Show statistics after this many transactions
+        """
+        self.print_header()
+
+        # Check server health
+        print(f"\n{Fore.YELLOW}⏳ Checking API server status...{Style.RESET_ALL}")
+        if not self.check_server_health():
+            print(f"{Fore.RED}❌ API server is not responding at {self.api_base}{Style.RESET_ALL}")
+            print(f"{Fore.YELLOW}Please start the server first:{Style.RESET_ALL}")
+            print(f"   python src/api/main.py")
+            return
+
+        print(f"{Fore.GREEN}✅ Connected to API server{Style.RESET_ALL}")
+        print(f"\n{Fore.CYAN}Starting live transaction generation...{Style.RESET_ALL}")
+        print(f"{Fore.WHITE}Press Ctrl+C to stop{Style.RESET_ALL}\n")
+
+        time.sleep(2)
+
+        count = 0
+        try:
+            while True:
+                # Generate and screen transaction
+                transaction = self._generate_transaction()
+                self.print_transaction(transaction)
+
+                print(f"{Fore.YELLOW}  ⏳ Analyzing...{Style.RESET_ALL}", end='', flush=True)
+                result = self.screen_transaction(transaction)
+                print(f"\r{' '*50}\r", end='')  # Clear the "Analyzing..." line
+
+                self.print_result(result)
+
+                count += 1
+
+                # Show stats periodically
+                if count % show_stats_every == 0:
+                    self.print_stats()
+
+                # Check if we've reached the limit
+                if num_transactions and count >= num_transactions:
+                    break
+
+                # Wait before next transaction
+                time.sleep(self.delay)
+
+        except KeyboardInterrupt:
+            print(f"\n\n{Fore.YELLOW}Demo stopped by user{Style.RESET_ALL}")
+
+        # Final statistics
+        self.print_stats()
+
+        print(f"\n{Fore.CYAN}{'='*80}{Style.RESET_ALL}")
+        print(f"{Fore.GREEN}{Style.BRIGHT}Demo Complete!{Style.RESET_ALL}")
+        print(f"{Fore.CYAN}{'='*80}{Style.RESET_ALL}")
+        print(f"\n{Fore.WHITE}🌐 View Dashboard: {Fore.CYAN}{self.api_base}/dashboard{Style.RESET_ALL}")
+        print(f"{Fore.WHITE}📖 API Docs: {Fore.CYAN}{self.api_base}/docs{Style.RESET_ALL}\n")
+
+    def run_scenario_demo(self):
+        """Run specific fraud scenarios one by one"""
+        self.print_header()
+
+        # Check server health
+        print(f"\n{Fore.YELLOW}⏳ Checking API server status...{Style.RESET_ALL}")
+        if not self.check_server_health():
+            print(f"{Fore.RED}❌ API server is not responding at {self.api_base}{Style.RESET_ALL}")
+            print(f"{Fore.YELLOW}Please start the server first:{Style.RESET_ALL}")
+            print(f"   python src/api/main.py")
+            return
+
+        print(f"{Fore.GREEN}✅ Connected to API server{Style.RESET_ALL}")
+
+        scenarios = [
+            ('normal', '✅ Legitimate Transaction'),
+            ('structuring', '⚠️ Structuring Attempt (Just Below $10k)'),
+            ('high_value', '🚨 Unusually High Value Transaction'),
+            ('high_risk_country', '⚠️ Transaction to High-Risk Country'),
+            ('sanctioned_entity', '🚫 Transaction with Sanctioned Entity'),
+        ]
+
+        for scenario_type, scenario_name in scenarios:
+            print(f"\n{Fore.MAGENTA}{Style.BRIGHT}{'═'*80}{Style.RESET_ALL}")
+            print(f"{Fore.MAGENTA}{Style.BRIGHT}{scenario_name:^80}{Style.RESET_ALL}")
+            print(f"{Fore.MAGENTA}{Style.BRIGHT}{'═'*80}{Style.RESET_ALL}")
+
+            transaction = self._generate_transaction(fraud_scenario=scenario_type)
+            self.print_transaction(transaction)
+
+            print(f"\n{Fore.YELLOW}  ⏳ Screening transaction...{Style.RESET_ALL}")
+            result = self.screen_transaction(transaction)
+
+            self.print_result(result)
+
+            input(f"\n{Fore.CYAN}Press Enter to continue to next scenario...{Style.RESET_ALL}")
+
+        # Final statistics
+        self.print_stats()
+
+        print(f"\n{Fore.CYAN}{'='*80}{Style.RESET_ALL}")
+        print(f"{Fore.GREEN}{Style.BRIGHT}Scenario Demo Complete!{Style.RESET_ALL}")
+        print(f"{Fore.CYAN}{'='*80}{Style.RESET_ALL}\n")
+
+
+def main():
+    """Main entry point"""
+    print("""
+================================================================================
+
+                   AML FRAUD DETECTION SYSTEM - LIVE DEMO
+
+              Real-time Transaction Generation & Analysis
+
+================================================================================
+    """)
+
+    if not HAS_COLOR:
+        print("Note: Install 'colorama' for colored output: pip install colorama\n")
+
+    print("Select demo mode:")
+    print("  1. Continuous Mode - Generate transactions continuously")
+    print("  2. Scenario Mode - Step through specific fraud scenarios")
+    print("  3. Quick Demo - 20 transactions with mix of patterns")
+    print()
+
+    try:
+        choice = input("Enter choice (1-3) [default: 1]: ").strip() or "1"
+
+        if choice == "1":
+            num_txns = input("Number of transactions (Enter for infinite): ").strip()
+            num_txns = int(num_txns) if num_txns else None
+
+            delay = input("Delay between transactions in seconds [default: 2]: ").strip() or "2"
+            delay = float(delay)
+
+            demo = LiveTransactionDemo(delay=delay)
+            demo.run_continuous_demo(num_transactions=num_txns)
+
+        elif choice == "2":
+            demo = LiveTransactionDemo()
+            demo.run_scenario_demo()
+
+        elif choice == "3":
+            demo = LiveTransactionDemo(delay=1.5)
+            demo.run_continuous_demo(num_transactions=20, show_stats_every=5)
+
+        else:
+            print("Invalid choice")
+
+    except KeyboardInterrupt:
+        print("\n\nDemo cancelled by user")
+    except Exception as e:
+        print(f"\nError: {e}")
+
+
+if __name__ == "__main__":
+    main()
