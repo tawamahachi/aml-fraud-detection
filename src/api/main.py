@@ -89,6 +89,114 @@ async def dashboard_redirect():
     with open(dashboard_path, 'r', encoding='utf-8') as f:
         return f.read()
 
+@app.get("/enhanced-dashboard", response_class=HTMLResponse)
+async def enhanced_dashboard():
+    """Enhanced dashboard with extra visualizations"""
+    dashboard_path = Path(__file__).parent / "enhanced_dashboard.html"
+    with open(dashboard_path, 'r', encoding='utf-8') as f:
+        return f.read()
+
+# --- New Dashboard Designs ---
+
+@app.get("/dashboard-hub", response_class=HTMLResponse)
+async def dashboard_hub():
+    """Hub to select different dashboard designs"""
+    path = Path(__file__).parent / "dashboard_hub.html"
+    if not path.exists():
+        return HTMLResponse(content="<h1>Dashboard Hub not found</h1>", status_code=404)
+    with open(path, 'r', encoding='utf-8') as f:
+        return f.read()
+
+@app.get("/dashboard-design-1", response_class=HTMLResponse)
+async def dashboard_design_1():
+    """Dark Fintech / Cyberpunk Design"""
+    path = Path(__file__).parent / "dashboard_design_1_dark_fintech.html"
+    if not path.exists():
+        return HTMLResponse(content="<h1>Design 1 not found</h1>", status_code=404)
+    with open(path, 'r', encoding='utf-8') as f:
+        return f.read()
+
+@app.get("/dashboard-design-2", response_class=HTMLResponse)
+async def dashboard_design_2():
+    """Enterprise Light / Corporate Design"""
+    path = Path(__file__).parent / "dashboard_design_2_enterprise_light.html"
+    if not path.exists():
+        return HTMLResponse(content="<h1>Design 2 not found</h1>", status_code=404)
+    with open(path, 'r', encoding='utf-8') as f:
+        return f.read()
+
+@app.get("/dashboard-design-3", response_class=HTMLResponse)
+async def dashboard_design_3():
+    """Analyst Dense / Data Heavy Design"""
+    path = Path(__file__).parent / "dashboard_design_3_analyst_dense.html"
+    if not path.exists():
+        return HTMLResponse(content="<h1>Design 3 not found</h1>", status_code=404)
+    with open(path, 'r', encoding='utf-8') as f:
+        return f.read()
+
+@app.get("/dashboard-design-4", response_class=HTMLResponse)
+async def dashboard_design_4():
+    """Minimalist Design"""
+    path = Path(__file__).parent / "dashboard_design_4_minimalist.html"
+    if not path.exists():
+        return HTMLResponse(content="<h1>Design 4 not found</h1>", status_code=404)
+    with open(path, 'r', encoding='utf-8') as f:
+        return f.read()
+
+@app.get("/dashboard-design-5", response_class=HTMLResponse)
+async def dashboard_design_5():
+    """Glassmorphism / Modern Design"""
+    path = Path(__file__).parent / "dashboard_design_5_glassmorphism.html"
+    if not path.exists():
+        return HTMLResponse(content="<h1>Design 5 not found</h1>", status_code=404)
+    with open(path, 'r', encoding='utf-8') as f:
+        return f.read()
+
+@app.get("/dashboard-design-6", response_class=HTMLResponse)
+async def dashboard_design_6():
+    """Command Center Design"""
+    path = Path(__file__).parent / "dashboard_design_6_command_center.html"
+    if not path.exists():
+        return HTMLResponse(content="<h1>Design 6 not found</h1>", status_code=404)
+    with open(path, 'r', encoding='utf-8') as f:
+        return f.read()
+
+@app.get("/dashboard-design-7", response_class=HTMLResponse)
+async def dashboard_design_7():
+    """Retro CRT Terminal Design"""
+    path = Path(__file__).parent / "dashboard_design_7_retro_terminal.html"
+    if not path.exists():
+        return HTMLResponse(content="<h1>Design 7 not found</h1>", status_code=404)
+    with open(path, 'r', encoding='utf-8') as f:
+        return f.read()
+
+@app.get("/dashboard-design-8", response_class=HTMLResponse)
+async def dashboard_design_8():
+    """Neon Horizon Design"""
+    path = Path(__file__).parent / "dashboard_design_8_neon_horizon.html"
+    if not path.exists():
+        return HTMLResponse(content="<h1>Design 8 not found</h1>", status_code=404)
+    with open(path, 'r', encoding='utf-8') as f:
+        return f.read()
+
+@app.get("/dashboard-design-9", response_class=HTMLResponse)
+async def dashboard_design_9():
+    """Nordic Clean Design"""
+    path = Path(__file__).parent / "dashboard_design_9_nordic_clean.html"
+    if not path.exists():
+        return HTMLResponse(content="<h1>Design 9 not found</h1>", status_code=404)
+    with open(path, 'r', encoding='utf-8') as f:
+        return f.read()
+
+@app.get("/dashboard-design-10", response_class=HTMLResponse)
+async def dashboard_design_10():
+    """Sentinel Pro Design"""
+    path = Path(__file__).parent / "dashboard_design_10_sentinel_pro.html"
+    if not path.exists():
+        return HTMLResponse(content="<h1>Design 10 not found</h1>", status_code=404)
+    with open(path, 'r', encoding='utf-8') as f:
+        return f.read()
+
 
 @app.get("/health", response_model=HealthCheck)
 async def health_check():
@@ -424,12 +532,42 @@ async def enhanced_dashboard():
     with open(dashboard_path, 'r', encoding='utf-8') as f:
         return f.read()
 
+@app.get("/aml-dashboard", response_class=HTMLResponse)
+async def aml_dashboard_alias():
+    """Alias for enhanced dashboard"""
+    return await enhanced_dashboard()
+
+@app.get("/dashboard_hub.html", response_class=HTMLResponse)
+async def dashboard_hub():
+    """Serve dashboard hub"""
+    path = Path(__file__).parent / "dashboard_hub.html"
+    return path.read_text(encoding='utf-8')
+
+@app.get("/{design_file}.html", response_class=HTMLResponse)
+async def serve_design_file(design_file: str):
+    """Serve dashboard design files"""
+    # Allow only specific files for security
+    allowed_designs = [
+        "dashboard_design_1_dark_fintech",
+        "dashboard_design_2_enterprise_light",
+        "dashboard_design_3_analyst_dense",
+        "dashboard_design_4_minimalist",
+        "dashboard_design_5_glassmorphism"
+    ]
+    
+    if design_file in allowed_designs:
+        path = Path(__file__).parent / f"{design_file}.html"
+        if path.exists():
+            return path.read_text(encoding='utf-8')
+    
+    raise HTTPException(status_code=404, detail="Dashboard design not found")
+
 
 
 if __name__ == "__main__":
     import uvicorn
     print("\n🚀 Starting AML API Server...")
-    print("📊 Dashboard: http://localhost:8000/dashboard")
+    print("📊 Dashboard Hub: http://localhost:8000/dashboard_hub.html")
     print("🎯 Enhanced Demo: http://localhost:8000/enhanced-dashboard")
     print("📖 API Docs: http://localhost:8000/docs")
     uvicorn.run(app, host="0.0.0.0", port=8000)

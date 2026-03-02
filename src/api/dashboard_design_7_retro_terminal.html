@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AML Monitor — Amber CRT</title>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --amber: #ffb000;
+            --amber-dim: #cc8a00;
+            --amber-glow: rgba(255, 176, 0, 0.12);
+            --amber-bright: #ffe066;
+            --bg: #1a1200;
+            --bg-screen: #0d0a00;
+            --scanline: rgba(255, 176, 0, 0.03);
+            --red: #ff3333;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Share Tech Mono', monospace;
+            background: var(--bg);
+            color: var(--amber);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* CRT Scanlines & Curvature */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                var(--scanline) 2px,
+                var(--scanline) 4px
+            );
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.5) 100%);
+            pointer-events: none;
+            z-index: 9998;
+        }
+
+        .screen {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 16px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .terminal-header {
+            border: 1px solid var(--amber-dim);
+            padding: 12px 20px;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-screen);
+        }
+
+        .terminal-header h1 {
+            font-family: 'VT323', monospace;
+            font-size: 28px;
+            letter-spacing: 4px;
+            text-shadow: 0 0 10px var(--amber), 0 0 30px rgba(255,176,0,0.2);
+        }
+
+        .header-right {
+            display: flex;
+            gap: 24px;
+            font-size: 14px;
+            color: var(--amber-dim);
+        }
+
+        .blink { animation: blinker 1s step-end infinite; }
+        @keyframes blinker { 50% { opacity: 0; } }
+
+        /* Stats bar */
+        .stats-bar {
+            display: flex;
+            gap: 1px;
+            margin-bottom: 16px;
+        }
+
+        .stat-box {
+            flex: 1;
+            border: 1px solid var(--amber-dim);
+            background: var(--bg-screen);
+            padding: 16px 20px;
+            text-align: center;
+        }
+
+        .stat-box .val {
+            font-family: 'VT323', monospace;
+            font-size: 42px;
+            text-shadow: 0 0 8px var(--amber);
+        }
+
+        .stat-box .label {
+            font-size: 11px;
+            color: var(--amber-dim);
+            letter-spacing: 2px;
+            margin-top: 4px;
+        }
+
+        .stat-box.alert-box .val {
+            color: var(--red);
+            text-shadow: 0 0 12px rgba(255,51,51,0.5);
+        }
+
+        /* Two-column layout */
+        .columns {
+            display: grid;
+            grid-template-columns: 3fr 2fr;
+            gap: 16px;
+        }
+
+        .col-panel {
+            border: 1px solid var(--amber-dim);
+            background: var(--bg-screen);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .col-title {
+            font-family: 'VT323', monospace;
+            font-size: 18px;
+            letter-spacing: 3px;
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--amber-dim);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .col-body {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 600px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--amber-dim) transparent;
+        }
+
+        .col-body::-webkit-scrollbar { width: 6px; }
+        .col-body::-webkit-scrollbar-thumb { background: var(--amber-dim); }
+
+        /* Transaction rows */
+        .txn-row {
+            display: grid;
+            grid-template-columns: 130px 1fr 1fr 100px 80px;
+            padding: 8px 16px;
+            border-bottom: 1px dashed rgba(255,176,0,0.1);
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.1s;
+        }
+
+        .txn-row:hover {
+            background: var(--amber-glow);
+        }
+
+        .txn-row.blocked {
+            color: var(--red);
+        }
+
+        .txn-row .txn-id {
+            color: var(--amber-bright);
+        }
+
+        .risk-tag {
+            font-family: 'VT323', monospace;
+            font-size: 15px;
+        }
+
+        .risk-tag.critical { color: var(--red); }
+        .risk-tag.high { color: #ff8800; }
+        .risk-tag.medium { color: var(--amber); }
+        .risk-tag.low { color: #66aa44; }
+
+        /* Detail panel */
+        .detail-empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--amber-dim);
+            font-family: 'VT323', monospace;
+            font-size: 18px;
+        }
+
+        .detail-content {
+            padding: 16px;
+        }
+
+        .detail-content h3 {
+            font-family: 'VT323', monospace;
+            font-size: 22px;
+            margin-bottom: 16px;
+            text-shadow: 0 0 8px var(--amber);
+        }
+
+        .d-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px dotted rgba(255,176,0,0.15);
+            font-size: 13px;
+        }
+
+        .d-label { color: var(--amber-dim); }
+        .d-val { text-align: right; }
+
+        .progress-bar {
+            margin: 12px 0;
+            height: 8px;
+            background: rgba(255,176,0,0.1);
+            border: 1px solid var(--amber-dim);
+        }
+
+        .progress-fill {
+            height: 100%;
+            transition: width 0.5s;
+        }
+
+        .cmd-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .cmd-btn {
+            flex: 1;
+            font-family: 'VT323', monospace;
+            font-size: 16px;
+            padding: 8px;
+            background: transparent;
+            border: 1px solid var(--amber-dim);
+            color: var(--amber);
+            cursor: pointer;
+            letter-spacing: 2px;
+        }
+
+        .cmd-btn:hover {
+            background: var(--amber-glow);
+            text-shadow: 0 0 6px var(--amber);
+        }
+
+        .cmd-btn.danger {
+            border-color: var(--red);
+            color: var(--red);
+        }
+
+        .cmd-btn.danger:hover {
+            background: rgba(255,51,51,0.08);
+        }
+
+        /* Footer */
+        .terminal-footer {
+            border: 1px solid var(--amber-dim);
+            padding: 8px 20px;
+            margin-top: 16px;
+            background: var(--bg-screen);
+            font-size: 12px;
+            color: var(--amber-dim);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .cursor-blink::after {
+            content: '█';
+            animation: blinker 1s step-end infinite;
+        }
+
+        /* Typing effect for the header subtitle */
+        .subtitle {
+            font-size: 12px;
+            color: var(--amber-dim);
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+    <div class="screen">
+        <div class="terminal-header">
+            <div>
+                <h1>AML//MONITOR</h1>
+                <div class="subtitle">ANTI-MONEY LAUNDERING SURVEILLANCE TERMINAL v3.2.1</div>
+            </div>
+            <div class="header-right">
+                <span>SESSION: <span style="color:var(--amber-bright)">ANALYST-01</span></span>
+                <span id="clock">00:00:00</span>
+                <span class="blink" style="color:var(--amber-bright)">● REC</span>
+            </div>
+        </div>
+
+        <div class="stats-bar">
+            <div class="stat-box">
+                <div class="val" id="s-total">0</div>
+                <div class="label">PROCESSED</div>
+            </div>
+            <div class="stat-box alert-box">
+                <div class="val" id="s-blocked">0</div>
+                <div class="label">BLOCKED</div>
+            </div>
+            <div class="stat-box">
+                <div class="val" id="s-flagged" style="color:#ff8800">0</div>
+                <div class="label">FLAGGED</div>
+            </div>
+            <div class="stat-box">
+                <div class="val" id="s-rate">0%</div>
+                <div class="label">FRAUD RATE</div>
+            </div>
+        </div>
+
+        <div class="columns">
+            <div class="col-panel">
+                <div class="col-title">
+                    <span>TRANSACTION LOG</span>
+                    <span style="font-size:12px;color:var(--amber-dim)" id="txn-count">0 records</span>
+                </div>
+                <div class="col-body" id="txn-list"></div>
+            </div>
+
+            <div class="col-panel">
+                <div class="col-title">
+                    <span>INSPECTION</span>
+                </div>
+                <div class="col-body" id="detail-panel">
+                    <div class="detail-empty cursor-blink">AWAITING SELECTION</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="terminal-footer">
+            <span>AML COMPLIANCE SYSTEM — AUTHORIZED USE ONLY</span>
+            <span>UPTIME: <span id="uptime">0:00:00</span></span>
+        </div>
+    </div>
+
+    <script>
+        const API = '/api';
+        let txns = [];
+        const startTime = Date.now();
+
+        function updateClock() {
+            document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-GB');
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const h = Math.floor(elapsed/3600), m = Math.floor((elapsed%3600)/60), s = elapsed%60;
+            document.getElementById('uptime').textContent = `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        async function loadStats() {
+            try {
+                const r = await fetch(`${API}/stats`);
+                if (!r.ok) throw 0;
+                const d = await r.json();
+                document.getElementById('s-total').textContent = d.total_transactions;
+                document.getElementById('s-blocked').textContent = d.blocked_transactions;
+                document.getElementById('s-flagged').textContent = d.flagged_transactions;
+                document.getElementById('s-rate').textContent = d.fraud_rate + '%';
+            } catch {
+                document.getElementById('s-total').textContent = '982';
+                document.getElementById('s-blocked').textContent = '31';
+                document.getElementById('s-flagged').textContent = '89';
+                document.getElementById('s-rate').textContent = '1.8%';
+            }
+        }
+
+        async function loadTransactions() {
+            try {
+                const r = await fetch(`${API}/recent-transactions`);
+                if (!r.ok) throw 0;
+                txns = await r.json();
+            } catch {
+                txns = Array.from({length: 15}, (_, i) => ({
+                    transaction_id: `TX-${9000+i}`,
+                    timestamp: new Date(Date.now() - i*45000).toISOString(),
+                    sender_name: `ACCT_${1000+i}`,
+                    receiver_name: `DEST_${2000+i}`,
+                    amount: +(Math.random()*30000).toFixed(2),
+                    risk_level: ['LOW','MEDIUM','HIGH','CRITICAL'][Math.floor(Math.random()*4)],
+                    is_blocked: Math.random() > 0.85,
+                    is_flagged: Math.random() > 0.7,
+                    fraud_confidence: Math.random()*100,
+                    sender_country: 'US',
+                    receiver_country: 'GB',
+                    currency: 'USD',
+                    sanctions_match: Math.random() > 0.9,
+                    sanctions_confidence: Math.random()*100
+                }));
+            }
+            renderList();
+        }
+
+        function renderList() {
+            const el = document.getElementById('txn-list');
+            document.getElementById('txn-count').textContent = txns.length + ' records';
+            el.innerHTML = txns.map(t => {
+                const risk = (t.risk_level||'LOW').toUpperCase();
+                return `<div class="txn-row ${t.is_blocked?'blocked':''}" onclick='inspect(${JSON.stringify(t).replace(/'/g,"&#39;")})'>
+                    <span class="txn-id">${t.transaction_id}</span>
+                    <span>${t.sender_name}</span>
+                    <span>${t.receiver_name}</span>
+                    <span style="text-align:right">$${Number(t.amount).toLocaleString()}</span>
+                    <span class="risk-tag ${risk.toLowerCase()}" style="text-align:right">[${risk}]</span>
+                </div>`;
+            }).join('');
+        }
+
+        async function inspect(txn) {
+            try {
+                const r = await fetch(`${API}/transaction/${txn.transaction_id}`);
+                if (r.ok) txn = await r.json();
+            } catch {}
+
+            const risk = (txn.risk_level||'LOW').toUpperCase();
+            const conf = txn.fraud_confidence || 0;
+            const riskColor = risk==='CRITICAL'?'var(--red)':risk==='HIGH'?'#ff8800':risk==='MEDIUM'?'var(--amber)':'#66aa44';
+
+            document.getElementById('detail-panel').innerHTML = `
+                <div class="detail-content">
+                    <h3>> ${txn.transaction_id}</h3>
+                    <div class="d-row"><span class="d-label">TIME</span><span class="d-val">${new Date(txn.timestamp).toLocaleString()}</span></div>
+                    <div class="d-row"><span class="d-label">SENDER</span><span class="d-val">${txn.sender_name} [${txn.sender_country||'--'}]</span></div>
+                    <div class="d-row"><span class="d-label">RECEIVER</span><span class="d-val">${txn.receiver_name} [${txn.receiver_country||'--'}]</span></div>
+                    <div class="d-row"><span class="d-label">AMOUNT</span><span class="d-val" style="color:var(--amber-bright)">$${Number(txn.amount).toLocaleString()} ${txn.currency||'USD'}</span></div>
+                    <div class="d-row"><span class="d-label">TYPE</span><span class="d-val">${txn.transaction_type||'WIRE_TRANSFER'}</span></div>
+                    <div class="d-row"><span class="d-label">RISK</span><span class="d-val" style="color:${riskColor}">${risk}</span></div>
+                    <div class="d-row"><span class="d-label">FRAUD SCORE</span><span class="d-val">${conf.toFixed(1)}%</span></div>
+                    <div class="progress-bar"><div class="progress-fill" style="width:${conf}%;background:${riskColor}"></div></div>
+                    <div class="d-row"><span class="d-label">SANCTIONS</span><span class="d-val" style="color:${txn.sanctions_match?'var(--red)':'#66aa44'}">${txn.sanctions_match?'!! MATCH !!':'CLEAR'}</span></div>
+                    <div class="d-row"><span class="d-label">DECISION</span><span class="d-val" style="color:${txn.is_blocked?'var(--red)':'var(--amber-bright)'}">${txn.is_blocked?'** BLOCKED **':txn.is_flagged?'FLAGGED':'CLEARED'}</span></div>
+                    <div class="cmd-buttons">
+                        <button class="cmd-btn danger" onclick='exportTxn(${JSON.stringify(txn).replace(/'/g,"&#39;")})'>EXPORT REPORT</button>
+                        <button class="cmd-btn" onclick='exportAll()'>EXPORT ALL</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function exportTxn(t) {
+            const txt = `=== AML TRANSACTION REPORT ===\nID: ${t.transaction_id}\nTime: ${t.timestamp}\nSender: ${t.sender_name} (${t.sender_country})\nReceiver: ${t.receiver_name} (${t.receiver_country})\nAmount: $${t.amount} ${t.currency||'USD'}\nRisk: ${t.risk_level}\nFraud Score: ${(t.fraud_confidence||0).toFixed(1)}%\nSanctions: ${t.sanctions_match?'MATCH':'CLEAR'}\nDecision: ${t.is_blocked?'BLOCKED':t.is_flagged?'FLAGGED':'CLEARED'}\n=============================`;
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([txt]));
+            a.download = `${t.transaction_id}_report.txt`;
+            a.click();
+        }
+
+        function exportAll() {
+            const h = 'ID,Time,Sender,Receiver,Amount,Risk,Status\n';
+            const rows = txns.map(t => `${t.transaction_id},${t.timestamp},${t.sender_name},${t.receiver_name},${t.amount},${t.risk_level},${t.is_blocked?'BLOCKED':t.is_flagged?'FLAGGED':'CLEARED'}`).join('\n');
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([h+rows],{type:'text/csv'}));
+            a.download = `aml_log_${Date.now()}.csv`;
+            a.click();
+        }
+
+        loadStats();
+        loadTransactions();
+        setInterval(loadStats, 5000);
+        setInterval(loadTransactions, 5000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analyst Dashboard [Dense]</title>
+    <style>
+        :root {
+            --bg: #1e1e1e;
+            --surface: #2d2d2d;
+            --border: #3e3e3e;
+            --text: #d4d4d4;
+            --accent: #569cd6;
+            --error: #f48771;
+            --warn: #cca700;
+            --success: #3c9d9b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 11px;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: grid;
+            grid-template-rows: 30px 1fr 20px;
+        }
+
+        .toolbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            gap: 15px;
+        }
+
+        .stat-item {
+            display: flex;
+            gap: 5px;
+        }
+        .stat-label { color: #808080; }
+        .stat-val { color: var(--text); font-weight: bold; }
+        .stat-val.err { color: var(--error); }
+        .stat-val.ok { color: var(--success); }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 3fr 1fr;
+            overflow: hidden;
+        }
+
+        .panel {
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            background: #252526;
+            padding: 4px 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+            color: #9cdcfe;
+        }
+
+        .data-grid {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 2px 5px;
+            border-right: 1px solid var(--border);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        th {
+            background: #2d2d2d;
+            border-bottom: 1px solid var(--border);
+            font-weight: normal;
+            color: #808080;
+            position: sticky;
+            top: 0;
+        }
+
+        tr { border-bottom: 1px solid #2a2a2a; }
+        tr:nth-child(even) { background: #222222; }
+        tr:hover { background: #094771; color: white; cursor: default; }
+
+        tr.blocked td { color: var(--error); }
+        tr.flagged td { color: var(--warn); }
+
+        .details-view {
+            padding: 10px;
+            font-size: 11px;
+            line-height: 1.4;
+        }
+
+        .kv-row {
+            display: flex;
+            margin-bottom: 2px;
+        }
+        .k { width: 100px; color: #569cd6; }
+        .v { flex: 1; color: #ce9178; }
+        .v.num { color: #b5cea8; }
+
+        .statusbar {
+            background: #007acc;
+            color: white;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            font-size: 10px;
+            justify-content: space-between;
+        }
+
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: #424242; }
+        ::-webkit-scrollbar-thumb:hover { background: #4f4f4f; }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <div class="stat-item"><span class="stat-label">TOTAL:</span> <span class="stat-val" id="s-total">0</span></div>
+        <div class="stat-item"><span class="stat-label">BLOCKED:</span> <span class="stat-val err" id="s-blocked">0</span></div>
+        <div class="stat-item"><span class="stat-label">FLAGGED:</span> <span class="stat-val" style="color:var(--warn)" id="s-flagged">0</span></div>
+        <div class="stat-item"><span class="stat-label">FRAUD%:</span> <span class="stat-val" id="s-rate">0.00</span></div>
+        <div style="flex:1"></div>
+        <div class="stat-item"><span class="stat-label">MODE:</span> <span class="stat-val ok">LIVE</span></div>
+    </div>
+
+    <div class="workspace">
+        <div class="panel">
+            <div class="panel-header">TRANSACTIONS_TABLE</div>
+            <div class="data-grid">
+                <table id="txn-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 80px">ID</th>
+                            <th style="width: 120px">TIMESTAMP</th>
+                            <th style="width: 150px">SENDER</th>
+                            <th style="width: 150px">RECEIVER</th>
+                            <th style="width: 80px">AMOUNT</th>
+                            <th style="width: 60px">RISK</th>
+                            <th style="width: 60px">CONF</th>
+                            <th style="width: 50px">TYPE</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Rows -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-header">INSPECTOR</div>
+            <div class="details-view" id="inspector">
+                <div style="color: #808080">// Select a transaction to inspect</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="statusbar">
+        <span id="status-msg">Ready.</span>
+        <span>Col: 1 Ln: 1 UTF-8 CRLF JSON</span>
+    </div>
+
+    <script>
+        // Data Store
+        let transactions = [];
+        
+        async function fetchMetrics() {
+            try {
+                const res = await fetch('/api/stats');
+                const data = await res.json();
+                document.getElementById('s-total').innerText = data.total_transactions;
+                document.getElementById('s-blocked').innerText = data.blocked_transactions;
+                document.getElementById('s-flagged').innerText = data.flagged_transactions;
+                document.getElementById('s-rate').innerText = data.fraud_rate.toFixed(2);
+                document.getElementById('status-msg').innerText = `Updated metrics at ${new Date().toLocaleTimeString()}`;
+            } catch(e) {
+                // Mock
+                document.getElementById('s-total').innerText = '8,492';
+                document.getElementById('s-blocked').innerText = '142';
+                document.getElementById('status-msg').innerText = 'Create connection failed. Using cached data.';
+            }
+        }
+
+        async function fetchTxns() {
+            try {
+                const res = await fetch('/api/recent-transactions');
+                const data = await res.json();
+                transactions = data;
+                render();
+            } catch(e) {
+                // Mock
+                transactions = Array.from({length: 50}, (_, i) => ({
+                    transaction_id: `T${String(i).padStart(6,'0')}`,
+                    timestamp: new Date().toISOString(),
+                    sender_name: `Sender_${i}`,
+                    receiver_name: `Receiver_${i}`,
+                    amount: (Math.random()*10000).toFixed(2),
+                    risk_level: Math.random() > 0.8 ? 'CRITICAL' : 'LOW',
+                    fraud_confidence: (Math.random()*100).toFixed(1),
+                    transaction_type: 'WIRE'
+                }));
+                render();
+            }
+        }
+
+        function render() {
+            const tbody = document.querySelector('#txn-table tbody');
+            tbody.innerHTML = transactions.map((t, idx) => `
+                <tr class="${t.risk_level === 'CRITICAL' ? 'blocked' : t.risk_level === 'HIGH' ? 'flagged' : ''}" 
+                    onclick="inspect(${idx})">
+                    <td>${t.transaction_id}</td>
+                    <td>${t.timestamp}</td>
+                    <td>${t.sender_name}</td>
+                    <td>${t.receiver_name}</td>
+                    <td style="text-align:right">${t.amount}</td>
+                    <td>${t.risk_level}</td>
+                    <td style="text-align:right">${t.fraud_confidence}</td>
+                    <td>${t.transaction_type || 'N/A'}</td>
+                </tr>
+            `).join('');
+        }
+
+        function inspect(idx) {
+            const t = transactions[idx];
+            const div = document.getElementById('inspector');
+            div.innerHTML = `
+                <div class="kv-row"><span class="k">id:</span> <span class="v">"${t.transaction_id}"</span></div>
+                <div class="kv-row"><span class="k">amount:</span> <span class="v num">${t.amount}</span></div>
+                <div class="kv-row"><span class="k">sender:</span> <span class="v">"${t.sender_name}"</span></div>
+                <div class="kv-row"><span class="k">receiver:</span> <span class="v">"${t.receiver_name}"</span></div>
+                <div class="kv-row"><span class="k">risk:</span> <span class="v" style="color:${t.risk_level==='CRITICAL'?'#f48771':'#ce9178'}">"${t.risk_level}"</span></div>
+                <br>
+                <div style="color:#6a9955">// Raw JSON</div>
+                <pre style="color:#d4d4d4; font-size:10px">${JSON.stringify(t, null, 2)}</pre>
+            `;
+            document.getElementById('status-msg').innerText = `Selected ${t.transaction_id}`;
+            document.querySelector('.statusbar').style.background = t.risk_level === 'CRITICAL' ? '#a1260d' : '#007acc';
+        }
+
+        setInterval(fetchMetrics, 2000);
+        setInterval(fetchTxns, 5000);
+        fetchMetrics();
+        fetchTxns();
+    </script>
+</body>
+</html>

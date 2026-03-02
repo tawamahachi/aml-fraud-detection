@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Glassmorphism Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --glass: rgba(255, 255, 255, 0.2);
+            --border: rgba(255, 255, 255, 0.3);
+            --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(45deg, #FF6B6B, #556270, #4ECDC4);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+            min-height: 100vh;
+            color: white;
+            padding: 40px;
+        }
+
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        h1 { font-size: 3rem; font-weight: 600; margin-bottom: 10px; }
+        p { font-size: 1.2rem; opacity: 0.9; }
+
+        .glass-card {
+            background: var(--glass);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            padding: 30px;
+            transition: transform 0.3s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 30px;
+            margin-bottom: 50px;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            opacity: 0.8;
+        }
+
+        .txn-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 25px;
+        }
+
+        .txn-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+            cursor: pointer;
+        }
+        
+        .txn-card:hover { background: rgba(255,255,255,0.2); }
+
+        .txn-info { display: flex; flex-direction: column; }
+        .txn-amount { font-size: 1.2rem; font-weight: 600; }
+        .txn-name { font-size: 0.9rem; opacity: 0.8; }
+        
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            box-shadow: 0 0 10px currentColor;
+        }
+        
+        .status-blocked { background: #FF6B6B; color: #FF6B6B; }
+        .status-flagged { background: #FFE66D; color: #FFE66D; }
+        .status-ok { background: #4ECDC4; color: #4ECDC4; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+        }
+
+        .modal-body {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            width: 500px;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+
+        .detail-amount {
+            font-size: 3rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>Translucence</h1>
+            <p>Next-Gen AML Monitoring</p>
+        </div>
+
+        <div class="stats-row">
+            <div class="glass-card">
+                <div class="stat-value" id="s-total">--</div>
+                <div class="stat-label">Total</div>
+            </div>
+            <div class="glass-card">
+                <div class="stat-value" id="s-blocked">--</div>
+                <div class="stat-label">Blocked</div>
+            </div>
+            <div class="glass-card">
+                <div class="stat-value" id="s-flagged">--</div>
+                <div class="stat-label">Flagged</div>
+            </div>
+            <div class="glass-card">
+                <div class="stat-value" id="s-fraud">--%</div>
+                <div class="stat-label">Risk</div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <h3 style="margin-bottom: 20px; font-weight: 400; opacity: 0.8;">LIVE FEED</h3>
+            <div class="txn-grid" id="feed">
+                <!-- Items -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="modal" onclick="closeModal()">
+        <div class="modal-body" onclick="event.stopPropagation()">
+            <h2 id="m-id" style="color: #556270; font-size: 1rem; margin-bottom: 10px;">ID</h2>
+            <div class="detail-amount" id="m-amt">$0.00</div>
+            
+            <div class="detail-row">
+                <span>Sender</span>
+                <span id="m-sender" style="font-weight: 600">--</span>
+            </div>
+            <div class="detail-row">
+                <span>Risk Level</span>
+                <span id="m-risk" style="font-weight: 600">--</span>
+            </div>
+            <div class="detail-row">
+                <span>Timestamp</span>
+                <span id="m-time">--</span>
+            </div>
+
+            <button onclick="closeModal()" 
+                style="margin-top: 30px; background: #FF6B6B; color: white; border: none; padding: 12px 30px; border-radius: 30px; cursor: pointer; font-size: 1rem; box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);">
+                Close
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const API = {
+            stats: '/api/stats',
+            recent: '/api/recent-transactions',
+            tx: (id) => `/api/transaction/${id}`
+        };
+
+        async function init() {
+            update();
+            setInterval(update, 5000);
+        }
+
+        async function update() {
+            try {
+                const s = await (await fetch(API.stats)).json();
+                document.getElementById('s-total').innerText = s.total_transactions;
+                document.getElementById('s-blocked').innerText = s.blocked_transactions;
+                document.getElementById('s-flagged').innerText = s.flagged_transactions;
+                document.getElementById('s-fraud').innerText = s.fraud_rate.toFixed(1) + '%';
+            } catch {
+                document.getElementById('s-total').innerText = '842';
+                document.getElementById('s-blocked').innerText = '23';
+                document.getElementById('s-flagged').innerText = '156';
+                document.getElementById('s-fraud').innerText = '2.7%';
+            }
+
+            try {
+                const t = await (await fetch(API.recent)).json();
+                render(t);
+            } catch {
+                const mock = Array(12).fill(0).map((_, i) => ({
+                    transaction_id: `G-${100+i}`,
+                    amount: (Math.random()*500).toFixed(2),
+                    sender_name: `User ${i}`,
+                    risk_level: Math.random() > 0.7 ? 'HIGH' : 'LOW',
+                    is_blocked: Math.random() > 0.8,
+                    timestamp: new Date().toLocaleTimeString()
+                }));
+                render(mock);
+            }
+        }
+
+        function render(txns) {
+            const feed = document.getElementById('feed');
+            feed.innerHTML = txns.map(t => {
+                let statusInfo = 'status-ok';
+                if(t.is_blocked) statusInfo = 'status-blocked';
+                else if(t.risk_level === 'HIGH' || t.is_flagged) statusInfo = 'status-flagged';
+
+                return `
+                <div class="txn-card" onclick='openModal(${JSON.stringify(t)})'>
+                    <div class="txn-info">
+                        <span class="txn-amount">$${t.amount}</span>
+                        <span class="txn-name">${t.sender_name}</span>
+                    </div>
+                    <div class="status-dot ${statusInfo}"></div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function openModal(t) {
+            document.getElementById('m-id').innerText = t.transaction_id;
+            document.getElementById('m-amt').innerText = '$' + t.amount;
+            document.getElementById('m-sender').innerText = t.sender_name;
+            document.getElementById('m-risk').innerText = t.risk_level || (t.is_blocked ? 'CRITICAL' : 'LOW');
+            document.getElementById('m-time').innerText = t.timestamp;
+            
+            document.getElementById('modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        init();
+    </script>
+</body>
+</html>

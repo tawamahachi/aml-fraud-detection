@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AML Dashboard Hub</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #f0f2f5;
+            color: #333;
+            margin: 0;
+            padding: 50px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 40px;
+            color: #1a1a1a;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            text-decoration: none;
+            color: inherit;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            border: 2px solid transparent;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            border-color: #3b82f6;
+        }
+
+        .card-number {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #9ca3af;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .card-desc {
+            color: #6b7280;
+            line-height: 1.5;
+        }
+
+        /* Specific styles for card previews */
+        .design-1 { border-top: 5px solid #00ff9d; }
+        .design-2 { border-top: 5px solid #2563eb; }
+        .design-3 { border-top: 5px solid #2d2d2d; }
+        .design-4 { border-top: 5px solid #000000; }
+        .design-5 { border-top: 5px solid #FF6B6B; }
+        .design-0 { border-top: 5px solid #667eea; }
+        .design-6 { border-top: 5px solid #0ea5e9; }
+        .design-7 { border-top: 5px solid #ffb000; }
+        .design-8 { border-top: 5px solid #a855f7; }
+        .design-9 { border-top: 5px solid #a8a29e; }
+        .design-10 { border-top: 5px solid #6366f1; }
+
+    </style>
+</head>
+<body>
+
+    <h1>AML Dashboard Design System</h1>
+
+    <div class="grid">
+        <a href="/aml-dashboard" class="card design-0">
+            <span class="card-number">Original</span>
+            <div class="card-title">Default Dashboard</div>
+            <div class="card-desc">The standard operational view with balanced information density and standard controls.</div>
+        </a>
+
+        <a href="/dashboard-design-1" class="card design-1">
+            <span class="card-number">Design 01</span>
+            <div class="card-title">Dark Fintech</div>
+            <div class="card-desc">High-contrast dark mode with neon accents. Optimized for low-light environments and command centers.</div>
+        </a>
+
+        <a href="/dashboard-design-2" class="card design-2">
+            <span class="card-number">Design 02</span>
+            <div class="card-title">Enterprise Light</div>
+            <div class="card-desc">Clean, professional sidebar layout. Best for back-office operations and reporting.</div>
+        </a>
+
+        <a href="/dashboard-design-3" class="card design-3">
+            <span class="card-number">Design 03</span>
+            <div class="card-title">Analyst Dense</div>
+            <div class="card-desc">Maximum information density. Compact tables and sparklines for power users.</div>
+        </a>
+
+        <a href="/dashboard-design-4" class="card design-4">
+            <span class="card-number">Design 04</span>
+            <div class="card-title">Minimalist Focus</div>
+            <div class="card-desc">Distraction-free interface with large typography and essential metrics only.</div>
+        </a>
+
+        <a href="/dashboard-design-5" class="card design-5">
+            <span class="card-number">Design 05</span>
+            <div class="card-title">Glassmorphism</div>
+            <div class="card-desc">Modern, trendy UI with translucent cards and blurred backgrounds.</div>
+        </a>
+
+        <a href="/dashboard-design-6" class="card design-6">
+            <span class="card-number">Design 06</span>
+            <div class="card-title">Command Center</div>
+            <div class="card-desc">Military-style 3-column layout with alert queue, live transaction table, and inspector panel.</div>
+        </a>
+
+        <a href="/dashboard-design-7" class="card design-7">
+            <span class="card-number">Design 07</span>
+            <div class="card-title">Retro CRT Terminal</div>
+            <div class="card-desc">Amber-on-black CRT monitor aesthetic with scanlines, VT323 monospace font, and blinking cursor.</div>
+        </a>
+
+        <a href="/dashboard-design-8" class="card design-8">
+            <span class="card-number">Design 08</span>
+            <div class="card-title">Neon Horizon</div>
+            <div class="card-desc">Vibrant purple-pink gradient aesthetic with animated text and pill-shaped risk chips.</div>
+        </a>
+
+        <a href="/dashboard-design-9" class="card design-9">
+            <span class="card-number">Design 09</span>
+            <div class="card-title">Nordic Clean</div>
+            <div class="card-desc">Warm light theme with Playfair Display serif headings, stone-white palette, and understated elegance.</div>
+        </a>
+
+        <a href="/dashboard-design-10" class="card design-10">
+            <span class="card-number">Design 10</span>
+            <div class="card-title">Sentinel Pro</div>
+            <div class="card-desc">Full SaaS app layout with icon sidebar, search bar, and indigo brand accents.</div>
+        </a>
+    </div>
+
+</body>
+</html>

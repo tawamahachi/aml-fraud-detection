@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise AML Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #64748b;
+            --bg: #f3f4f6;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --text: #1e293b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 40px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-item {
+            padding: 12px 15px;
+            color: var(--secondary);
+            text-decoration: none;
+            border-radius: 6px;
+            margin-bottom: 5px;
+            transition: all 0.2s;
+        }
+
+        .nav-item.active, .nav-item:hover {
+            background: #eff6ff;
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .main {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: var(--secondary);
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .table-container {
+            background: var(--surface);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #f8fafc;
+            padding: 12px 20px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--secondary);
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+        }
+
+        tr:last-child td { border-bottom: none; }
+        
+        tr:hover { background: #f8fafc; cursor: pointer; }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            display: inline-block;
+        }
+
+        .status-blocked { background: #fee2e2; color: #991b1b; }
+        .status-flagged { background: #fef3c7; color: #92400e; }
+        .status-cleared { background: #dcfce7; color: #166534; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            width: 600px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .detail-row:last-child { border-bottom: none; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+            AML Enterprise
+        </div>
+        <a href="#" class="nav-item active">Dashboard</a>
+        <a href="#" class="nav-item">Transactions</a>
+        <a href="#" class="nav-item">Reports</a>
+        <a href="#" class="nav-item">Compliance</a>
+        <a href="#" class="nav-item">Settings</a>
+    </div>
+
+    <div class="main">
+        <div class="header">
+            <h1 class="page-title">Overview</h1>
+            <div style="font-size: 14px; color: var(--secondary);">Last updated: <span id="last-updated">Just now</span></div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Volume</div>
+                <div class="stat-value" id="total-txns">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Blocked Transactions</div>
+                <div class="stat-value" id="blocked-txns" style="color: #ef4444;">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Flagged for Review</div>
+                <div class="stat-value" id="flagged-txns" style="color: #f59e0b;">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Fraud Rate</div>
+                <div class="stat-value" id="fraud-rate">--%</div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Transaction ID</th>
+                        <th>Date & Time</th>
+                        <th>Entity</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Risk Score</th>
+                    </tr>
+                </thead>
+                <tbody id="txn-table-body">
+                    <!-- Rows injected here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Transaction Details</h3>
+                <button onclick="closeModal()" style="border: none; background: none; font-size: 20px; cursor: pointer;">&times;</button>
+            </div>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        const API = {
+            stats: '/api/stats',
+            recent: '/api/recent-transactions',
+            details: (id) => `/api/transaction/${id}`
+        };
+
+        async function fetchStats() {
+            try {
+                const res = await fetch(API.stats);
+                if (!res.ok) throw new Error('Failed to fetch');
+                const data = await res.json();
+                document.getElementById('total-txns').innerText = data.total_transactions.toLocaleString();
+                document.getElementById('blocked-txns').innerText = data.blocked_transactions;
+                document.getElementById('flagged-txns').innerText = data.flagged_transactions;
+                document.getElementById('fraud-rate').innerText = data.fraud_rate.toFixed(2) + '%';
+                document.getElementById('last-updated').innerText = new Date().toLocaleTimeString();
+            } catch (e) {
+                console.error("Stats API failed, using fallback", e);
+                // Mock fallback
+                document.getElementById('total-txns').innerText = '1,234';
+                document.getElementById('blocked-txns').innerText = '12';
+                document.getElementById('flagged-txns').innerText = '45';
+                document.getElementById('fraud-rate').innerText = '1.2%';
+            }
+        }
+
+        async function fetchTransactions() {
+            try {
+                const res = await fetch(API.recent);
+                if (!res.ok) throw new Error('Failed to fetch');
+                const data = await res.json();
+                renderTable(data);
+            } catch (e) {
+                console.error("Txn API failed", e);
+                renderTable(generateMockData(8));
+            }
+        }
+
+        function generateMockData(count) {
+            return Array.from({length: count}, (_, i) => ({
+                transaction_id: `TXN-${2024000+i}`,
+                timestamp: new Date().toISOString(),
+                sender_name: `Enterprise User ${i}`,
+                amount: Math.floor(Math.random() * 5000) + 100,
+                is_blocked: i % 5 === 0,
+                is_flagged: i % 3 === 0,
+                fraud_confidence: Math.random() * 100
+            }));
+        }
+
+        function renderTable(txns) {
+            const tbody = document.getElementById('txn-table-body');
+            tbody.innerHTML = txns.map(t => {
+                let statusClass = 'status-cleared';
+                let statusText = 'Cleared';
+                if (t.is_blocked) { statusClass = 'status-blocked'; statusText = 'Blocked'; }
+                else if (t.is_flagged) { statusClass = 'status-flagged'; statusText = 'Flagged'; }
+
+                return `
+                <tr onclick='openModal(${JSON.stringify(t)})'>
+                    <td style="font-family: monospace; color: var(--secondary);">${t.transaction_id}</td>
+                    <td>${new Date(t.timestamp).toLocaleString()}</td>
+                    <td>
+                        <div style="font-weight: 500;">${t.sender_name}</div>
+                        <div style="font-size: 12px; color: var(--secondary);">Global Transfers Ltd.</div>
+                    </td>
+                    <td style="font-weight: 600;">$${t.amount.toLocaleString()}</td>
+                    <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                    <td>
+                        <div style="width: 100px; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden;">
+                            <div style="width: ${t.fraud_confidence}%; background: ${t.fraud_confidence > 50 ? '#ef4444' : '#22c55e'}; height: 100%;"></div>
+                        </div>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+        }
+
+        function openModal(t) {
+            const m = document.getElementById('modal');
+            const b = document.getElementById('modal-body');
+            document.getElementById('modal-title').innerText = `Transaction ${t.transaction_id}`;
+            
+            b.innerHTML = `
+                <div class="detail-row">
+                    <span style="color: var(--secondary);">Amount</span>
+                    <span style="font-weight: 600;">$${t.amount}</span>
+                </div>
+                <div class="detail-row">
+                    <span style="color: var(--secondary);">Sender</span>
+                    <span>${t.sender_name}</span>
+                </div>
+                <div class="detail-row">
+                    <span style="color: var(--secondary);">Risk Score</span>
+                    <span>${t.fraud_confidence.toFixed(1)}/100</span>
+                </div>
+                <div class="detail-row">
+                    <span style="color: var(--secondary);">Status</span>
+                    <span>${t.is_blocked ? 'Blocked' : 'Active'}</span>
+                </div>
+            `;
+            m.style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        window.onclick = function(e) {
+            if (e.target == document.getElementById('modal')) closeModal();
+        }
+
+        // Init
+        fetchStats();
+        fetchTransactions();
+        setInterval(fetchStats, 5000);
+        setInterval(fetchTransactions, 5000);
+
+    </script>
+</body>
+</html>
