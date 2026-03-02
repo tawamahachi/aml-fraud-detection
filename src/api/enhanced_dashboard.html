@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AML Transaction Monitoring Dashboard</title>
+    <title>AML Transaction Monitoring — Zimbabwe 🇿🇼</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #006600 0%, #004d00 50%, #FFD700 100%);
             min-height: 100vh;
             padding: 20px;
         }
@@ -72,7 +72,7 @@
             padding: 20px;
             border-radius: 12px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-            border-left: 4px solid #667eea;
+            border-left: 4px solid #006600;
         }
 
         .stat-card.critical {
@@ -127,7 +127,7 @@
         }
 
         .export-btn {
-            background: #667eea;
+            background: #006600;
             color: white;
             border: none;
             padding: 10px 20px;
@@ -367,7 +367,7 @@
 
         .spinner {
             border: 3px solid #e2e8f0;
-            border-top-color: #667eea;
+            border-top-color: #006600;
             border-radius: 50%;
             width: 40px;
             height: 40px;
@@ -388,7 +388,7 @@
             margin: 8px 0;
             background: #f8f9fa;
             border-radius: 8px;
-            border-left: 3px solid #667eea;
+            border-left: 3px solid #006600;
         }
 
         .action-item.critical {
@@ -421,7 +421,7 @@
 
         /* Navigation Bar */
         .navbar {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #006600 0%, #004d00 50%, #FFD700 100%);
             color: white;
             padding: 15px 0;
             box-shadow: 0 2px 10px rgba(0,0,0,0.1);
@@ -479,7 +479,7 @@
     <div class="container">
         <!-- Header -->
         <div class="header">
-            <h1>🛡️ AML Transaction Monitoring - Enhanced Demo</h1>
+            <h1>🇿🇼 AML Transaction Monitoring — Zimbabwe</h1>
             <div class="live-indicator">
                 <div class="pulse"></div>
                 <span>Live Monitoring</span>
@@ -751,17 +751,54 @@
         }
 
         function createMockTransaction(id) {
-            const countries = ['US', 'BR', 'CN', 'RU', 'IR', 'GB', 'FR'];
-            const types = ['wire_transfer', 'pix_transfer', 'crypto', 'cash_deposit'];
-            const names = [
-                'John Smith', 'Maria Garcia', 'Ahmed Hassan', 'Li Wei', 'Anna Ivanova',
-                'Carlos Silva', 'Suspicious Entity', 'Shell Trading Ltd', 'Global Exports Inc',
-                'Tech Solutions', 'Import Export Co', 'Financial Services LLC'
+            // Country weights: ZW ~40%, ZA 15%, GB 10%, US 10%, MZ 10%, BW 8%, CN 7%
+            const countryPool = [
+                'ZW','ZW','ZW','ZW','ZW','ZW','ZW','ZW',
+                'ZA','ZA','ZA',
+                'GB','GB',
+                'US','US',
+                'MZ','MZ',
+                'BW',
+                'CN'
             ];
 
-            const isSuspicious = Math.random() < 0.15; // 15% chance
-            const senderName = isSuspicious ? names[6 + Math.floor(Math.random() * 6)] : names[Math.floor(Math.random() * 6)];
-            const receiverName = names[Math.floor(Math.random() * names.length)];
+            const namesByCountry = {
+                ZW: ['Tatenda Moyo', 'Rudo Chigumbura', 'Farai Mutasa', 'Tendai Ncube', 'Nyasha Mapfumo',
+                     'Chenai Dziva', 'Kudakwashe Sibanda', 'Tsitsi Mhaka', 'Tinashe Chironga', 'Tambudzai Nkomo',
+                     'Zunde Holdings (Pvt) Ltd', 'Ngoda Trading', 'OK Zimbabwe', 'Innscor Africa',
+                     'Delta Beverages', 'Econet Wireless', 'Musasa Mining Co', 'Hwange Investments'],
+                ZA: ['Sipho Dlamini', 'Thabo Nkosi', 'Nomsa Zulu', 'Lerato Molefe',
+                     'Bongani Khumalo', 'Zanele Ndlovu', 'Kagiso Sithole',
+                     'Standard Bank SA', 'Sasol Limited', 'MTN Group', 'Shoprite Holdings'],
+                MZ: ['Carlos Machava', 'Dina Manjate', 'Eduardo Sitoe', 'Fatima Bila',
+                     'Inacio Chissano', 'Lurdes Nhantumbo', 'Mcel Mozambique'],
+                BW: ['Kabo Mosibi', 'Lorato Seretse', 'Mpho Gaolekwe',
+                     'Barclays Botswana', 'First National Bank Botswana'],
+                GB: ['James Hargreaves', 'Charlotte Whitfield', 'Oliver Singh', 'Amelia Chen',
+                     'Barclays PLC', 'HSBC Holdings', 'Standard Chartered', 'Natwest Group'],
+                US: ['Michael Johnson', 'Sarah Williams', 'David Brown', 'Emily Carter',
+                     'JPMorgan Chase', 'Citigroup Inc', 'Wells Fargo', 'Goldman Sachs'],
+                CN: ['Li Wei', 'Wang Fang', 'Zhang Jian', 'Liu Yang',
+                     'Bank of China', 'China Construction Bank', 'Huawei Technologies'],
+            };
+
+            function getNameForCountry(country) {
+                const pool = namesByCountry[country] || namesByCountry['ZW'];
+                return pool[Math.floor(Math.random() * pool.length)];
+            }
+
+            const types = ['ecocash_transfer', 'zipit_transfer', 'rtgs_transfer', 'nostro_usd', 'wire_transfer', 'card_payment'];
+
+            const isSuspicious = Math.random() < 0.15;
+
+            // Guarantee at least one side is Zimbabwean
+            const otherCountryPool = ['ZA','ZA','ZA','GB','GB','US','US','MZ','MZ','BW','CN'];
+            const zwIsSender = Math.random() < 0.5;
+            const senderCountry = zwIsSender ? 'ZW' : otherCountryPool[Math.floor(Math.random() * otherCountryPool.length)];
+            const receiverCountry = zwIsSender ? otherCountryPool[Math.floor(Math.random() * otherCountryPool.length)] : 'ZW';
+            const senderName = getNameForCountry(senderCountry);
+            const receiverName = getNameForCountry(receiverCountry);
+
             
             // Calculate fraud confidence first
             const fraud_confidence = isSuspicious ? 60 + Math.random() * 40 : Math.random() * 40;
@@ -778,15 +815,21 @@
                 risk_level = 'LOW';
             }
 
+            // Zimbabwe dual-currency: 60% ZWL, 40% USD
+            const isZWL = Math.random() < 0.6;
+            const baseAmount = Math.random() * 50000 + 100;
+            const currency = isZWL ? 'ZWL' : 'USD';
+            const amount = isZWL ? baseAmount * 28 : baseAmount;
+
             return {
                 transaction_id: `TXN-${String(id).padStart(6, '0')}`,
                 timestamp: new Date().toISOString(),
-                amount: Math.random() * 50000 + 100,
-                currency: 'USD',
+                amount: amount,
+                currency: currency,
                 sender_name: senderName,
                 receiver_name: receiverName,
-                sender_country: countries[Math.floor(Math.random() * countries.length)],
-                receiver_country: countries[Math.floor(Math.random() * countries.length)],
+                sender_country: senderCountry,
+                receiver_country: receiverCountry,
                 transaction_type: types[Math.floor(Math.random() * types.length)],
                 risk_level: risk_level,
                 is_blocked: isSuspicious && Math.random() < 0.5,
@@ -810,7 +853,7 @@
                     </div>
                     <div class="transaction-details">
                         <div class="detail-item">
-                            <strong>Amount:</strong> $${txn.amount.toFixed(2)}
+                            <strong>Amount:</strong> ${txn.currency === 'ZWL' ? 'ZWL ' : 'US$'}${txn.amount.toLocaleString('en', {minimumFractionDigits: 2, maximumFractionDigits: 2})} ${txn.currency}
                         </div>
                         <div class="detail-item">
                             <strong>Time:</strong> ${new Date(txn.timestamp).toLocaleTimeString()}
@@ -913,7 +956,7 @@
                         </div>
                         <div class="info-item">
                             <div class="info-label">Amount</div>
-                            <div class="info-value">$${txn.amount.toFixed(2)} ${txn.currency}</div>
+                            <div class="info-value">${txn.currency === 'ZWL' ? 'ZWL ' : 'US$'}${txn.amount.toLocaleString('en', {minimumFractionDigits: 2, maximumFractionDigits: 2})} ${txn.currency}</div>
                         </div>
                         <div class="info-item">
                             <div class="info-label">Type</div>
@@ -967,8 +1010,9 @@
                     <ul class="action-list">
                         ${txn.is_blocked ? `
                             <li class="action-item critical">🚫 Transaction blocked - immediate review required</li>
-                            <li class="action-item critical">📋 File Suspicious Activity Report (SAR)</li>
-                            <li class="action-item critical">👮 Notify law enforcement</li>
+                            <li class="action-item critical">📋 File STR (Suspicious Transaction Report) with RBZ FIU</li>
+                            <li class="action-item critical">👮 Notify Zimbabwe Republic Police (ZRP)</li>
+                            <li class="action-item critical">📊 Report to ZIMRA for tax compliance review</li>
                         ` : ''}
                         ${txn.sanctions_match ? `
                             <li class="action-item critical">⚠️ Sanctions match detected - compliance review required</li>
@@ -1006,7 +1050,7 @@
                                 • EU Sanctions List: No Match
                             </div>
                             <div style="font-size: 12px; color: #64748b; margin: 3px 0;">
-                                • UK HMT List: No Match
+                                • RBZ / ZIMRA List: No Match
                             </div>
                             <div style="font-size: 12px; color: #64748b; margin: 3px 0;">
                                 • Screening Date: ${new Date().toLocaleString()}
@@ -1058,8 +1102,8 @@
                     <strong style="color: #92400e; font-size: 14px;">⚠️ MANDATORY ACTIONS REQUIRED:</strong>
                     <ul style="margin: 10px 0 0 20px; color: #78350f; font-size: 13px; line-height: 1.8;">
                         <li><strong>IMMEDIATELY BLOCK</strong> this transaction</li>
-                        <li>File <strong>Suspicious Activity Report (SAR)</strong> within 24 hours</li>
-                        <li>Report to OFAC within <strong>10 business days</strong></li>
+                        <li>File <strong>Suspicious Transaction Report (STR)</strong> with RBZ FIU within 24 hours</li>
+                        <li>Report to <strong>ZIMRA</strong> for cross-reference</li>
                         <li>Do NOT notify the customer of the sanctions match</li>
                         <li>Freeze all related accounts and assets</li>
                         <li>Escalate to Compliance Officer and Legal Department</li>
@@ -1067,8 +1111,8 @@
                     </ul>
                     <div style="margin-top: 10px; padding: 10px; background: white; border-radius: 4px;">
                         <div style="font-size: 12px; color: #64748b;">
-                            <strong>Legal Reference:</strong> 31 CFR Part 501 - OFAC Regulations<br>
-                            <strong>Penalties for Non-Compliance:</strong> Up to $20 million or twice the transaction value
+                            <strong>Legal Reference:</strong> RBZ Exchange Control Act & Money Laundering and Proceeds of Crime Act<br>
+                            <strong>Penalties for Non-Compliance:</strong> Criminal prosecution under Zimbabwe AML legislation
                         </div>
                     </div>
                 </div>

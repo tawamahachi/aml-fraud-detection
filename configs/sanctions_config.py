@@ -36,7 +36,8 @@ SANCTIONS_CONFIG = {
         'OFAC_SDN',           # US Treasury OFAC SDN List
         'OFAC_CONSOLIDATED',  # US Treasury Consolidated List
         'UN_CONSOLIDATED',    # UN Security Council List
-        'EU_SANCTIONS'        # EU Financial Sanctions
+        'EU_SANCTIONS',       # EU Financial Sanctions
+        'ZW_SANCTIONS'        # RBZ / ZIMRA Sanctions (Zimbabwe)
     ],
 
     # Auto-refresh settings
@@ -55,24 +56,27 @@ RISK_LEVELS = {
         'min_confidence': 95,
         'actions': [
             'Block transaction immediately',
-            'File SAR (Suspicious Activity Report)',
-            'Notify law enforcement',
-            'Freeze related accounts'
+            'File STR (Suspicious Transaction Report) with RBZ FIU',
+            'Notify Zimbabwe Republic Police (ZRP)',
+            'Freeze related accounts',
+            'Report to ZIMRA for tax compliance review'
         ]
     },
     'HIGH': {
         'min_confidence': 85,
         'actions': [
             'Hold transaction for Tier 2 review',
-            'Conduct enhanced due diligence',
-            'Request additional documentation'
+            'Conduct enhanced due diligence (EDD)',
+            'Request additional KYC documentation',
+            'Notify RBZ Financial Intelligence Unit'
         ]
     },
     'MEDIUM': {
         'min_confidence': 70,
         'actions': [
             'Flag for Tier 1 review',
-            'Monitor customer activity (48 hours)'
+            'Monitor customer activity (48 hours)',
+            'Cross-reference with ZIMRA records'
         ]
     },
     'LOW': {
@@ -132,7 +136,8 @@ def reset_config():
             'OFAC_SDN',
             'OFAC_CONSOLIDATED',
             'UN_CONSOLIDATED',
-            'EU_SANCTIONS'
+            'EU_SANCTIONS',
+            'ZW_SANCTIONS'
         ],
         'auto_refresh_on_startup': False,
         'force_refresh_days': 7,

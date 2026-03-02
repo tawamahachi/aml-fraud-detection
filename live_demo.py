@@ -51,6 +51,9 @@ class LiveTransactionDemo:
         self.transaction_sequence = 0  # Track sequence for fraud pattern rotation
         self.fraud_scenarios = ['structuring', 'high_value', 'high_risk_country', 'sanctioned_entity']
         self.fraud_scenario_index = 0  # Current fraud scenario index
+
+        # Zimbabwe dual-currency config
+        self.zwl_usd_rate = 28  # ZWL to USD exchange rate
         self.stats = {
             'total': 0,
             'approved': 0,
@@ -66,32 +69,75 @@ class LiveTransactionDemo:
 
         # High-risk countries for compliance screening
         self.high_risk_countries = ['IR', 'KP', 'SY', 'AF', 'YE', 'VE', 'CU']
-        self.low_risk_countries = ['US', 'UK', 'DE', 'FR', 'CA', 'AU', 'JP', 'SG', 'NL', 'CH']
+        self.low_risk_countries = ['ZA', 'BW', 'MZ', 'GB', 'US', 'CN', 'DE', 'AU', 'SG', 'AE']
 
-        # Transaction types
-        self.transaction_types = ['wire_transfer', 'ach_transfer', 'online_payment',
-                                   'card_payment', 'check_deposit']
+        # Transaction types (Zimbabwean payment methods)
+        self.transaction_types = ['ecocash_transfer', 'zipit_transfer', 'rtgs_transfer',
+                                   'nostro_usd', 'wire_transfer', 'card_payment']
 
     def _generate_customer_pool(self, n=100) -> List[Dict]:
-        """Generate a pool of customer profiles"""
+        """Generate a pool of Zimbabwean customers (senders are always ZW)"""
         customers = []
-        countries = ['US', 'UK', 'DE', 'FR', 'CA', 'AU', 'JP', 'SG', 'BR', 'IN']
-        names = [
-            'ABC Corporation', 'XYZ Limited', 'Global Trading LLC', 'Tech Innovations Inc',
-            'John Smith', 'Jane Doe', 'Michael Johnson', 'Sarah Williams', 'David Brown',
-            'Emma Davis', 'James Wilson', 'Olivia Taylor', 'Robert Anderson', 'Sophia Martinez',
-            'William Thomas', 'Isabella Garcia', 'Richard Lee', 'Mia Rodriguez', 'Joseph Lopez'
-        ]
-
         for i in range(n):
             customers.append({
                 'customer_id': f'CUST{i:06d}',
-                'name': random.choice(names),
-                'country': random.choice(countries),
-                'typical_amount': random.uniform(500, 5000)
+                'name': self._name_for_country('ZW'),
+                'country': 'ZW',
+                'typical_amount': random.uniform(500, 5000)  # Base amount in USD
             })
-
         return customers
+
+    def _pick_receiver_country(self) -> str:
+        """Pick a receiver country — can be any country including ZW"""
+        # Weights: ZW 30% (domestic), ZA 20%, GB 12%, US 12%, MZ 10%, BW 8%, CN 8%
+        receiver_weights = [
+            ('ZW', 30), ('ZA', 20), ('GB', 12), ('US', 12),
+            ('MZ', 10), ('BW', 8), ('CN', 8)
+        ]
+        pool = [c for c, w in receiver_weights for _ in range(w)]
+        return random.choice(pool)
+
+    def _name_for_country(self, country: str) -> str:
+        """Return a culturally appropriate name for a given country code"""
+        names_by_country = {
+            'ZW': [
+                # Shona & Ndebele personal names
+                'Tatenda Moyo', 'Rudo Chigumbura', 'Farai Mutasa', 'Tendai Ncube',
+                'Nyasha Mapfumo', 'Chenai Dziva', 'Kudakwashe Sibanda', 'Tsitsi Mhaka',
+                'Tinashe Chironga', 'Tambudzai Nkomo', 'Chiedza Mukono', 'Rumbidzai Banda',
+                'Tafadzwa Chimedza', 'Munyaradzi Gumbo', 'Shamiso Zvobgo',
+                # Zim businesses
+                'Zunde Holdings (Pvt) Ltd', 'Ngoda Trading', 'Musasa Mining Co',
+                'Hwange Investments', 'Jacaranda Logistics', 'Masvingo Enterprises',
+                'Chimanimani Exports', 'Kariba Commodities (Pvt) Ltd'
+            ],
+            'ZA': [
+                'Sipho Dlamini', 'Thabo Nkosi', 'Nomsa Zulu', 'Lerato Molefe',
+                'Bongani Khumalo', 'Zanele Ndlovu', 'Kagiso Sithole', 'Ayanda Botha',
+                'Standard Bank SA', 'Sasol Limited', 'MTN Group', 'Shoprite Holdings'
+            ],
+            'MZ': [
+                'Carlos Machava', 'Dina Manjate', 'Eduardo Sitoe', 'Fatima Bila',
+                'Inacio Chissano', 'Lurdes Nhantumbo', 'Mcel Mozambique', 'Hidroelectrica de Cahora Bassa'
+            ],
+            'BW': [
+                'Kabo Mosibi', 'Lorato Seretse', 'Mpho Gaolekwe', 'Nneka Segosi',
+                'Barclays Botswana', 'First National Bank Botswana'
+            ],
+            'GB': [
+                'James Hargreaves', 'Charlotte Whitfield', 'Oliver Singh', 'Amelia Chen',
+                'Barclays PLC', 'HSBC Holdings', 'Standard Chartered', 'Natwest Group'
+            ],
+            'US': [
+                'Michael Johnson', 'Sarah Williams', 'David Brown', 'Emily Carter',
+                'JPMorgan Chase', 'Citigroup Inc', 'Wells Fargo', 'Goldman Sachs'
+            ],
+            'CN': [
+                'Li Wei', 'Wang Fang', 'Zhang Jian', 'Liu Yang',
+                'Bank of China', 'China Construction Bank', 'Huawei Technologies'
+            ],
+        }
+        return random.choice(names_by_country.get(country, names_by_country['ZW']))
 
     def _get_sanctioned_names(self) -> List[str]:
         """Get sanctioned entity names from the sanctions list"""
@@ -137,61 +183,81 @@ class LiveTransactionDemo:
         else:
             return self._generate_normal_transaction(customer)
 
+    def _get_currency_and_amount(self, base_amount_usd: float) -> tuple:
+        """Get currency and amount — 60% ZWL, 40% USD (Zimbabwe dual-currency)"""
+        if random.random() < 0.6:
+            return 'ZWL', round(base_amount_usd * self.zwl_usd_rate * random.uniform(0.8, 1.2), 2)
+        else:
+            return 'USD', round(base_amount_usd, 2)
+
     def _generate_normal_transaction(self, customer: Dict) -> Dict:
-        """Generate a normal, legitimate transaction"""
-        receiver_country = random.choice(self.low_risk_countries)
-        amount = customer['typical_amount'] * random.uniform(0.5, 2.0)
+        """Generate a normal, legitimate transaction — sender always ZW, receiver any country"""
+        receiver_country = self._pick_receiver_country()
+        base_amount = customer['typical_amount'] * random.uniform(0.5, 2.0)
+        currency, amount = self._get_currency_and_amount(base_amount)
 
         return {
             'transaction_id': f'TXN{self.transaction_counter:08d}',
             'customer_id': customer['customer_id'],
-            'amount': round(amount, 2),
-            'currency': 'USD',
+            'amount': amount,
+            'currency': currency,
             'transaction_type': random.choice(self.transaction_types),
             'sender_country': customer['country'],
             'receiver_country': receiver_country,
             'sender_name': customer['name'],
-            'receiver_name': random.choice(['Business Partner', 'Supplier Inc', 'Customer LLC', 'Trade Corp']),
+            'receiver_name': self._name_for_country(receiver_country),
             'timestamp': datetime.now().isoformat()
         }
 
     def _generate_structuring_transaction(self, customer: Dict) -> Dict:
-        """Generate structuring attempt (just below $10k threshold)"""
+        """Generate structuring attempt (just below reporting threshold)"""
+        # In Zimbabwe, threshold can be USD or ZWL equivalent
+        if random.random() < 0.5:
+            currency, amount = 'USD', round(random.uniform(9000, 9999), 2)
+        else:
+            currency, amount = 'ZWL', round(random.uniform(252000, 279999), 2)  # ~$9k-$10k in ZWL at 28x
+
         return {
             'transaction_id': f'TXN{self.transaction_counter:08d}',
             'customer_id': customer['customer_id'],
-            'amount': round(random.uniform(9000, 9999), 2),  # Just below $10k reporting threshold
-            'currency': 'USD',
-            'transaction_type': 'wire_transfer',
+            'amount': amount,
+            'currency': currency,
+            'transaction_type': 'ecocash_transfer',
             'sender_country': customer['country'],
             'receiver_country': random.choice(self.low_risk_countries),
             'sender_name': customer['name'],
-            'receiver_name': 'Cash Business LLC',
+            'receiver_name': 'Mbare Cash Trading',
             'timestamp': datetime.now().isoformat()
         }
 
     def _generate_high_value_transaction(self, customer: Dict) -> Dict:
         """Generate unusually high value transaction"""
+        base_amount = customer['typical_amount'] * random.uniform(10, 30)
+        currency, amount = self._get_currency_and_amount(base_amount)
+
         return {
             'transaction_id': f'TXN{self.transaction_counter:08d}',
             'customer_id': customer['customer_id'],
-            'amount': round(customer['typical_amount'] * random.uniform(10, 30), 2),  # 10-30x normal
-            'currency': 'USD',
-            'transaction_type': 'wire_transfer',
+            'amount': amount,
+            'currency': currency,
+            'transaction_type': 'nostro_usd' if currency == 'USD' else 'rtgs_transfer',
             'sender_country': customer['country'],
-            'receiver_country': random.choice(self.low_risk_countries + ['BR', 'IN', 'ZA']),
+            'receiver_country': random.choice(self.low_risk_countries + ['AE', 'MU', 'ZA']),
             'sender_name': customer['name'],
-            'receiver_name': 'Offshore Holdings',
+            'receiver_name': 'Offshore Holdings (Mauritius)',
             'timestamp': datetime.now().isoformat()
         }
 
     def _generate_high_risk_country_transaction(self, customer: Dict) -> Dict:
         """Generate transaction to high-risk country"""
+        base_amount = random.uniform(5000, 20000)
+        currency, amount = self._get_currency_and_amount(base_amount)
+
         return {
             'transaction_id': f'TXN{self.transaction_counter:08d}',
             'customer_id': customer['customer_id'],
-            'amount': round(random.uniform(5000, 20000), 2),
-            'currency': 'USD',
+            'amount': amount,
+            'currency': currency,
             'transaction_type': 'wire_transfer',
             'sender_country': customer['country'],
             'receiver_country': random.choice(self.high_risk_countries),
@@ -202,11 +268,14 @@ class LiveTransactionDemo:
 
     def _generate_sanctioned_transaction(self, customer: Dict) -> Dict:
         """Generate transaction involving sanctioned entity"""
+        base_amount = random.uniform(3000, 15000)
+        currency, amount = self._get_currency_and_amount(base_amount)
+
         return {
             'transaction_id': f'TXN{self.transaction_counter:08d}',
             'customer_id': customer['customer_id'],
-            'amount': round(random.uniform(3000, 15000), 2),
-            'currency': 'USD',
+            'amount': amount,
+            'currency': currency,
             'transaction_type': 'wire_transfer',
             'sender_country': customer['country'],
             'receiver_country': random.choice(self.high_risk_countries),
@@ -243,8 +312,8 @@ class LiveTransactionDemo:
     def print_header(self):
         """Print demo header"""
         print("\n" + "="*80)
-        print(f"{Fore.CYAN}{Style.BRIGHT}{'AML FRAUD DETECTION SYSTEM - LIVE DEMO':^80}{Style.RESET_ALL}")
-        print(f"{Fore.CYAN}{'Real-time Transaction Analysis & Compliance Screening':^80}{Style.RESET_ALL}")
+        print(f"{Fore.GREEN}{Style.BRIGHT}{'🇿🇼 AML FRAUD DETECTION SYSTEM — ZIMBABWE 🇿🇼':^80}{Style.RESET_ALL}")
+        print(f"{Fore.YELLOW}{'Real-time Transaction Analysis & RBZ Compliance Screening':^80}{Style.RESET_ALL}")
         print("="*80)
 
     def print_transaction(self, transaction: Dict):
@@ -254,7 +323,8 @@ class LiveTransactionDemo:
         print(f"{Fore.YELLOW}{'─'*80}{Style.RESET_ALL}")
 
         print(f"{Fore.WHITE}  ID:          {Fore.CYAN}{transaction['transaction_id']}{Style.RESET_ALL}")
-        print(f"{Fore.WHITE}  Amount:      {Fore.GREEN}${transaction['amount']:,.2f} {transaction['currency']}{Style.RESET_ALL}")
+        currency_symbol = 'ZWL ' if transaction['currency'] == 'ZWL' else 'US$'
+        print(f"{Fore.WHITE}  Amount:      {Fore.GREEN}{currency_symbol}{transaction['amount']:,.2f} {transaction['currency']}{Style.RESET_ALL}")
         print(f"{Fore.WHITE}  Type:        {transaction['transaction_type']}{Style.RESET_ALL}")
         print(f"{Fore.WHITE}  Route:       {transaction['sender_country']} → {transaction['receiver_country']}{Style.RESET_ALL}")
         print(f"{Fore.WHITE}  Sender:      {transaction['sender_name']}{Style.RESET_ALL}")
@@ -460,9 +530,9 @@ def main():
     print("""
 ================================================================================
 
-                   AML FRAUD DETECTION SYSTEM - LIVE DEMO
+          🇿🇼  AML FRAUD DETECTION SYSTEM — ZIMBABWE  🇿🇼
 
-              Real-time Transaction Generation & Analysis
+         Real-time Transaction Generation & RBZ Compliance
 
 ================================================================================
     """)

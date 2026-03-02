@@ -18,12 +18,12 @@ def test_screen_transaction():
     transaction = {
         "transaction_id": "TXN_TEST_001",
         "customer_id": "CUST000123",
-        "amount": 9500.00,
-        "currency": "USD",
-        "transaction_type": "wire_transfer",
-        "sender_country": "US",
+        "amount": 266000.00,
+        "currency": "ZWL",
+        "transaction_type": "zipit_transfer",
+        "sender_country": "ZW",
         "receiver_country": "IR",
-        "sender_name": "John Doe",
+        "sender_name": "Tatenda Moyo",
         "receiver_name": "Test Receiver"
     }
     
@@ -77,7 +77,7 @@ def test_get_alerts():
 
 if __name__ == "__main__":
     print("="*70)
-    print("AML API TEST SUITE")
+    print("🇿🇼 AML API TEST SUITE — ZIMBABWE")
     print("="*70)
     
     try:

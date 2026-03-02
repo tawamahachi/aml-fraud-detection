@@ -1,0 +1,2162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AML_MONITOR // SENTINEL</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        /* ========================================================
+           AML SENTINEL — Dark Command Center
+           Terminal-grade financial surveillance interface
+           ======================================================== */
+
+        :root {
+            --bg-void:       #06090f;
+            --bg-surface:    #0c1219;
+            --bg-card:       #111923;
+            --bg-elevated:   #182231;
+            --bg-input:      #0e1620;
+
+            --border-dim:    #1c2a3a;
+            --border-subtle: #243347;
+            --border-active: #2dd4bf;
+
+            --cyan:          #2dd4bf;
+            --cyan-dim:      #1a8a7a;
+            --cyan-glow:     rgba(45, 212, 191, 0.15);
+            --cyan-glow-bright: rgba(45, 212, 191, 0.35);
+
+            --magenta:       #e879f9;
+            --magenta-dim:   #a855f7;
+            --magenta-glow:  rgba(232, 121, 249, 0.12);
+
+            --red:           #f43f5e;
+            --red-dim:       rgba(244, 63, 94, 0.15);
+            --orange:        #fb923c;
+            --orange-dim:    rgba(251, 146, 60, 0.12);
+            --yellow:        #facc15;
+            --yellow-dim:    rgba(250, 204, 21, 0.10);
+            --green:         #34d399;
+            --green-dim:     rgba(52, 211, 153, 0.12);
+            --blue:          #60a5fa;
+
+            --text-primary:  #e2e8f0;
+            --text-secondary:#94a3b8;
+            --text-muted:    #64748b;
+            --text-ghost:    #475569;
+
+            --font-mono: 'IBM Plex Mono', 'Consolas', monospace;
+            --font-sans: 'Space Grotesk', system-ui, sans-serif;
+
+            --radius-sm: 4px;
+            --radius-md: 6px;
+            --radius-lg: 10px;
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html { font-size: 14px; }
+
+        body {
+            font-family: var(--font-mono);
+            background: var(--bg-void);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── Scanline effect ── */
+        .scanline {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9999;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 0, 0, 0.03) 2px,
+                rgba(0, 0, 0, 0.03) 4px
+            );
+        }
+
+        .scan-beam {
+            position: fixed;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent 0%, var(--cyan) 50%, transparent 100%);
+            opacity: 0.12;
+            z-index: 9998;
+            pointer-events: none;
+            animation: scanBeam 6s linear infinite;
+        }
+
+        @keyframes scanBeam {
+            0%   { top: -2px; }
+            100% { top: 100vh; }
+        }
+
+        /* ── TOPBAR ── */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 28px;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-dim);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(12px);
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .brand {
+            font-family: var(--font-sans);
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: var(--cyan);
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            text-shadow: 0 0 20px var(--cyan-glow-bright);
+        }
+
+        .brand::before {
+            content: '>';
+            margin-right: 8px;
+            opacity: 0.6;
+        }
+
+        .version-tag {
+            font-size: 0.7rem;
+            background: var(--cyan-glow);
+            color: var(--cyan);
+            padding: 2px 8px;
+            border-radius: 2px;
+            border: 1px solid var(--cyan-dim);
+        }
+
+        .topbar-center {
+            display: flex;
+            gap: 6px;
+        }
+
+        .nav-tab {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            padding: 7px 16px;
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .nav-tab:hover {
+            color: var(--text-secondary);
+            background: var(--bg-elevated);
+        }
+
+        .nav-tab.active {
+            color: var(--cyan);
+            border-color: var(--border-subtle);
+            background: var(--bg-card);
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.75rem;
+            color: var(--green);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 8px var(--green);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 8px var(--green); }
+            50%      { opacity: 0.5; box-shadow: 0 0 16px var(--green); }
+        }
+
+        .clock {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ── LAYOUT SHELL ── */
+        .shell {
+            display: flex;
+            height: calc(100vh - 50px);
+        }
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            width: 56px;
+            background: var(--bg-surface);
+            border-right: 1px solid var(--border-dim);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px 0;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-btn {
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            color: var(--text-ghost);
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: all 0.2s;
+            font-size: 1rem;
+        }
+
+        .sidebar-btn:hover { color: var(--text-secondary); background: var(--bg-elevated); }
+        .sidebar-btn.active { color: var(--cyan); background: var(--cyan-glow); }
+
+        .sidebar-spacer { flex: 1; }
+
+        /* ── MAIN CONTENT ── */
+        .main {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        /* ── Stats Bar ── */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 12px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-dim);
+            border-radius: var(--radius-md);
+            padding: 16px 18px;
+            position: relative;
+            overflow: hidden;
+            transition: border-color 0.3s;
+        }
+
+        .stat-card:hover { border-color: var(--border-subtle); }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+        }
+
+        .stat-card[data-accent="cyan"]::after    { background: var(--cyan); box-shadow: 0 0 12px var(--cyan-glow-bright); }
+        .stat-card[data-accent="red"]::after      { background: var(--red); box-shadow: 0 0 12px var(--red-dim); }
+        .stat-card[data-accent="orange"]::after   { background: var(--orange); box-shadow: 0 0 12px var(--orange-dim); }
+        .stat-card[data-accent="yellow"]::after   { background: var(--yellow); box-shadow: 0 0 12px var(--yellow-dim); }
+        .stat-card[data-accent="green"]::after    { background: var(--green); box-shadow: 0 0 12px var(--green-dim); }
+        .stat-card[data-accent="magenta"]::after  { background: var(--magenta); box-shadow: 0 0 12px var(--magenta-glow); }
+
+        .stat-label {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-family: var(--font-sans);
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1;
+        }
+
+        .stat-value.red    { color: var(--red); }
+        .stat-value.orange { color: var(--orange); }
+        .stat-value.green  { color: var(--green); }
+        .stat-value.cyan   { color: var(--cyan); }
+
+        .stat-delta {
+            font-size: 0.68rem;
+            margin-top: 6px;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 1px 6px;
+            border-radius: 2px;
+        }
+
+        .stat-delta.up   { color: var(--green); background: var(--green-dim); }
+        .stat-delta.down { color: var(--red); background: var(--red-dim); }
+
+        /* ── Panel shared ── */
+        .panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-dim);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+        }
+
+        .panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 18px;
+            border-bottom: 1px solid var(--border-dim);
+            background: var(--bg-surface);
+        }
+
+        .panel-title {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--cyan);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .panel-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .pill-btn {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            padding: 4px 10px;
+            border: 1px solid var(--border-subtle);
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 2px;
+            transition: all 0.15s;
+            text-transform: uppercase;
+        }
+
+        .pill-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+        .pill-btn.active { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-glow); }
+
+        .pill-btn.danger:hover { border-color: var(--red); color: var(--red); }
+
+        /* ── Two-column layout ── */
+        .columns {
+            display: grid;
+            grid-template-columns: 1fr 420px;
+            gap: 16px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        /* ── LIVE FEED ── */
+        .feed-toolbar {
+            display: flex;
+            gap: 8px;
+            padding: 10px 18px;
+            border-bottom: 1px solid var(--border-dim);
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border-dim);
+            color: var(--text-primary);
+            padding: 6px 12px;
+            border-radius: var(--radius-sm);
+            width: 200px;
+            transition: border-color 0.2s;
+        }
+
+        .search-input:focus { outline: none; border-color: var(--cyan); }
+        .search-input::placeholder { color: var(--text-ghost); }
+
+        .filter-select {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border-dim);
+            color: var(--text-secondary);
+            padding: 6px 10px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+        }
+
+        .filter-select:focus { outline: none; border-color: var(--cyan); }
+
+        .feed-body {
+            overflow-y: auto;
+            max-height: calc(100vh - 320px);
+        }
+
+        /* Transaction rows */
+        .txn-row {
+            display: grid;
+            grid-template-columns: 110px 1.3fr 1fr 120px 90px 65px;
+            align-items: center;
+            padding: 11px 18px;
+            border-bottom: 1px solid var(--border-dim);
+            cursor: pointer;
+            transition: all 0.15s;
+            gap: 8px;
+        }
+
+        .txn-row:hover {
+            background: var(--bg-elevated);
+            border-left: 2px solid var(--cyan);
+            padding-left: 16px;
+        }
+
+        .txn-row.selected {
+            background: var(--cyan-glow);
+            border-left: 2px solid var(--cyan);
+            padding-left: 16px;
+        }
+
+        .txn-row.blocked-row {
+            border-left: 2px solid var(--red);
+            padding-left: 16px;
+            background: var(--red-dim);
+        }
+
+        .txn-id {
+            font-size: 0.78rem;
+            color: var(--cyan);
+            font-weight: 500;
+        }
+
+        .txn-parties {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .txn-parties .arrow {
+            color: var(--text-ghost);
+            margin: 0 4px;
+        }
+
+        .txn-amount {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .txn-type {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .risk-badge {
+            display: inline-block;
+            font-size: 0.62rem;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 2px;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            white-space: nowrap;
+        }
+
+        .risk-badge.critical { background: var(--red-dim); color: var(--red); border: 1px solid var(--red); }
+        .risk-badge.high     { background: var(--orange-dim); color: var(--orange); border: 1px solid var(--orange); }
+        .risk-badge.medium   { background: var(--yellow-dim); color: var(--yellow); border: 1px solid var(--yellow); }
+        .risk-badge.low      { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+
+        .txn-time {
+            font-size: 0.68rem;
+            color: var(--text-ghost);
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ── DETAIL PANEL (right column) ── */
+        .detail-panel {
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            max-height: calc(100vh - 230px);
+        }
+
+        .detail-empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 300px;
+            color: var(--text-ghost);
+            font-size: 0.82rem;
+            letter-spacing: 1px;
+        }
+
+        .detail-header {
+            padding: 16px 18px;
+            border-bottom: 1px solid var(--border-dim);
+        }
+
+        .detail-txn-id {
+            font-family: var(--font-sans);
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--magenta);
+            margin-bottom: 4px;
+        }
+
+        .detail-status-line {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        .status-chip {
+            font-size: 0.68rem;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 2px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .status-chip.approved  { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+        .status-chip.flagged   { background: var(--yellow-dim); color: var(--yellow); border: 1px solid var(--yellow); }
+        .status-chip.blocked   { background: var(--red-dim); color: var(--red); border: 1px solid var(--red); }
+
+        .detail-section {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-dim);
+        }
+
+        .detail-section-title {
+            font-size: 0.7rem;
+            color: var(--cyan);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .detail-field label {
+            display: block;
+            font-size: 0.62rem;
+            color: var(--text-ghost);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 2px;
+        }
+
+        .detail-field .val {
+            font-size: 0.82rem;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .detail-field .val.highlight-red    { color: var(--red); }
+        .detail-field .val.highlight-green   { color: var(--green); }
+        .detail-field .val.highlight-yellow  { color: var(--yellow); }
+        .detail-field .val.highlight-orange  { color: var(--orange); }
+
+        /* Progress bar for confidence */
+        .confidence-bar {
+            width: 100%;
+            height: 4px;
+            background: var(--bg-void);
+            border-radius: 2px;
+            margin-top: 4px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.6s ease;
+        }
+
+        .confidence-fill.red    { background: var(--red); }
+        .confidence-fill.orange { background: var(--orange); }
+        .confidence-fill.yellow { background: var(--yellow); }
+        .confidence-fill.green  { background: var(--green); }
+
+        /* Actions list in detail */
+        .actions-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .actions-list li {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            padding: 6px 10px;
+            background: var(--bg-void);
+            border-left: 2px solid var(--yellow);
+            border-radius: 0 2px 2px 0;
+        }
+
+        .actions-list li.critical-action {
+            border-left-color: var(--red);
+            color: var(--red);
+        }
+
+        /* Detail action buttons */
+        .detail-actions {
+            display: flex;
+            gap: 8px;
+            padding: 14px 18px;
+        }
+
+        .action-btn {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            padding: 8px 16px;
+            border: 1px solid var(--border-subtle);
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: all 0.15s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            flex: 1;
+            text-align: center;
+        }
+
+        .action-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+        .action-btn.primary { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-glow); }
+        .action-btn.danger  { border-color: var(--red); color: var(--red); }
+        .action-btn.danger:hover { background: var(--red-dim); }
+
+        /* ── CHARTS TAB ── */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .chart-container {
+            padding: 16px;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 220px;
+        }
+
+        /* ── ALERTS TAB ── */
+        .alert-row {
+            display: grid;
+            grid-template-columns: 100px 1fr 90px 90px 80px;
+            align-items: center;
+            padding: 12px 18px;
+            border-bottom: 1px solid var(--border-dim);
+            gap: 10px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .alert-row:hover { background: var(--bg-elevated); }
+
+        .alert-id {
+            font-size: 0.75rem;
+            color: var(--magenta);
+            font-weight: 500;
+        }
+
+        .alert-title {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        .alert-status {
+            font-size: 0.65rem;
+            padding: 3px 8px;
+            border-radius: 2px;
+            text-transform: uppercase;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .alert-status.open         { background: var(--red-dim); color: var(--red); }
+        .alert-status.investigating { background: var(--yellow-dim); color: var(--yellow); }
+        .alert-status.closed        { background: var(--green-dim); color: var(--green); }
+
+        /* ── MODAL ── */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(6, 9, 15, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 500;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.visible { display: flex; }
+
+        .modal-box {
+            background: var(--bg-card);
+            border: 1px solid var(--cyan-dim);
+            box-shadow: 0 0 60px var(--cyan-glow), 0 20px 40px rgba(0,0,0,0.5);
+            width: 720px;
+            max-height: 85vh;
+            overflow-y: auto;
+            border-radius: var(--radius-md);
+        }
+
+        .modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 22px;
+            border-bottom: 1px solid var(--border-dim);
+            background: var(--bg-surface);
+        }
+
+        .modal-title {
+            font-family: var(--font-sans);
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--cyan);
+        }
+
+        .modal-close {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            padding: 4px 12px;
+            cursor: pointer;
+            border-radius: 2px;
+            transition: all 0.15s;
+        }
+
+        .modal-close:hover { border-color: var(--red); color: var(--red); }
+
+        .modal-body {
+            padding: 20px 22px;
+        }
+
+        /* ── Toast notification ── */
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 600;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            padding: 10px 18px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--cyan-dim);
+            color: var(--cyan);
+            border-radius: var(--radius-sm);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            animation: toastIn 0.3s ease;
+        }
+
+        .toast.error { border-color: var(--red); color: var(--red); }
+        .toast.warning { border-color: var(--yellow); color: var(--yellow); }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── Tab views ── */
+        .tab-view { display: none; flex-direction: column; gap: 16px; flex: 1; min-height: 0; }
+        .tab-view.active { display: flex; }
+
+        /* ── Custom scrollbar ── */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-void); }
+        ::-webkit-scrollbar-thumb { background: var(--border-dim); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--border-subtle); }
+
+        /* ── Report Section ── */
+        .report-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            padding: 16px;
+        }
+
+        .report-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-dim);
+            border-radius: var(--radius-sm);
+            padding: 14px;
+        }
+
+        .report-card h4 {
+            font-size: 0.72rem;
+            color: var(--cyan);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 8px;
+        }
+
+        .report-stat {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            font-size: 0.78rem;
+            border-bottom: 1px solid var(--border-dim);
+        }
+
+        .report-stat:last-child { border-bottom: none; }
+        .report-stat .label { color: var(--text-muted); }
+        .report-stat .value { color: var(--text-primary); font-weight: 600; }
+
+        /* ── Responsive ── */
+        @media (max-width: 1200px) {
+            .columns { grid-template-columns: 1fr; }
+            .stats-bar { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        @media (max-width: 768px) {
+            .stats-bar { grid-template-columns: repeat(2, 1fr); }
+            .topbar-center { display: none; }
+            .txn-row { grid-template-columns: 80px 1fr 90px 60px; }
+            .txn-type, .txn-parties { display: none; }
+        }
+
+        /* Loading shimmer */
+        .shimmer {
+            background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-elevated) 50%, var(--bg-card) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    </style>
+</head>
+<body>
+
+    <div class="scanline"></div>
+    <div class="scan-beam"></div>
+
+    <!-- ═══════════ TOPBAR ═══════════ -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <span class="brand">AML Sentinel</span>
+            <span class="version-tag">v3.0</span>
+        </div>
+        <nav class="topbar-center">
+            <button class="nav-tab active" onclick="switchTab('monitor')">Monitor</button>
+            <button class="nav-tab" onclick="switchTab('analytics')">Analytics</button>
+            <button class="nav-tab" onclick="switchTab('alerts')">Alerts <span id="alert-badge" style="color:var(--red);font-weight:700;margin-left:4px;"></span></button>
+            <button class="nav-tab" onclick="switchTab('watchlists')">Watchlists</button>
+            <button class="nav-tab" onclick="switchTab('reports')">Reports</button>
+        </nav>
+        <div class="topbar-right">
+            <div class="status-indicator">
+                <div class="status-dot"></div>
+                SYSTEM ONLINE
+            </div>
+            <div class="clock" id="clock">--:--:--</div>
+        </div>
+    </header>
+
+    <!-- ═══════════ SHELL ═══════════ -->
+    <div class="shell">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <button class="sidebar-btn active" title="Dashboard" onclick="switchTab('monitor')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+            </button>
+            <button class="sidebar-btn" title="Transactions" onclick="switchTab('monitor')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
+            </button>
+            <button class="sidebar-btn" title="Analytics" onclick="switchTab('analytics')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            </button>
+            <button class="sidebar-btn" title="Alerts" onclick="switchTab('alerts')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </button>
+            <button class="sidebar-btn" title="Watchlists" onclick="switchTab('watchlists')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </button>
+            <div class="sidebar-spacer"></div>
+            <button class="sidebar-btn" title="Export" onclick="exportAllData()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
+            <button class="sidebar-btn" title="Settings">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+        </aside>
+
+        <!-- Main area -->
+        <main class="main">
+
+            <!-- ═══ STATS BAR (always visible) ═══ -->
+            <div class="stats-bar">
+                <div class="stat-card" data-accent="cyan">
+                    <div class="stat-label">Total TXNs</div>
+                    <div class="stat-value" id="stat-total">0</div>
+                    <div class="stat-delta up" id="stat-total-delta">+0 today</div>
+                </div>
+                <div class="stat-card" data-accent="red">
+                    <div class="stat-label">Blocked</div>
+                    <div class="stat-value red" id="stat-blocked">0</div>
+                </div>
+                <div class="stat-card" data-accent="orange">
+                    <div class="stat-label">Flagged</div>
+                    <div class="stat-value orange" id="stat-flagged">0</div>
+                </div>
+                <div class="stat-card" data-accent="green">
+                    <div class="stat-label">Approved</div>
+                    <div class="stat-value green" id="stat-approved">0</div>
+                </div>
+                <div class="stat-card" data-accent="magenta">
+                    <div class="stat-label">Fraud Rate</div>
+                    <div class="stat-value" id="stat-fraud-rate">0%</div>
+                </div>
+                <div class="stat-card" data-accent="yellow">
+                    <div class="stat-label">Open Alerts</div>
+                    <div class="stat-value orange" id="stat-alerts">0</div>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════════
+                 TAB: MONITOR (live feed + detail)
+                 ═══════════════════════════════════════════ -->
+            <div class="tab-view active" id="tab-monitor">
+                <div class="columns">
+                    <!-- LEFT: Live Feed -->
+                    <div class="panel" style="display:flex;flex-direction:column;min-height:0;">
+                        <div class="panel-head">
+                            <span class="panel-title">Live Feed</span>
+                            <div class="panel-actions">
+                                <span id="feed-count" style="font-size:0.7rem;color:var(--text-muted);">0 transactions</span>
+                                <button class="pill-btn" onclick="toggleAutoRefresh()" id="auto-refresh-btn">Auto</button>
+                            </div>
+                        </div>
+                        <div class="feed-toolbar">
+                            <input type="text" class="search-input" id="search-box" placeholder="Search TXN / name..." oninput="renderFeed()">
+                            <select class="filter-select" id="risk-filter" onchange="renderFeed()">
+                                <option value="all">All Risk</option>
+                                <option value="CRITICAL">Critical</option>
+                                <option value="HIGH">High</option>
+                                <option value="MEDIUM">Medium</option>
+                                <option value="LOW">Low</option>
+                            </select>
+                            <select class="filter-select" id="status-filter" onchange="renderFeed()">
+                                <option value="all">All Status</option>
+                                <option value="blocked">Blocked</option>
+                                <option value="flagged">Flagged</option>
+                                <option value="approved">Approved</option>
+                            </select>
+                        </div>
+                        <div class="feed-body" id="feed-body">
+                            <!-- transaction rows injected here -->
+                        </div>
+                    </div>
+
+                    <!-- RIGHT: Detail Panel -->
+                    <div class="panel detail-panel" id="detail-panel">
+                        <div class="panel-head">
+                            <span class="panel-title">Transaction Detail</span>
+                            <div class="panel-actions">
+                                <button class="pill-btn" onclick="exportSelectedTxn()" id="export-txn-btn" style="display:none;">Export</button>
+                            </div>
+                        </div>
+                        <div id="detail-content">
+                            <div class="detail-empty">[SELECT A TRANSACTION FROM FEED]</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════════
+                 TAB: ANALYTICS (charts)
+                 ═══════════════════════════════════════════ -->
+            <div class="tab-view" id="tab-analytics">
+                <div class="charts-grid">
+                    <div class="panel">
+                        <div class="panel-head">
+                            <span class="panel-title">Risk Distribution</span>
+                        </div>
+                        <div class="chart-container">
+                            <div class="chart-wrapper"><canvas id="chart-risk"></canvas></div>
+                        </div>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-head">
+                            <span class="panel-title">Transaction Volume (24h)</span>
+                        </div>
+                        <div class="chart-container">
+                            <div class="chart-wrapper"><canvas id="chart-volume"></canvas></div>
+                        </div>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-head">
+                            <span class="panel-title">Fraud Confidence Distribution</span>
+                        </div>
+                        <div class="chart-container">
+                            <div class="chart-wrapper"><canvas id="chart-fraud"></canvas></div>
+                        </div>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-head">
+                            <span class="panel-title">Geographic Flow</span>
+                        </div>
+                        <div class="chart-container">
+                            <div class="chart-wrapper"><canvas id="chart-geo"></canvas></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════════
+                 TAB: ALERTS
+                 ═══════════════════════════════════════════ -->
+            <div class="tab-view" id="tab-alerts">
+                <div class="panel" style="flex:1;display:flex;flex-direction:column;min-height:0;">
+                    <div class="panel-head">
+                        <span class="panel-title">Active Alerts</span>
+                        <div class="panel-actions">
+                            <button class="pill-btn active" onclick="filterAlerts('all')">All</button>
+                            <button class="pill-btn" onclick="filterAlerts('OPEN')">Open</button>
+                            <button class="pill-btn" onclick="filterAlerts('INVESTIGATING')">Investigating</button>
+                            <button class="pill-btn" onclick="filterAlerts('CLOSED')">Closed</button>
+                        </div>
+                    </div>
+                    <div style="overflow-y:auto;flex:1;" id="alerts-body">
+                        <!-- alerts injected -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════════
+                 TAB: WATCHLISTS
+                 ═══════════════════════════════════════════ -->
+            <div class="tab-view" id="tab-watchlists">
+                <!-- Summary Cards -->
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
+                    <div class="panel" style="padding:16px;">
+                        <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;">Total Entries</div>
+                        <div id="wl-total" style="font-size:26px;font-weight:700;color:var(--cyan);margin-top:4px;">—</div>
+                    </div>
+                    <div class="panel" style="padding:16px;">
+                        <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;">Individuals</div>
+                        <div id="wl-individuals" style="font-size:26px;font-weight:700;color:var(--magenta);margin-top:4px;">—</div>
+                    </div>
+                    <div class="panel" style="padding:16px;">
+                        <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;">Entities / Orgs</div>
+                        <div id="wl-entities" style="font-size:26px;font-weight:700;color:var(--orange);margin-top:4px;">—</div>
+                    </div>
+                    <div class="panel" style="padding:16px;">
+                        <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;">Lists Loaded</div>
+                        <div id="wl-lists" style="font-size:26px;font-weight:700;color:var(--green);margin-top:4px;">—</div>
+                    </div>
+                </div>
+
+                <!-- Filters & Search -->
+                <div class="panel" style="padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                    <div style="position:relative;flex:1;min-width:220px;">
+                        <input type="text" id="wl-search" placeholder="Search name or alias..." class="search-input" oninput="debounceWatchlistSearch()" style="width:100%;padding:8px 12px 8px 34px;background:var(--bg-input);border:1px solid var(--border-dim);border-radius:var(--radius-sm);color:var(--text-primary);font-family:var(--font-mono);font-size:12px;">
+                        <svg style="position:absolute;left:10px;top:50%;transform:translateY(-50%);opacity:0.4;" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <button class="pill-btn active" onclick="setWlTypeFilter('all')">All</button>
+                        <button class="pill-btn" onclick="setWlTypeFilter('individual')">Individuals</button>
+                        <button class="pill-btn" onclick="setWlTypeFilter('entity')">Entities</button>
+                    </div>
+                    <button class="pill-btn primary" onclick="exportWatchlist()" style="margin-left:auto;">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-1px;margin-right:4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        Export CSV
+                    </button>
+                </div>
+
+                <!-- Table -->
+                <div class="panel" style="flex:1;display:flex;flex-direction:column;min-height:0;">
+                    <div style="overflow-x:auto;overflow-y:auto;flex:1;">
+                        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+                            <thead>
+                                <tr style="border-bottom:1px solid var(--border-dim);position:sticky;top:0;background:var(--bg-card);z-index:2;">
+                                    <th style="padding:10px 12px;text-align:left;color:var(--text-muted);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;">Name</th>
+                                    <th style="padding:10px 8px;text-align:left;color:var(--text-muted);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;">Type</th>
+                                    <th style="padding:10px 8px;text-align:left;color:var(--text-muted);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;">Program</th>
+                                    <th style="padding:10px 8px;text-align:left;color:var(--text-muted);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;">Nationality</th>
+                                    <th style="padding:10px 8px;text-align:left;color:var(--text-muted);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;">List</th>
+                                    <th style="padding:10px 8px;text-align:left;color:var(--text-muted);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;">Date Listed</th>
+                                </tr>
+                            </thead>
+                            <tbody id="wl-tbody">
+                                <tr><td colspan="6" style="padding:40px;text-align:center;color:var(--text-muted);">Loading watchlist data...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Pagination -->
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-top:1px solid var(--border-dim);flex-shrink:0;">
+                        <span id="wl-page-info" style="font-size:11px;color:var(--text-muted);">— of —</span>
+                        <div style="display:flex;gap:6px;">
+                            <button class="pill-btn" id="wl-prev-btn" onclick="wlPrevPage()" disabled>← Prev</button>
+                            <button class="pill-btn" id="wl-next-btn" onclick="wlNextPage()">Next →</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detail Panel (shown on row click) -->
+                <div class="panel" id="wl-detail-panel" style="display:none;padding:20px;">
+                    <div class="panel-head">
+                        <span class="panel-title" id="wl-detail-title">Entity Detail</span>
+                        <button class="pill-btn" onclick="document.getElementById('wl-detail-panel').style.display='none';">[Close]</button>
+                    </div>
+                    <div id="wl-detail-body" style="margin-top:12px;"></div>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════════
+                 TAB: REPORTS
+                 ═══════════════════════════════════════════ -->
+            <div class="tab-view" id="tab-reports">
+                <div class="panel">
+                    <div class="panel-head">
+                        <span class="panel-title">System Summary Report</span>
+                        <div class="panel-actions">
+                            <button class="pill-btn primary" onclick="exportFullReport()">Export Report</button>
+                        </div>
+                    </div>
+                    <div class="report-grid" id="report-grid">
+                        <!-- report cards injected -->
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal-box">
+            <div class="modal-head">
+                <span class="modal-title" id="modal-title">Transaction Detail</span>
+                <button class="modal-close" onclick="closeModal()">[ESC]</button>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast-container" id="toast-container"></div>
+
+
+    <!-- ═══════════════════════════════════════════════════
+         JAVASCRIPT ENGINE
+         ═══════════════════════════════════════════════════ -->
+    <script>
+        // ── State ──
+        let transactions = [];
+        let alerts = [];
+        let selectedTxn = null;
+        let autoRefresh = true;
+        let refreshTimer = null;
+        let transactionCounter = 0;
+        let lastNewTime = Date.now();
+        let chartInstances = {};
+        let currentAlertFilter = 'all';
+
+        const API = '/api/v1';
+
+        // ── Init ──
+        async function init() {
+            startClock();
+            await loadData();
+            startAutoRefresh();
+        }
+
+        // ── Clock ──
+        function startClock() {
+            const update = () => {
+                const now = new Date();
+                document.getElementById('clock').textContent =
+                    now.toLocaleTimeString('en-GB', { hour12: false });
+            };
+            update();
+            setInterval(update, 1000);
+        }
+
+        // ── Data Loading ──
+        async function loadData() {
+            await Promise.all([loadStats(), loadTransactions(), loadAlerts()]);
+            renderFeed();
+            renderAlerts();
+            renderReport();
+            buildCharts();
+        }
+
+        async function loadStats() {
+            try {
+                const res = await fetch(`${API}/stats`);
+                if (!res.ok) throw new Error();
+                const d = await res.json();
+                document.getElementById('stat-total').textContent = d.total_transactions.toLocaleString();
+                document.getElementById('stat-blocked').textContent = d.blocked_transactions.toLocaleString();
+                document.getElementById('stat-flagged').textContent = d.flagged_transactions.toLocaleString();
+                document.getElementById('stat-approved').textContent =
+                    (d.total_transactions - d.blocked_transactions - d.flagged_transactions).toLocaleString();
+                document.getElementById('stat-fraud-rate').textContent = d.fraud_rate_today.toFixed(1) + '%';
+                document.getElementById('stat-alerts').textContent = d.open_alerts.toLocaleString();
+                document.getElementById('stat-total-delta').textContent = `+${d.transactions_today} today`;
+
+                const badge = document.getElementById('alert-badge');
+                badge.textContent = d.open_alerts > 0 ? `(${d.open_alerts})` : '';
+            } catch {
+                // Use mock data if API unavailable
+                useMockStats();
+            }
+        }
+
+        function useMockStats() {
+            const total = transactions.length || 0;
+            const blocked = transactions.filter(t => t.is_blocked).length;
+            const flagged = transactions.filter(t => t.is_flagged && !t.is_blocked).length;
+            const approved = total - blocked - flagged;
+            const fraudRate = total > 0 ? ((blocked + flagged) / total * 100).toFixed(1) : '0.0';
+
+            document.getElementById('stat-total').textContent = total.toLocaleString();
+            document.getElementById('stat-blocked').textContent = blocked.toLocaleString();
+            document.getElementById('stat-flagged').textContent = flagged.toLocaleString();
+            document.getElementById('stat-approved').textContent = approved.toLocaleString();
+            document.getElementById('stat-fraud-rate').textContent = fraudRate + '%';
+            document.getElementById('stat-alerts').textContent = alerts.filter(a => a.status === 'OPEN').length;
+            document.getElementById('stat-total-delta').textContent = `+${total} today`;
+        }
+
+        async function loadTransactions() {
+            try {
+                const res = await fetch(`${API}/recent-transactions?limit=50`);
+                if (!res.ok) throw new Error();
+                transactions = await res.json();
+            } catch {
+                if (transactions.length === 0) generateMockTransactions(25);
+            }
+        }
+
+        async function loadAlerts() {
+            try {
+                const res = await fetch(`${API}/alerts?limit=30`);
+                if (!res.ok) throw new Error();
+                alerts = await res.json();
+            } catch {
+                if (alerts.length === 0) generateMockAlerts();
+            }
+        }
+
+        // ── Mock Data Generators ──
+        function generateMockTransactions(count) {
+            const countries = {
+                ZW: ['Tatenda Moyo','Rudo Chigumbura','Farai Mutasa','Tendai Ncube','Nyasha Mapfumo',
+                     'Chenai Dziva','Kudakwashe Sibanda','Tsitsi Mhaka','Zunde Holdings (Pvt) Ltd',
+                     'Ngoda Trading','OK Zimbabwe','Innscor Africa','Delta Beverages','Econet Wireless'],
+                ZA: ['Sipho Dlamini','Thabo Nkosi','Nomsa Zulu','Standard Bank SA','Sasol Limited','MTN Group'],
+                GB: ['James Hargreaves','Charlotte Whitfield','Barclays PLC','HSBC Holdings','Standard Chartered'],
+                US: ['Michael Johnson','Sarah Williams','JPMorgan Chase','Citigroup Inc','Wells Fargo'],
+                MZ: ['Carlos Machava','Dina Manjate','Eduardo Sitoe','Mcel Mozambique'],
+                BW: ['Kabo Mosibi','Lorato Seretse','First National Bank Botswana'],
+                CN: ['Li Wei','Wang Fang','Bank of China','China Construction Bank']
+            };
+
+            const types = ['ecocash_transfer','zipit_transfer','rtgs_transfer','nostro_usd','wire_transfer','card_payment'];
+            const otherCountries = ['ZA','GB','US','MZ','BW','CN'];
+
+            for (let i = 0; i < count; i++) {
+                const isSus = Math.random() < 0.18;
+                const zwSender = Math.random() < 0.5;
+                const sc = zwSender ? 'ZW' : otherCountries[Math.floor(Math.random()*otherCountries.length)];
+                const rc = zwSender ? otherCountries[Math.floor(Math.random()*otherCountries.length)] : 'ZW';
+                const sPool = countries[sc] || countries.ZW;
+                const rPool = countries[rc] || countries.ZW;
+                const sn = sPool[Math.floor(Math.random()*sPool.length)];
+                const rn = rPool[Math.floor(Math.random()*rPool.length)];
+                const fraudConf = isSus ? 55 + Math.random()*45 : Math.random()*45;
+                const isZWL = Math.random() < 0.6;
+                const base = Math.random()*50000 + 100;
+                const amount = isZWL ? base * 28 : base;
+                const currency = isZWL ? 'ZWL' : 'USD';
+
+                let risk;
+                if (fraudConf >= 80) risk = 'CRITICAL';
+                else if (fraudConf >= 60) risk = 'HIGH';
+                else if (fraudConf >= 40) risk = 'MEDIUM';
+                else risk = 'LOW';
+
+                const isBlocked = isSus && Math.random() < 0.5;
+                const isFlagged = !isBlocked && fraudConf >= 40;
+                const sanctionsMatch = isSus && Math.random() < 0.35;
+
+                transactions.push({
+                    transaction_id: `TXN-${String(transactionCounter++).padStart(6,'0')}`,
+                    timestamp: new Date(Date.now() - Math.random()*3600000).toISOString(),
+                    amount, currency,
+                    sender_name: sn, receiver_name: rn,
+                    sender_country: sc, receiver_country: rc,
+                    transaction_type: types[Math.floor(Math.random()*types.length)],
+                    risk_level: risk,
+                    overall_risk_level: risk,
+                    is_blocked: isBlocked,
+                    is_flagged: isFlagged,
+                    fraud_confidence: fraudConf,
+                    sanctions_match: sanctionsMatch,
+                    sanctions_confidence: sanctionsMatch ? 70 + Math.random()*30 : 0,
+                    iso_score: (Math.random() * 0.6 + 0.2).toFixed(3),
+                    lgb_probability: (fraudConf / 100).toFixed(3)
+                });
+            }
+            transactions.sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
+        }
+
+        function generateMockAlerts() {
+            const txnWithAlerts = transactions.filter(t => t.is_blocked || t.is_flagged);
+            txnWithAlerts.slice(0, 10).forEach((t, i) => {
+                alerts.push({
+                    alert_id: `ALR-${String(i+1).padStart(5,'0')}`,
+                    transaction_id: t.transaction_id,
+                    alert_type: t.sanctions_match ? 'SANCTIONS' : 'FRAUD',
+                    risk_level: t.risk_level,
+                    title: `${t.risk_level} Risk: ${t.transaction_id}`,
+                    description: t.sanctions_match
+                        ? `Sanctions match (${t.sanctions_confidence.toFixed(0)}%) on ${t.receiver_name}`
+                        : `Fraud confidence ${t.fraud_confidence.toFixed(0)}%`,
+                    status: i < 6 ? 'OPEN' : i < 8 ? 'INVESTIGATING' : 'CLOSED',
+                    priority: t.risk_level === 'CRITICAL' ? 5 : t.risk_level === 'HIGH' ? 4 : 3,
+                    created_at: t.timestamp
+                });
+            });
+        }
+
+        // ── Feed Rendering ──
+        function getFilteredTxns() {
+            let list = [...transactions];
+            const search = document.getElementById('search-box').value.toLowerCase();
+            const risk = document.getElementById('risk-filter').value;
+            const status = document.getElementById('status-filter').value;
+
+            if (search) {
+                list = list.filter(t =>
+                    t.transaction_id.toLowerCase().includes(search) ||
+                    (t.sender_name || '').toLowerCase().includes(search) ||
+                    (t.receiver_name || '').toLowerCase().includes(search) ||
+                    t.amount.toString().includes(search)
+                );
+            }
+            if (risk !== 'all') list = list.filter(t => (t.risk_level || t.overall_risk_level) === risk);
+            if (status === 'blocked') list = list.filter(t => t.is_blocked);
+            else if (status === 'flagged') list = list.filter(t => t.is_flagged && !t.is_blocked);
+            else if (status === 'approved') list = list.filter(t => !t.is_blocked && !t.is_flagged);
+
+            return list;
+        }
+
+        function renderFeed() {
+            const list = getFilteredTxns();
+            const body = document.getElementById('feed-body');
+            document.getElementById('feed-count').textContent = `${list.length} transactions`;
+
+            if (list.length === 0) {
+                body.innerHTML = '<div class="detail-empty">No transactions match filters</div>';
+                return;
+            }
+
+            body.innerHTML = list.map(t => {
+                const risk = t.risk_level || t.overall_risk_level || 'LOW';
+                const isSelected = selectedTxn && selectedTxn.transaction_id === t.transaction_id;
+                const cls = t.is_blocked ? 'blocked-row' : isSelected ? 'selected' : '';
+                const cur = t.currency === 'ZWL' ? 'ZWL' : 'US$';
+                const amtStr = `${cur} ${t.amount.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+                const time = new Date(t.timestamp).toLocaleTimeString('en-GB',{hour12:false});
+
+                return `<div class="txn-row ${cls}" onclick='selectTxn("${t.transaction_id}")'>
+                    <span class="txn-id">${t.transaction_id}</span>
+                    <span class="txn-parties">${t.sender_name || '—'} <span class="arrow">→</span> ${t.receiver_name || '—'}</span>
+                    <span class="txn-amount">${amtStr}</span>
+                    <span class="txn-type">${(t.transaction_type||'').replace(/_/g,' ')}</span>
+                    <span><span class="risk-badge ${risk.toLowerCase()}">${risk}</span></span>
+                    <span class="txn-time">${time}</span>
+                </div>`;
+            }).join('');
+        }
+
+        // ── Select Transaction ──
+        function selectTxn(id) {
+            const txn = transactions.find(t => t.transaction_id === id);
+            if (!txn) return;
+            selectedTxn = txn;
+            document.getElementById('export-txn-btn').style.display = 'inline-block';
+            renderFeed(); // re-render to highlight
+            renderDetail(txn);
+        }
+
+        function renderDetail(t) {
+            const risk = t.risk_level || t.overall_risk_level || 'LOW';
+            const statusLabel = t.is_blocked ? 'BLOCKED' : t.is_flagged ? 'FLAGGED' : 'APPROVED';
+            const statusClass = t.is_blocked ? 'blocked' : t.is_flagged ? 'flagged' : 'approved';
+            const cur = t.currency === 'ZWL' ? 'ZWL' : 'US$';
+            const amtStr = `${cur} ${t.amount.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})} ${t.currency}`;
+            const fc = t.fraud_confidence || 0;
+            const sc = t.sanctions_confidence || 0;
+
+            let fcColor = 'green';
+            if (fc >= 80) fcColor = 'red';
+            else if (fc >= 60) fcColor = 'orange';
+            else if (fc >= 40) fcColor = 'yellow';
+
+            let scColor = sc > 50 ? 'red' : sc > 0 ? 'yellow' : 'green';
+
+            const html = `
+                <div class="detail-header">
+                    <div class="detail-txn-id">TARGET: ${t.transaction_id}</div>
+                    <div class="detail-status-line">
+                        <span class="status-chip ${statusClass}">${statusLabel}</span>
+                        <span class="risk-badge ${risk.toLowerCase()}">${risk} RISK</span>
+                        ${t.sanctions_match ? '<span class="risk-badge critical">SANCTIONS HIT</span>' : ''}
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        Transaction Info
+                    </div>
+                    <div class="detail-grid">
+                        <div class="detail-field">
+                            <label>Amount</label>
+                            <div class="val">${amtStr}</div>
+                        </div>
+                        <div class="detail-field">
+                            <label>Type</label>
+                            <div class="val">${(t.transaction_type||'—').replace(/_/g,' ').toUpperCase()}</div>
+                        </div>
+                        <div class="detail-field">
+                            <label>Sender</label>
+                            <div class="val">${t.sender_name || '—'} (${t.sender_country})</div>
+                        </div>
+                        <div class="detail-field">
+                            <label>Receiver</label>
+                            <div class="val">${t.receiver_name || '—'} (${t.receiver_country})</div>
+                        </div>
+                        <div class="detail-field">
+                            <label>Timestamp</label>
+                            <div class="val">${new Date(t.timestamp).toLocaleString()}</div>
+                        </div>
+                        <div class="detail-field">
+                            <label>Route</label>
+                            <div class="val">${t.sender_country} → ${t.receiver_country}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        AI Fraud Detection
+                    </div>
+                    <div class="detail-grid">
+                        <div class="detail-field">
+                            <label>Fraud Confidence</label>
+                            <div class="val highlight-${fcColor}">${fc.toFixed(1)}%</div>
+                            <div class="confidence-bar"><div class="confidence-fill ${fcColor}" style="width:${fc}%"></div></div>
+                        </div>
+                        <div class="detail-field">
+                            <label>Isolation Forest</label>
+                            <div class="val">${t.iso_score || '—'}</div>
+                        </div>
+                        <div class="detail-field">
+                            <label>LightGBM Prob</label>
+                            <div class="val">${t.lgb_probability || '—'}</div>
+                        </div>
+                        <div class="detail-field">
+                            <label>Fraud Detected</label>
+                            <div class="val ${fc >= 50 ? 'highlight-red' : 'highlight-green'}">${fc >= 50 ? 'YES' : 'NO'}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        Sanctions Screening
+                    </div>
+                    <div class="detail-grid">
+                        <div class="detail-field">
+                            <label>Sanctions Match</label>
+                            <div class="val ${t.sanctions_match ? 'highlight-red' : 'highlight-green'}">
+                                ${t.sanctions_match ? 'MATCH FOUND' : 'CLEAR'}
+                            </div>
+                        </div>
+                        <div class="detail-field">
+                            <label>Match Confidence</label>
+                            <div class="val highlight-${scColor}">${sc > 0 ? sc.toFixed(1) + '%' : '—'}</div>
+                            ${sc > 0 ? `<div class="confidence-bar"><div class="confidence-fill ${scColor}" style="width:${sc}%"></div></div>` : ''}
+                        </div>
+                    </div>
+                </div>
+
+                ${(t.is_blocked || t.is_flagged) ? `
+                <div class="detail-section">
+                    <div class="detail-section-title" style="color:var(--yellow);">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        Required Actions
+                    </div>
+                    <ul class="actions-list">
+                        ${t.is_blocked ? '<li class="critical-action">BLOCK transaction immediately</li>' : ''}
+                        ${t.sanctions_match ? '<li class="critical-action">File STR with RBZ FIU within 24hrs</li>' : ''}
+                        ${t.is_blocked ? '<li class="critical-action">Freeze all related accounts</li>' : ''}
+                        ${t.is_flagged ? '<li>Conduct enhanced due diligence</li>' : ''}
+                        <li>Request additional documentation</li>
+                        <li>Document screening results</li>
+                    </ul>
+                </div>` : ''}
+
+                <div class="detail-actions">
+                    <button class="action-btn primary" onclick="exportSelectedTxn()">Export Report</button>
+                    ${t.is_flagged ? '<button class="action-btn danger" onclick="escalateTxn()">Escalate</button>' : ''}
+                    <button class="action-btn" onclick="openFullDetail()">Full View</button>
+                </div>
+            `;
+
+            document.getElementById('detail-content').innerHTML = html;
+        }
+
+        // ── Alerts Rendering ──
+        function filterAlerts(status) {
+            currentAlertFilter = status;
+            renderAlerts();
+        }
+
+        function renderAlerts() {
+            const filtered = currentAlertFilter === 'all'
+                ? alerts
+                : alerts.filter(a => a.status === currentAlertFilter);
+
+            const body = document.getElementById('alerts-body');
+
+            if (filtered.length === 0) {
+                body.innerHTML = '<div class="detail-empty">No alerts match filter</div>';
+                return;
+            }
+
+            body.innerHTML = filtered.map(a => {
+                const risk = a.risk_level || 'MEDIUM';
+                const statusCls = a.status === 'OPEN' ? 'open'
+                    : a.status === 'INVESTIGATING' ? 'investigating' : 'closed';
+
+                return `<div class="alert-row" onclick="jumpToAlert('${a.transaction_id}')">
+                    <span class="alert-id">${a.alert_id}</span>
+                    <span class="alert-title">${a.title}</span>
+                    <span class="risk-badge ${risk.toLowerCase()}">${risk}</span>
+                    <span class="alert-status ${statusCls}">${a.status}</span>
+                    <span class="txn-time">${new Date(a.created_at).toLocaleTimeString('en-GB',{hour12:false})}</span>
+                </div>`;
+            }).join('');
+        }
+
+        function jumpToAlert(txnId) {
+            switchTab('monitor');
+            selectTxn(txnId);
+        }
+
+        // ── Report Rendering ──
+        function renderReport() {
+            const total = transactions.length;
+            const blocked = transactions.filter(t => t.is_blocked).length;
+            const flagged = transactions.filter(t => t.is_flagged && !t.is_blocked).length;
+            const approved = total - blocked - flagged;
+            const sanctionsHits = transactions.filter(t => t.sanctions_match).length;
+            const avgFraud = total > 0
+                ? (transactions.reduce((s,t) => s + (t.fraud_confidence||0), 0) / total).toFixed(1)
+                : '0.0';
+
+            const countryCounts = {};
+            transactions.forEach(t => {
+                countryCounts[t.sender_country] = (countryCounts[t.sender_country]||0) + 1;
+                countryCounts[t.receiver_country] = (countryCounts[t.receiver_country]||0) + 1;
+            });
+            const topCountries = Object.entries(countryCounts)
+                .sort((a,b) => b[1]-a[1])
+                .slice(0,5)
+                .map(([c,n]) => `${c}: ${n}`)
+                .join(', ');
+
+            const typeCounts = {};
+            transactions.forEach(t => {
+                const tp = (t.transaction_type||'unknown').replace(/_/g,' ');
+                typeCounts[tp] = (typeCounts[tp]||0) + 1;
+            });
+            const topTypes = Object.entries(typeCounts)
+                .sort((a,b) => b[1]-a[1])
+                .slice(0,4)
+                .map(([t,n]) => `${t}: ${n}`)
+                .join(', ');
+
+            document.getElementById('report-grid').innerHTML = `
+                <div class="report-card">
+                    <h4>Transaction Overview</h4>
+                    <div class="report-stat"><span class="label">Total Processed</span><span class="value">${total}</span></div>
+                    <div class="report-stat"><span class="label">Approved</span><span class="value" style="color:var(--green)">${approved}</span></div>
+                    <div class="report-stat"><span class="label">Flagged</span><span class="value" style="color:var(--orange)">${flagged}</span></div>
+                    <div class="report-stat"><span class="label">Blocked</span><span class="value" style="color:var(--red)">${blocked}</span></div>
+                    <div class="report-stat"><span class="label">Block Rate</span><span class="value">${total>0?(blocked/total*100).toFixed(1):'0.0'}%</span></div>
+                </div>
+                <div class="report-card">
+                    <h4>Risk Analysis</h4>
+                    <div class="report-stat"><span class="label">Avg Fraud Confidence</span><span class="value">${avgFraud}%</span></div>
+                    <div class="report-stat"><span class="label">Sanctions Hits</span><span class="value" style="color:var(--red)">${sanctionsHits}</span></div>
+                    <div class="report-stat"><span class="label">Open Alerts</span><span class="value" style="color:var(--orange)">${alerts.filter(a=>a.status==='OPEN').length}</span></div>
+                    <div class="report-stat"><span class="label">Critical TXNs</span><span class="value" style="color:var(--red)">${transactions.filter(t=>(t.risk_level||t.overall_risk_level)==='CRITICAL').length}</span></div>
+                </div>
+                <div class="report-card">
+                    <h4>Geographic Distribution</h4>
+                    <div class="report-stat"><span class="label">Top Countries</span><span class="value" style="font-size:0.72rem;">${topCountries}</span></div>
+                    <div class="report-stat"><span class="label">Cross-border TXNs</span><span class="value">${transactions.filter(t=>t.sender_country!==t.receiver_country).length}</span></div>
+                    <div class="report-stat"><span class="label">Domestic TXNs</span><span class="value">${transactions.filter(t=>t.sender_country===t.receiver_country).length}</span></div>
+                </div>
+                <div class="report-card">
+                    <h4>Transaction Types</h4>
+                    <div class="report-stat"><span class="label">Distribution</span><span class="value" style="font-size:0.72rem;">${topTypes}</span></div>
+                    <div class="report-stat"><span class="label">Unique Types</span><span class="value">${Object.keys(typeCounts).length}</span></div>
+                </div>
+            `;
+        }
+
+        // ── Charts ──
+        function buildCharts() {
+            buildRiskChart();
+            buildVolumeChart();
+            buildFraudChart();
+            buildGeoChart();
+        }
+
+        function buildRiskChart() {
+            const counts = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 };
+            transactions.forEach(t => {
+                const r = t.risk_level || t.overall_risk_level || 'LOW';
+                counts[r] = (counts[r]||0) + 1;
+            });
+
+            if (chartInstances.risk) chartInstances.risk.destroy();
+            chartInstances.risk = new Chart(document.getElementById('chart-risk'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Critical','High','Medium','Low'],
+                    datasets: [{ data: [counts.CRITICAL, counts.HIGH, counts.MEDIUM, counts.LOW],
+                        backgroundColor: ['#f43f5e','#fb923c','#facc15','#34d399'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right', labels: { color: '#94a3b8', font: { family: "'IBM Plex Mono'", size: 11 } } }
+                    },
+                    cutout: '65%'
+                }
+            });
+        }
+
+        function buildVolumeChart() {
+            const hours = Array.from({length:24}, (_,i) => `${String(i).padStart(2,'0')}:00`);
+            const vol = new Array(24).fill(0);
+            transactions.forEach(t => {
+                const h = new Date(t.timestamp).getHours();
+                vol[h]++;
+            });
+
+            if (chartInstances.volume) chartInstances.volume.destroy();
+            chartInstances.volume = new Chart(document.getElementById('chart-volume'), {
+                type: 'bar',
+                data: {
+                    labels: hours,
+                    datasets: [{ label: 'TXNs', data: vol,
+                        backgroundColor: 'rgba(45, 212, 191, 0.3)',
+                        borderColor: '#2dd4bf', borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        x: { ticks: { color: '#64748b', font: { size: 9 } }, grid: { color: '#1c2a3a' } },
+                        y: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: '#1c2a3a' } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function buildFraudChart() {
+            const buckets = [0,0,0,0,0]; // 0-20, 20-40, 40-60, 60-80, 80-100
+            transactions.forEach(t => {
+                const fc = t.fraud_confidence || 0;
+                const idx = Math.min(Math.floor(fc / 20), 4);
+                buckets[idx]++;
+            });
+
+            if (chartInstances.fraud) chartInstances.fraud.destroy();
+            chartInstances.fraud = new Chart(document.getElementById('chart-fraud'), {
+                type: 'bar',
+                data: {
+                    labels: ['0-20%','20-40%','40-60%','60-80%','80-100%'],
+                    datasets: [{ label: 'Count', data: buckets,
+                        backgroundColor: ['#34d399','#facc15','#fb923c','#f43f5e','#dc2626'],
+                        borderWidth: 0, borderRadius: 3
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { display: false } },
+                        y: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: '#1c2a3a' } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function buildGeoChart() {
+            const countryCounts = {};
+            transactions.forEach(t => {
+                countryCounts[t.receiver_country] = (countryCounts[t.receiver_country]||0) + 1;
+            });
+            const sorted = Object.entries(countryCounts).sort((a,b) => b[1]-a[1]).slice(0,7);
+
+            if (chartInstances.geo) chartInstances.geo.destroy();
+            chartInstances.geo = new Chart(document.getElementById('chart-geo'), {
+                type: 'bar',
+                data: {
+                    labels: sorted.map(s => s[0]),
+                    datasets: [{ label: 'Received', data: sorted.map(s => s[1]),
+                        backgroundColor: 'rgba(232, 121, 249, 0.3)',
+                        borderColor: '#e879f9', borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: '#1c2a3a' } },
+                        y: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { display: false } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        // ── Tab Switching ──
+        function switchTab(name) {
+            document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(`tab-${name}`).classList.add('active');
+
+            // Highlight matching nav tab
+            document.querySelectorAll('.nav-tab').forEach(t => {
+                if (t.textContent.toLowerCase().includes(name)) t.classList.add('active');
+            });
+
+            // Rebuild charts when analytics tab opens
+            if (name === 'analytics') setTimeout(buildCharts, 100);
+            if (name === 'reports') renderReport();
+            if (name === 'watchlists' && !wlLoaded) loadWatchlists();
+        }
+
+        // ── Auto-refresh ──
+        function startAutoRefresh() {
+            if (refreshTimer) clearInterval(refreshTimer);
+            refreshTimer = setInterval(async () => {
+                if (!autoRefresh) return;
+
+                // Try adding a new mock transaction periodically
+                const elapsed = Date.now() - lastNewTime;
+                if (elapsed > 8000 + Math.random() * 12000) {
+                    generateMockTransactions(Math.floor(Math.random()*3)+1);
+                    transactions.sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
+                    lastNewTime = Date.now();
+                }
+
+                // Reload stats from API
+                await loadStats();
+                renderFeed();
+                renderAlerts();
+            }, 5000);
+        }
+
+        function toggleAutoRefresh() {
+            autoRefresh = !autoRefresh;
+            const btn = document.getElementById('auto-refresh-btn');
+            btn.classList.toggle('active', autoRefresh);
+            btn.textContent = autoRefresh ? 'Auto' : 'Paused';
+            showToast(autoRefresh ? 'Auto-refresh enabled' : 'Auto-refresh paused', 'info');
+        }
+
+        // ── Export Functions ──
+        function exportSelectedTxn() {
+            if (!selectedTxn) return showToast('No transaction selected', 'warning');
+            const t = selectedTxn;
+            const risk = t.risk_level || t.overall_risk_level || 'LOW';
+            const fc = t.fraud_confidence || 0;
+
+            const report = `
+================================================================================
+          AML SENTINEL — TRANSACTION ANALYSIS REPORT
+================================================================================
+
+Report Generated: ${new Date().toLocaleString()}
+Report ID: RPT-${t.transaction_id}-${Date.now()}
+Classification: ${t.is_blocked ? 'BLOCKED' : t.is_flagged ? 'FLAGGED' : 'APPROVED'}
+
+--- TRANSACTION DETAILS ---
+Transaction ID:     ${t.transaction_id}
+Timestamp:          ${new Date(t.timestamp).toLocaleString()}
+Amount:             ${t.currency === 'ZWL' ? 'ZWL' : 'US$'} ${t.amount.toLocaleString('en',{minimumFractionDigits:2})} ${t.currency}
+Type:               ${(t.transaction_type||'').replace(/_/g,' ')}
+Sender:             ${t.sender_name} (${t.sender_country})
+Receiver:           ${t.receiver_name} (${t.receiver_country})
+
+--- RISK ASSESSMENT ---
+Overall Risk:       ${risk}
+Fraud Confidence:   ${fc.toFixed(1)}%
+Isolation Forest:   ${t.iso_score || 'N/A'}
+LightGBM Prob:      ${t.lgb_probability || 'N/A'}
+Decision:           ${t.is_blocked ? 'BLOCKED' : t.is_flagged ? 'FLAGGED' : 'APPROVED'}
+
+--- SANCTIONS SCREENING ---
+Match Found:        ${t.sanctions_match ? 'YES' : 'NO'}
+Match Confidence:   ${t.sanctions_confidence ? t.sanctions_confidence.toFixed(1) + '%' : 'N/A'}
+
+--- SYSTEM ---
+Platform:           AML Sentinel v3.0
+Engine:             Hybrid AI (Isolation Forest + LightGBM)
+Classification:     CONFIDENTIAL
+================================================================================`.trim();
+
+            downloadFile(report, `Report_${t.transaction_id}.txt`, 'text/plain');
+            showToast(`Report exported: ${t.transaction_id}`);
+        }
+
+        function exportAllData() {
+            const headers = ['TXN ID','Timestamp','Amount','Currency','Sender','Receiver','From','To','Type','Risk','Blocked','Flagged','Fraud %','Sanctions'];
+            const rows = transactions.map(t => [
+                t.transaction_id,
+                new Date(t.timestamp).toLocaleString(),
+                t.amount.toFixed(2),
+                t.currency,
+                t.sender_name,
+                t.receiver_name,
+                t.sender_country,
+                t.receiver_country,
+                t.transaction_type,
+                t.risk_level || t.overall_risk_level,
+                t.is_blocked ? 'YES' : 'NO',
+                t.is_flagged ? 'YES' : 'NO',
+                (t.fraud_confidence||0).toFixed(1),
+                t.sanctions_match ? 'YES' : 'NO'
+            ]);
+
+            let csv = headers.join(',') + '\n' + rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+            downloadFile(csv, `AML_Export_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
+            showToast(`Exported ${transactions.length} transactions`);
+        }
+
+        function exportFullReport() {
+            const total = transactions.length;
+            const blocked = transactions.filter(t => t.is_blocked).length;
+            const flagged = transactions.filter(t => t.is_flagged && !t.is_blocked).length;
+            const report = `
+AML SENTINEL — SYSTEM SUMMARY REPORT
+Generated: ${new Date().toLocaleString()}
+==============================================
+Total Transactions: ${total}
+Blocked: ${blocked} (${total>0?(blocked/total*100).toFixed(1):0}%)
+Flagged: ${flagged} (${total>0?(flagged/total*100).toFixed(1):0}%)
+Approved: ${total-blocked-flagged}
+Sanctions Hits: ${transactions.filter(t=>t.sanctions_match).length}
+Open Alerts: ${alerts.filter(a=>a.status==='OPEN').length}
+==============================================`.trim();
+
+            downloadFile(report, `AML_Summary_${new Date().toISOString().split('T')[0]}.txt`, 'text/plain');
+            showToast('Summary report exported');
+        }
+
+        function downloadFile(content, filename, type) {
+            const blob = new Blob([content], { type });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = filename;
+            document.body.appendChild(a); a.click();
+            document.body.removeChild(a); URL.revokeObjectURL(url);
+        }
+
+        // ── Modal ──
+        function openFullDetail() {
+            if (!selectedTxn) return;
+            document.getElementById('modal-title').textContent = `Full Detail: ${selectedTxn.transaction_id}`;
+            document.getElementById('modal-body').innerHTML = document.getElementById('detail-content').innerHTML;
+            document.getElementById('modal').classList.add('visible');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('visible');
+        }
+
+        function escalateTxn() {
+            if (!selectedTxn) return;
+            showToast(`Alert escalated for ${selectedTxn.transaction_id}`, 'warning');
+        }
+
+        // Close modal on ESC or outside click
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+        document.getElementById('modal').addEventListener('click', e => {
+            if (e.target === document.getElementById('modal')) closeModal();
+        });
+
+        // ── Toast ──
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type === 'error' ? 'error' : type === 'warning' ? 'warning' : ''}`;
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 3500);
+        }
+
+        // ══════════════════════════════════════
+        // WATCHLISTS TAB ENGINE
+        // ══════════════════════════════════════
+        let wlLoaded = false;
+        let wlPage = 1;
+        let wlPageSize = 50;
+        let wlSearch = '';
+        let wlTypeFilter = 'all';
+        let wlDebounceTimer = null;
+
+        function debounceWatchlistSearch() {
+            clearTimeout(wlDebounceTimer);
+            wlDebounceTimer = setTimeout(() => {
+                wlSearch = document.getElementById('wl-search').value.trim();
+                wlPage = 1;
+                loadWatchlists();
+            }, 350);
+        }
+
+        function setWlTypeFilter(type) {
+            wlTypeFilter = type;
+            wlPage = 1;
+            // Update pill buttons
+            const btns = document.querySelectorAll('#tab-watchlists .pill-btn:not(.primary)');
+            btns.forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            loadWatchlists();
+        }
+
+        function wlPrevPage() { if (wlPage > 1) { wlPage--; loadWatchlists(); } }
+        function wlNextPage() { wlPage++; loadWatchlists(); }
+
+        async function loadWatchlists() {
+            const params = new URLSearchParams({ page: wlPage, page_size: wlPageSize });
+            if (wlSearch) params.set('search', wlSearch);
+            if (wlTypeFilter !== 'all') params.set('entity_type', wlTypeFilter);
+
+            try {
+                const resp = await fetch(`${API}/watchlists?${params}`);
+                if (!resp.ok) throw new Error('API error');
+                const data = await resp.json();
+                wlLoaded = true;
+                renderWatchlistStats(data.summary, data.total);
+                renderWatchlistTable(data.entries);
+                renderWatchlistPagination(data);
+            } catch (e) {
+                console.error('Watchlist load error:', e);
+                document.getElementById('wl-tbody').innerHTML =
+                    '<tr><td colspan="6" style="padding:30px;text-align:center;color:var(--red);">Failed to load watchlist data. Is the API running?</td></tr>';
+            }
+        }
+
+        function renderWatchlistStats(summary, total) {
+            document.getElementById('wl-total').textContent = total.toLocaleString();
+            document.getElementById('wl-individuals').textContent = (summary.individuals || 0).toLocaleString();
+            document.getElementById('wl-entities').textContent = (summary.entities || 0).toLocaleString();
+            document.getElementById('wl-lists').textContent = Object.keys(summary.by_list || {}).length;
+        }
+
+        function renderWatchlistTable(entries) {
+            const tbody = document.getElementById('wl-tbody');
+            if (!entries || entries.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="padding:30px;text-align:center;color:var(--text-muted);">No entries found matching your filters.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = entries.map(e => {
+                const typeColor = e.entity_type === 'Individual' ? 'var(--magenta)' : 'var(--orange)';
+                const typeIcon = e.entity_type === 'Individual' ? '👤' : '🏢';
+                const nat = e.nationality || '—';
+                const prog = e.program || '—';
+                const listLabel = (e.list_name || '').replace(/_/g, ' ');
+                const dateListed = e.date_listed || '—';
+                return `<tr class="wl-row" onclick="showWlDetail(${JSON.stringify(e).replace(/"/g, '&quot;')})" style="cursor:pointer;border-bottom:1px solid var(--border-dim);transition:background 0.15s;">
+                    <td style="padding:10px 12px;font-weight:500;color:var(--text-primary);">
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span style="font-size:14px;">${typeIcon}</span>
+                            <span>${highlightSearch(e.name, wlSearch)}</span>
+                        </div>
+                    </td>
+                    <td style="padding:10px 8px;"><span style="color:${typeColor};font-size:11px;font-weight:600;">${e.entity_type}</span></td>
+                    <td style="padding:10px 8px;color:var(--text-secondary);font-size:11px;">${prog}</td>
+                    <td style="padding:10px 8px;color:var(--text-secondary);font-size:11px;">${nat}</td>
+                    <td style="padding:10px 8px;"><span style="background:var(--cyan-glow);color:var(--cyan);padding:2px 8px;border-radius:3px;font-size:10px;font-weight:600;">${listLabel}</span></td>
+                    <td style="padding:10px 8px;color:var(--text-muted);font-size:11px;font-family:var(--font-mono);">${dateListed}</td>
+                </tr>`;
+            }).join('');
+
+            // Add hover styles dynamically
+            tbody.querySelectorAll('.wl-row').forEach(row => {
+                row.addEventListener('mouseenter', () => row.style.background = 'var(--bg-elevated)');
+                row.addEventListener('mouseleave', () => row.style.background = '');
+            });
+        }
+
+        function highlightSearch(text, query) {
+            if (!query) return text;
+            const re = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+            return text.replace(re, '<span style="background:var(--cyan-glow-bright);color:var(--cyan);padding:0 2px;border-radius:2px;">$1</span>');
+        }
+
+        function renderWatchlistPagination(data) {
+            const start = (data.page - 1) * data.page_size + 1;
+            const end = Math.min(data.page * data.page_size, data.total);
+            document.getElementById('wl-page-info').textContent =
+                data.total > 0 ? `Showing ${start}–${end} of ${data.total.toLocaleString()} entries (Page ${data.page}/${data.total_pages})` : 'No entries';
+            document.getElementById('wl-prev-btn').disabled = data.page <= 1;
+            document.getElementById('wl-next-btn').disabled = data.page >= data.total_pages;
+        }
+
+        function showWlDetail(entity) {
+            const panel = document.getElementById('wl-detail-panel');
+            const title = document.getElementById('wl-detail-title');
+            const body = document.getElementById('wl-detail-body');
+
+            title.textContent = entity.name;
+            panel.style.display = 'block';
+
+            const field = (label, value) => value && value !== '—'
+                ? `<div style="display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--border-dim);">
+                     <span style="min-width:140px;color:var(--text-muted);font-size:11px;text-transform:uppercase;letter-spacing:0.06em;">${label}</span>
+                     <span style="color:var(--text-primary);font-size:12px;word-break:break-word;">${value}</span>
+                   </div>` : '';
+
+            const typeColor = entity.entity_type === 'Individual' ? 'var(--magenta)' : 'var(--orange)';
+            const statusBadge = `<span style="background:var(--red-dim);color:var(--red);padding:3px 10px;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:0.06em;">SANCTIONED</span>`;
+
+            body.innerHTML = `
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+                    <span style="font-size:28px;">${entity.entity_type === 'Individual' ? '👤' : '🏢'}</span>
+                    <div>
+                        <div style="font-size:16px;font-weight:700;color:var(--text-primary);font-family:var(--font-sans);">${entity.name}</div>
+                        <div style="display:flex;gap:8px;margin-top:4px;align-items:center;">
+                            <span style="color:${typeColor};font-size:11px;font-weight:600;">${entity.entity_type}</span>
+                            ${statusBadge}
+                        </div>
+                    </div>
+                </div>
+                <div style="display:flex;flex-direction:column;">
+                    ${field('Entity ID', entity.entity_id)}
+                    ${field('Program', entity.program)}
+                    ${field('Nationality', entity.nationality)}
+                    ${field('Date of Birth', entity.date_of_birth)}
+                    ${field('List Source', (entity.list_name || '').replace(/_/g, ' '))}
+                    ${field('Date Listed', entity.date_listed)}
+                    ${field('Aliases', entity.aliases)}
+                    ${field('National ID', entity.national_id)}
+                    ${field('Remarks', entity.remarks)}
+                </div>
+            `;
+
+            // Smooth scroll to detail panel
+            panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function exportWatchlist() {
+            // Trigger full CSV download from API
+            const params = new URLSearchParams({ page: 1, page_size: 99999 });
+            if (wlSearch) params.set('search', wlSearch);
+            if (wlTypeFilter !== 'all') params.set('entity_type', wlTypeFilter);
+
+            fetch(`${API}/watchlists?${params}`)
+                .then(r => r.json())
+                .then(data => {
+                    const headers = ['Entity ID','Name','Type','Program','Nationality','DOB','List','Date Listed','Aliases','National ID','Remarks'];
+                    const rows = data.entries.map(e => [
+                        e.entity_id, e.name, e.entity_type, e.program||'', e.nationality||'',
+                        e.date_of_birth||'', e.list_name, e.date_listed||'', e.aliases||'',
+                        e.national_id||'', e.remarks||''
+                    ]);
+                    let csv = headers.join(',') + '\n' + rows.map(r => r.map(v => `"${(v+'').replace(/"/g,'""')}"`).join(',')).join('\n');
+                    downloadFile(csv, `Watchlist_Export_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
+                    showToast(`Exported ${data.entries.length} watchlist entries`);
+                })
+                .catch(() => showToast('Export failed', 'error'));
+        }
+
+        // ── Boot ──
+        init();
+    </script>
+</body>
+</html>

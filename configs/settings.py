@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     """Application settings"""
     
     # App settings
-    APP_NAME: str = os.getenv("APP_NAME", "AML Fraud Detection")
+    APP_NAME: str = os.getenv("APP_NAME", "AML Fraud Detection — Zimbabwe")
     ENV: str = os.getenv("ENV", "development")
     DEBUG: bool = os.getenv("DEBUG", "True") == "True"
     

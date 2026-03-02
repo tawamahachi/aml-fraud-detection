@@ -6,9 +6,13 @@ from sqlalchemy.orm import Session
 from typing import List
 import time
 import sys
+import os
 from pathlib import Path
 import uuid
 from datetime import datetime, timedelta
+
+# Set UTF-8 encoding for Windows console (prevents emoji UnicodeEncodeError)
+os.environ['PYTHONIOENCODING'] = 'utf-8'
 
 # Add parent directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -22,8 +26,8 @@ from sanctions_screening.integrated_screening import IntegratedAMLSystem
 
 # Initialize FastAPI app
 app = FastAPI(
-    title="AML Fraud Detection API",
-    description="Real-time AML screening with ML-based fraud detection and sanctions screening",
+    title="AML Fraud Detection API — Zimbabwe 🇿🇼",
+    description="Real-time AML screening with ML-based fraud detection, sanctions screening, and RBZ compliance for Zimbabwe",
     version="1.0.0"
 )
 
@@ -68,32 +72,41 @@ async def startup_event():
 
 @app.get("/", response_class=HTMLResponse)
 async def root():
-    """Serve main landing page"""
-    index_path = Path(__file__).parent / "index.html"
-    with open(index_path, 'r', encoding='utf-8') as f:
-        return f.read()
-
-
-@app.get("/aml-dashboard", response_class=HTMLResponse)
-async def aml_dashboard():
-    """Serve AML transaction monitoring dashboard (Enhanced with graphs and detailed reports)"""
-    dashboard_path = Path(__file__).parent / "enhanced_dashboard.html"
-    with open(dashboard_path, 'r', encoding='utf-8') as f:
+    """Serve AML Sentinel dashboard as main landing page"""
+    path = Path(__file__).parent / "aml_monitor.html"
+    with open(path, 'r', encoding='utf-8') as f:
         return f.read()
 
 
 @app.get("/dashboard", response_class=HTMLResponse)
 async def dashboard_redirect():
-    """Main dashboard - Enhanced AML dashboard with visualizations and reporting"""
+    """Main dashboard — AML Sentinel command center"""
+    path = Path(__file__).parent / "aml_monitor.html"
+    with open(path, 'r', encoding='utf-8') as f:
+        return f.read()
+
+
+@app.get("/aml-dashboard", response_class=HTMLResponse)
+async def aml_dashboard():
+    """AML Sentinel dashboard (alias)"""
+    path = Path(__file__).parent / "aml_monitor.html"
+    with open(path, 'r', encoding='utf-8') as f:
+        return f.read()
+
+
+@app.get("/enhanced-dashboard", response_class=HTMLResponse)
+async def enhanced_dashboard():
+    """Legacy enhanced dashboard"""
     dashboard_path = Path(__file__).parent / "enhanced_dashboard.html"
     with open(dashboard_path, 'r', encoding='utf-8') as f:
         return f.read()
 
-@app.get("/enhanced-dashboard", response_class=HTMLResponse)
-async def enhanced_dashboard():
-    """Enhanced dashboard with extra visualizations"""
-    dashboard_path = Path(__file__).parent / "enhanced_dashboard.html"
-    with open(dashboard_path, 'r', encoding='utf-8') as f:
+
+@app.get("/classic", response_class=HTMLResponse)
+async def classic_landing():
+    """Classic landing page"""
+    index_path = Path(__file__).parent / "index.html"
+    with open(index_path, 'r', encoding='utf-8') as f:
         return f.read()
 
 # --- New Dashboard Designs ---
@@ -389,6 +402,138 @@ async def get_transaction(transaction_id: str, db: Session = Depends(get_db)):
     return transaction
 
 
+@app.get("/api/v1/recent-transactions")
+async def get_recent_transactions(limit: int = 50, db: Session = Depends(get_db)):
+    """Get recent transactions for the live feed"""
+    txns = db.query(Transaction).order_by(Transaction.created_at.desc()).limit(limit).all()
+    results = []
+    for t in txns:
+        results.append({
+            "transaction_id": t.transaction_id,
+            "timestamp": t.timestamp.isoformat() if t.timestamp else None,
+            "amount": t.amount,
+            "currency": t.currency,
+            "sender_country": t.sender_country,
+            "receiver_country": t.receiver_country,
+            "transaction_type": t.transaction_type,
+            "risk_level": t.overall_risk_level or t.fraud_risk_level or "LOW",
+            "overall_risk_level": t.overall_risk_level or "LOW",
+            "is_blocked": t.is_blocked,
+            "is_flagged": t.is_flagged,
+            "fraud_confidence": t.fraud_confidence or 0,
+            "sanctions_match": t.is_sanctioned,
+            "sanctions_confidence": t.sanctions_confidence or 0,
+            "sender_name": (t.fraud_details or {}).get("sender_name", t.customer_id or "—"),
+            "receiver_name": (t.fraud_details or {}).get("receiver_name", "—"),
+            "iso_score": (t.fraud_details or {}).get("isolation_forest_score", "—"),
+            "lgb_probability": (t.fraud_details or {}).get("lightgbm_probability", "—")
+        })
+    return results
+
+
+@app.get("/api/v1/watchlists")
+async def get_watchlists(
+    search: str = None,
+    entity_type: str = None,
+    list_name: str = None,
+    program: str = None,
+    page: int = 1,
+    page_size: int = 50
+):
+    """
+    Get sanctions/watchlist entries from the master sanctions list.
+    Supports search, filtering, and pagination.
+    """
+    import pandas as pd
+
+    csv_path = Path(__file__).resolve().parent.parent.parent / "data" / "sanctions_lists" / "master_sanctions_list.csv"
+    if not csv_path.exists():
+        raise HTTPException(status_code=404, detail="Master sanctions list not found")
+
+    df = pd.read_csv(csv_path)
+
+    # Replace all NaN / NaT with None, then clean whitespace in string columns
+    df = df.where(pd.notnull(df), None)
+    for col in df.columns:
+        df[col] = df[col].apply(lambda v: v.strip() if isinstance(v, str) else v)
+        # Convert remaining empty strings to None
+        df[col] = df[col].apply(lambda v: None if isinstance(v, str) and v == '' else v)
+
+    # Helper: return None-safe string for JSON
+    def safe(val):
+        if val is None:
+            return None
+        if isinstance(val, float) and (pd.isna(val) or val != val):
+            return None
+        s = str(val).strip()
+        return s if s else None
+
+    # Search by name (case-insensitive partial match)
+    if search:
+        mask = df['name'].astype(str).str.contains(search, case=False, na=False)
+        mask |= df['aliases'].astype(str).str.contains(search, case=False, na=False)
+        df = df[mask]
+
+    # Filter by entity_type
+    if entity_type:
+        df = df[df['entity_type'].astype(str).str.lower() == entity_type.lower()]
+
+    # Filter by list_name
+    if list_name:
+        df = df[df['list_name'].astype(str).str.lower() == list_name.lower()]
+
+    # Filter by program
+    if program:
+        df = df[df['program'].astype(str).str.contains(program, case=False, na=False)]
+
+    total = len(df)
+
+    # Summary stats (computed on filtered set)
+    individuals = int((df['entity_type'] == 'Individual').sum())
+    entities = int((df['entity_type'] == 'Entity').sum())
+    by_list = {str(k): int(v) for k, v in df['list_name'].value_counts().items()}
+    prog_col = df['program'].copy()
+    prog_col = prog_col.fillna('Unspecified')
+    prog_col = prog_col.replace('', 'Unspecified')
+    by_program = {str(k): int(v) for k, v in prog_col.value_counts().items()}
+
+    # Pagination
+    start = (page - 1) * page_size
+    end = start + page_size
+    page_df = df.iloc[start:end]
+
+    # Build entries
+    entries = []
+    for _, row in page_df.iterrows():
+        entries.append({
+            "entity_id": safe(row.get('entity_id')),
+            "name": safe(row.get('name')),
+            "entity_type": safe(row.get('entity_type')),
+            "program": safe(row.get('program')),
+            "nationality": safe(row.get('nationality')),
+            "date_of_birth": safe(row.get('date_of_birth')),
+            "list_name": safe(row.get('list_name')),
+            "date_listed": safe(row.get('date_listed')),
+            "aliases": safe(row.get('aliases')),
+            "national_id": safe(row.get('national_id')),
+            "remarks": safe(row.get('remarks')),
+        })
+
+    return {
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": (total + page_size - 1) // page_size,
+        "summary": {
+            "individuals": individuals,
+            "entities": entities,
+            "by_list": by_list,
+            "by_program": by_program,
+        },
+        "entries": entries
+    }
+
+
 @app.get("/api/v1/stats", response_model=DashboardStats)
 async def get_stats(db: Session = Depends(get_db)):
     """Get dashboard statistics"""
@@ -525,28 +670,17 @@ def create_alert(db: Session, transaction_id: str, result: dict):
         print(f"Error creating alert: {e}")
         db.rollback()
 
-@app.get("/enhanced-dashboard", response_class=HTMLResponse)
-async def enhanced_dashboard():
-    """Serve enhanced demo dashboard"""
-    dashboard_path = Path(__file__).parent / "enhanced_dashboard.html"
-    with open(dashboard_path, 'r', encoding='utf-8') as f:
-        return f.read()
-
-@app.get("/aml-dashboard", response_class=HTMLResponse)
-async def aml_dashboard_alias():
-    """Alias for enhanced dashboard"""
-    return await enhanced_dashboard()
-
 @app.get("/dashboard_hub.html", response_class=HTMLResponse)
-async def dashboard_hub():
-    """Serve dashboard hub"""
+async def dashboard_hub_html():
+    """Serve dashboard hub (legacy designs)"""
     path = Path(__file__).parent / "dashboard_hub.html"
-    return path.read_text(encoding='utf-8')
+    if path.exists():
+        return path.read_text(encoding='utf-8')
+    raise HTTPException(status_code=404, detail="Dashboard hub not found")
 
 @app.get("/{design_file}.html", response_class=HTMLResponse)
 async def serve_design_file(design_file: str):
-    """Serve dashboard design files"""
-    # Allow only specific files for security
+    """Serve legacy dashboard design files"""
     allowed_designs = [
         "dashboard_design_1_dark_fintech",
         "dashboard_design_2_enterprise_light",
@@ -554,20 +688,24 @@ async def serve_design_file(design_file: str):
         "dashboard_design_4_minimalist",
         "dashboard_design_5_glassmorphism"
     ]
-    
     if design_file in allowed_designs:
         path = Path(__file__).parent / f"{design_file}.html"
         if path.exists():
             return path.read_text(encoding='utf-8')
-    
     raise HTTPException(status_code=404, detail="Dashboard design not found")
 
 
 
 if __name__ == "__main__":
     import uvicorn
-    print("\n🚀 Starting AML API Server...")
-    print("📊 Dashboard Hub: http://localhost:8000/dashboard_hub.html")
-    print("🎯 Enhanced Demo: http://localhost:8000/enhanced-dashboard")
-    print("📖 API Docs: http://localhost:8000/docs")
+    # Reconfigure stdout for UTF-8 on Windows
+    if sys.platform == 'win32':
+        try:
+            sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+        except Exception:
+            pass
+    print("\n[ZW] Starting AML API Server -- Zimbabwe...")
+    print("[Sentinel]      http://localhost:8000/dashboard")
+    print("[Classic]       http://localhost:8000/classic")
+    print("[API Docs]      http://localhost:8000/docs")
     uvicorn.run(app, host="0.0.0.0", port=8000)

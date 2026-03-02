@@ -12,84 +12,84 @@ class AMLPresentationDemo:
         self.scenarios = self.prepare_scenarios()
     
     def prepare_scenarios(self):
-        """Prepare demonstration scenarios"""
+        """Prepare demonstration scenarios — Zimbabwe context"""
         return {
             "scenario_1_normal": {
-                "name": "✅ Legitimate Transaction",
-                "description": "Normal business transaction - should pass all checks",
+                "name": "✅ Legitimate Transaction (EcoCash)",
+                "description": "Normal EcoCash business payment — should pass all checks",
                 "transaction": {
                     "transaction_id": "DEMO_NORMAL_001",
                     "customer_id": "CUST000123",
-                    "amount": 1500.00,
-                    "currency": "USD",
-                    "transaction_type": "wire_transfer",
-                    "sender_country": "US",
-                    "receiver_country": "UK",
-                    "sender_name": "ABC Corporation",
-                    "receiver_name": "XYZ Limited"
+                    "amount": 273000.00,
+                    "currency": "ZWL",
+                    "transaction_type": "ecocash_transfer",
+                    "sender_country": "ZW",
+                    "receiver_country": "ZW",
+                    "sender_name": "Tatenda Moyo",
+                    "receiver_name": "OK Zimbabwe"
                 }
             },
             
             "scenario_2_structuring": {
-                "name": "⚠️ Potential Structuring (Just Below $10K)",
-                "description": "Transaction just below reporting threshold - suspicious pattern",
+                "name": "⚠️ Potential Structuring (Just Below USD $10K)",
+                "description": "EcoCash transfer just below reporting threshold — suspicious pattern",
                 "transaction": {
                     "transaction_id": "DEMO_STRUCT_001",
                     "customer_id": "CUST000456",
                     "amount": 9850.00,
                     "currency": "USD",
-                    "transaction_type": "wire_transfer",
-                    "sender_country": "US",
-                    "receiver_country": "US",
-                    "sender_name": "John Doe",
-                    "receiver_name": "Jane Smith"
+                    "transaction_type": "ecocash_transfer",
+                    "sender_country": "ZW",
+                    "receiver_country": "ZW",
+                    "sender_name": "Farai Mutasa",
+                    "receiver_name": "Chenai Dziva"
                 }
             },
             
             "scenario_3_high_risk_country": {
                 "name": "🚨 High-Risk Country Transaction",
-                "description": "Large amount to sanctioned country",
+                "description": "Large RTGS transfer to sanctioned country",
                 "transaction": {
                     "transaction_id": "DEMO_HIGHRISK_001",
                     "customer_id": "CUST000789",
                     "amount": 15000.00,
                     "currency": "USD",
-                    "transaction_type": "wire_transfer",
-                    "sender_country": "US",
-                    "receiver_country": "IR",  # Iran
-                    "sender_name": "Business LLC",
+                    "transaction_type": "nostro_usd",
+                    "sender_country": "ZW",
+                    "receiver_country": "IR",
+                    "sender_name": "Hwange Investments",
                     "receiver_name": "Unknown Entity"
                 }
             },
             
             "scenario_4_sanctioned_entity": {
-                "name": "🚫 BLOCKED - Sanctioned Entity",
-                "description": "Transaction to entity on sanctions list",
+                "name": "🚫 BLOCKED — Sanctioned Entity",
+                "description": "Wire transfer to entity on sanctions list",
                 "transaction": {
                     "transaction_id": "DEMO_SANCTION_001",
                     "customer_id": "CUST000999",
-                    "amount": 5000.00,
-                    "currency": "USD",
-                    "transaction_type": "online_payment",
-                    "sender_country": "US",
+                    "amount": 140000.00,
+                    "currency": "ZWL",
+                    "transaction_type": "rtgs_transfer",
+                    "sender_country": "ZW",
                     "receiver_country": "IR",
-                    "sender_name": "Legitimate Company",
-                    "receiver_name": None  # Will use actual sanctioned name
+                    "sender_name": "Kudakwashe Sibanda",
+                    "receiver_name": None
                 }
             },
             
             "scenario_5_rapid_sequence": {
-                "name": "⚡ Rapid Transaction Pattern",
-                "description": "Multiple high-value transactions in short time",
+                "name": "⚡ Rapid EcoCash Pattern",
+                "description": "Multiple high-value EcoCash transactions in short time",
                 "transaction": {
                     "transaction_id": "DEMO_RAPID_001",
                     "customer_id": "CUST001111",
                     "amount": 7500.00,
                     "currency": "USD",
-                    "transaction_type": "online_payment",
-                    "sender_country": "US",
-                    "receiver_country": "SY",  # Syria
-                    "sender_name": "Quick Transfer Inc",
+                    "transaction_type": "ecocash_transfer",
+                    "sender_country": "ZW",
+                    "receiver_country": "SY",
+                    "sender_name": "Nyasha Mapfumo",
                     "receiver_name": "Overseas Partner"
                 }
             }
@@ -180,7 +180,8 @@ class AMLPresentationDemo:
         
         print(f"\n💳 Transaction Details:")
         print(f"   ID: {transaction['transaction_id']}")
-        print(f"   Amount: ${transaction['amount']:,.2f}")
+        currency_symbol = 'ZWL ' if transaction.get('currency') == 'ZWL' else 'US$'
+        print(f"   Amount: {currency_symbol}{transaction['amount']:,.2f} {transaction.get('currency', 'USD')}")
         print(f"   Route: {transaction['sender_country']} → {transaction['receiver_country']}")
         print(f"   Sender: {transaction['sender_name']}")
         print(f"   Receiver: {transaction['receiver_name']}")
@@ -307,9 +308,9 @@ class AMLPresentationDemo:
         print("\n")
         print("╔═══════════════════════════════════════════════════════════════════╗")
         print("║                                                                   ║")
-        print("║          AML FRAUD DETECTION SYSTEM - LIVE DEMONSTRATION          ║")
+        print("║    🇿🇼  AML FRAUD DETECTION — ZIMBABWE — LIVE DEMO  🇿🇼            ║")
         print("║                                                                   ║")
-        print("║            Machine Learning + Sanctions Screening                ║")
+        print("║         Machine Learning + RBZ Compliance Screening               ║")
         print("║                                                                   ║")
         print("╚═══════════════════════════════════════════════════════════════════╝")
         
@@ -351,6 +352,9 @@ class AMLPresentationDemo:
         print("   ✓ Real-time transaction screening (<100ms)")
         print("   ✓ ML-based fraud detection (Isolation Forest + LightGBM)")
         print("   ✓ Fuzzy name matching for sanctions screening")
+        print("   ✓ ZWL & USD dual-currency support")
+        print("   ✓ EcoCash, ZIPIT & RTGS monitoring")
+        print("   ✓ RBZ Financial Intelligence Unit compliance")
         print("   ✓ Risk-based decision making")
         print("   ✓ Automated alert generation")
         print("   ✓ RESTful API architecture")
