@@ -33,11 +33,25 @@ SANCTIONS_CONFIG = {
 
     # Data sources to use (can be disabled individually)
     'enabled_sources': [
+        # ── Aggregated (OpenSanctions – 80+ datasets in one) ──
+        'OPENSANCTIONS',      # OpenSanctions.org consolidated dataset
+        # ── Global / International ──
         'OFAC_SDN',           # US Treasury OFAC SDN List
         'OFAC_CONSOLIDATED',  # US Treasury Consolidated List
         'UN_CONSOLIDATED',    # UN Security Council List
         'EU_SANCTIONS',       # EU Financial Sanctions
-        'ZW_SANCTIONS'        # RBZ / ZIMRA Sanctions (Zimbabwe)
+        'UK_HMT',             # UK HM Treasury Consolidated List
+        'CH_SECO',            # Swiss SECO Sanctions
+        'INTERPOL_RED',       # Interpol Red Notices
+        # ── Regional: Asia-Pacific ──
+        'AU_DFAT',            # Australia DFAT Consolidated List
+        # ── Regional: Americas ──
+        'CA_OSFI',            # Canada OSFI Consolidated List
+        # ── Regional: Africa ──
+        'ZW_SANCTIONS',       # RBZ / ZIMRA Sanctions (Zimbabwe)
+        'SADC_WATCHLIST',     # Southern African Dev. Community
+        'AU_PEP',             # African Union PEP & Sanctions
+        'COMESA_WATCHLIST',   # Common Market for Eastern & Southern Africa
     ],
 
     # Auto-refresh settings
@@ -133,11 +147,20 @@ def reset_config():
         'fuzzy_match_threshold': 85,
         'phonetic_match_threshold': 80,
         'enabled_sources': [
+            'OPENSANCTIONS',
             'OFAC_SDN',
             'OFAC_CONSOLIDATED',
             'UN_CONSOLIDATED',
             'EU_SANCTIONS',
-            'ZW_SANCTIONS'
+            'UK_HMT',
+            'CH_SECO',
+            'INTERPOL_RED',
+            'AU_DFAT',
+            'CA_OSFI',
+            'ZW_SANCTIONS',
+            'SADC_WATCHLIST',
+            'AU_PEP',
+            'COMESA_WATCHLIST',
         ],
         'auto_refresh_on_startup': False,
         'force_refresh_days': 7,

@@ -24,7 +24,11 @@ class SanctionsDataGenerator:
         
         self.entity_types = ['Individual', 'Entity', 'Vessel', 'Aircraft']
         
-        self.sanction_lists = ['OFAC_SDN', 'UN_SECURITY_COUNCIL', 'EU_CONSOLIDATED', 'UK_HMT']
+        self.sanction_lists = [
+            'OPENSANCTIONS', 'OFAC_SDN', 'UN_SECURITY_COUNCIL', 'EU_CONSOLIDATED',
+            'UK_HMT', 'CH_SECO', 'INTERPOL_RED', 'AU_DFAT', 'CA_OSFI',
+            'ZW_SANCTIONS', 'SADC_WATCHLIST', 'AU_PEP', 'COMESA_WATCHLIST'
+        ]
         
         self.countries = ['IR', 'KP', 'SY', 'RU', 'BY', 'VE', 'CU', 'IQ', 'AF']
         

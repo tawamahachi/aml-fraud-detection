@@ -1135,8 +1135,24 @@
                         <div id="wl-entities" style="font-size:26px;font-weight:700;color:var(--orange);margin-top:4px;">—</div>
                     </div>
                     <div class="panel" style="padding:16px;">
-                        <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;">Lists Loaded</div>
+                        <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;">Sources Active</div>
                         <div id="wl-lists" style="font-size:26px;font-weight:700;color:var(--green);margin-top:4px;">—</div>
+                    </div>
+                </div>
+
+                <!-- ── Sanctions Source Coverage (expanded by default) ── -->
+                <div class="panel" id="wl-sources-panel" style="padding:0;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;cursor:pointer;user-select:none;border-bottom:1px solid var(--border-dim);" onclick="toggleSourcePanel()">
+                        <span style="font-size:14px;font-weight:700;color:var(--text-primary);letter-spacing:0.02em;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2" style="vertical-align:-3px;margin-right:8px;"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                            Sanctions Source Coverage
+                        </span>
+                        <span id="wl-sources-toggle" style="font-size:11px;color:var(--text-muted);transition:transform 0.2s;">▲</span>
+                    </div>
+                    <div id="wl-sources-body" style="display:block;padding:16px;">
+                        <div id="wl-sources-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;">
+                            <div style="padding:20px;text-align:center;color:var(--text-muted);font-size:12px;">Loading sources...</div>
+                        </div>
                     </div>
                 </div>
 
@@ -1151,6 +1167,10 @@
                         <button class="pill-btn" onclick="setWlTypeFilter('individual')">Individuals</button>
                         <button class="pill-btn" onclick="setWlTypeFilter('entity')">Entities</button>
                     </div>
+                    <select id="wl-list-filter" onchange="setWlListFilter(this.value)" style="padding:7px 10px;background:var(--bg-input);border:1px solid var(--border-dim);border-radius:var(--radius-sm);color:var(--text-primary);font-family:var(--font-mono);font-size:11px;min-width:140px;cursor:pointer;">
+                        <option value="">All Sources</option>
+                        <!-- populated by JS -->
+                    </select>
                     <button class="pill-btn primary" onclick="exportWatchlist()" style="margin-left:auto;">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-1px;margin-right:4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                         Export CSV
@@ -1883,6 +1903,10 @@
                 if (t.textContent.toLowerCase().includes(name)) t.classList.add('active');
             });
 
+            // Hide the transaction stats bar on watchlists tab
+            const statsBar = document.querySelector('.stats-bar');
+            if (statsBar) statsBar.style.display = (name === 'watchlists') ? 'none' : '';
+
             // Rebuild charts when analytics tab opens
             if (name === 'analytics') setTimeout(buildCharts, 100);
             if (name === 'reports') renderReport();
@@ -2060,7 +2084,134 @@ Open Alerts: ${alerts.filter(a=>a.status==='OPEN').length}
         let wlPageSize = 50;
         let wlSearch = '';
         let wlTypeFilter = 'all';
+        let wlListFilter = '';
         let wlDebounceTimer = null;
+        let wlSourcesExpanded = true;
+
+        // ── Source Coverage Panel ──
+        function toggleSourcePanel() {
+            wlSourcesExpanded = !wlSourcesExpanded;
+            document.getElementById('wl-sources-body').style.display = wlSourcesExpanded ? 'block' : 'none';
+            document.getElementById('wl-sources-toggle').textContent = wlSourcesExpanded ? '▲' : '▼';
+            if (wlSourcesExpanded && !document.getElementById('wl-sources-grid').dataset.loaded) {
+                loadWatchlistSources();
+            }
+        }
+
+        async function loadWatchlistSources() {
+            try {
+                const resp = await fetch(`${API}/watchlist-sources`);
+                if (!resp.ok) throw new Error('API error');
+                const data = await resp.json();
+                renderSourceCoverage(data);
+                populateSourceDropdown(data);
+                document.getElementById('wl-sources-grid').dataset.loaded = '1';
+            } catch (e) {
+                document.getElementById('wl-sources-grid').innerHTML =
+                    '<div style="padding:20px;text-align:center;color:var(--red);font-size:12px;">Failed to load source data.</div>';
+                console.error('Source load error', e);
+            }
+        }
+
+        function renderSourceCoverage(data) {
+            const grid = document.getElementById('wl-sources-grid');
+            const regionColors = {
+                'Global': 'var(--cyan)', 'Europe': '#5a9cf5',
+                'Asia-Pacific': 'var(--magenta)', 'Americas': 'var(--orange)',
+                'Africa': 'var(--green)'
+            };
+            const regionIcons = { 'Global': '🌍', 'Europe': '🇪🇺', 'Asia-Pacific': '🌏', 'Americas': '🌎', 'Africa': '🌍' };
+
+            // Find max entry count for proportional bars
+            let maxCount = 0;
+            for (const sources of Object.values(data.regions || {})) {
+                for (const s of sources) if (s.entry_count > maxCount) maxCount = s.entry_count;
+            }
+
+            let html = '';
+            for (const [region, sources] of Object.entries(data.regions || {})) {
+                const regionColor = regionColors[region] || 'var(--cyan)';
+                const icon = regionIcons[region] || '📋';
+                const regionTotal = sources.reduce((s, x) => s + (x.entry_count || 0), 0);
+
+                html += `<div style="background:var(--bg-elevated);border-radius:var(--radius-sm);border:1px solid var(--border-dim);overflow:hidden;">
+                    <div style="padding:12px 14px;border-bottom:1px solid var(--border-dim);display:flex;align-items:center;gap:10px;">
+                        <span style="font-size:20px;">${icon}</span>
+                        <div style="flex:1;">
+                            <div style="font-size:13px;font-weight:700;color:${regionColor};text-transform:uppercase;letter-spacing:0.06em;">${region}</div>
+                            <div style="font-size:10px;color:var(--text-muted);margin-top:2px;">${sources.length} source${sources.length>1?'s':''} · ${regionTotal.toLocaleString()} entries</div>
+                        </div>
+                    </div>`;
+
+                for (const src of sources) {
+                    const count = src.entry_count != null ? src.entry_count : 0;
+                    const countStr = count > 0 ? count.toLocaleString() : '—';
+                    const pct = maxCount > 0 ? Math.max(1, (count / maxCount) * 100) : 0;
+                    const statusColor = src.in_master ? 'var(--green)' : (src.cached ? '#e0c050' : 'var(--text-muted)');
+                    const statusLabel = src.in_master ? 'ACTIVE' : (src.cached ? 'CACHED' : 'OFFLINE');
+                    const badge = src.format === 'synthetic'
+                        ? '<span style="background:rgba(160,120,255,0.15);color:#a078ff;padding:2px 8px;border-radius:3px;font-size:9px;font-weight:700;white-space:nowrap;">BUILT-IN</span>'
+                        : `<span style="background:rgba(80,200,120,0.1);color:${statusColor};padding:2px 8px;border-radius:3px;font-size:9px;font-weight:700;white-space:nowrap;">${statusLabel}</span>`;
+                    const countryFlag = src.country ? `<span style="font-size:9px;color:var(--text-muted);margin-left:2px;">[${src.country}]</span>` : '';
+
+                    html += `<div class="src-row" onclick="filterBySource('${src.key}')" style="padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.04);cursor:pointer;transition:background 0.15s;">
+                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                            <span style="flex:1;font-size:12px;color:var(--text-primary);font-weight:500;" title="${src.name}">${src.name}${countryFlag}</span>
+                            ${badge}
+                            <span style="min-width:70px;text-align:right;font-weight:700;color:var(--text-primary);font-family:var(--font-mono);font-size:12px;">${countStr}</span>
+                        </div>
+                        <div style="height:4px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden;">
+                            <div style="height:100%;width:${pct}%;background:${regionColor};border-radius:2px;transition:width 0.4s;"></div>
+                        </div>
+                    </div>`;
+                }
+                html += '</div>';
+            }
+
+            // Summary bar
+            html += `<div style="grid-column:1/-1;padding:12px 16px;background:var(--bg-elevated);border-radius:var(--radius-sm);border:1px solid var(--border-dim);display:flex;flex-wrap:wrap;gap:20px;font-size:12px;align-items:center;">
+                <span style="color:var(--text-muted);">Total Sources: <strong style="color:var(--cyan);font-size:14px;">${data.total_sources}</strong></span>
+                <span style="color:var(--text-muted);">Master CSV: <strong style="color:var(--text-primary);font-size:14px;">${(data.master_csv_rows||0).toLocaleString()}</strong> rows</span>
+                <span style="color:var(--text-muted);">Est. Raw Entries: <strong style="color:var(--text-primary);font-size:14px;">${(data.total_entries_estimate||0).toLocaleString()}</strong></span>
+            </div>`;
+
+            grid.innerHTML = html;
+
+            // Hover effect for source rows
+            grid.querySelectorAll('.src-row').forEach(row => {
+                row.addEventListener('mouseenter', () => row.style.background = 'rgba(0,255,255,0.05)');
+                row.addEventListener('mouseleave', () => row.style.background = '');
+            });
+        }
+
+        function populateSourceDropdown(data) {
+            const sel = document.getElementById('wl-list-filter');
+            if (!sel) return;
+            // Keep "All Sources" option, add each list_name from master_by_list
+            let options = '<option value="">All Sources</option>';
+            const masterLists = data.master_by_list || {};
+            // Sort by count descending
+            const sorted = Object.entries(masterLists).sort((a,b) => b[1] - a[1]);
+            for (const [key, count] of sorted) {
+                const label = key.replace(/_/g, ' ');
+                options += `<option value="${key}">${label} (${count.toLocaleString()})</option>`;
+            }
+            sel.innerHTML = options;
+        }
+
+        function filterBySource(sourceKey) {
+            const sel = document.getElementById('wl-list-filter');
+            if (sel) sel.value = sourceKey;
+            wlListFilter = sourceKey;
+            wlPage = 1;
+            loadWatchlists();
+        }
+
+        function setWlListFilter(val) {
+            wlListFilter = val;
+            wlPage = 1;
+            loadWatchlists();
+        }
 
         function debounceWatchlistSearch() {
             clearTimeout(wlDebounceTimer);
@@ -2088,6 +2239,7 @@ Open Alerts: ${alerts.filter(a=>a.status==='OPEN').length}
             const params = new URLSearchParams({ page: wlPage, page_size: wlPageSize });
             if (wlSearch) params.set('search', wlSearch);
             if (wlTypeFilter !== 'all') params.set('entity_type', wlTypeFilter);
+            if (wlListFilter) params.set('list_name', wlListFilter);
 
             try {
                 const resp = await fetch(`${API}/watchlists?${params}`);
@@ -2097,6 +2249,11 @@ Open Alerts: ${alerts.filter(a=>a.status==='OPEN').length}
                 renderWatchlistStats(data.summary, data.total);
                 renderWatchlistTable(data.entries);
                 renderWatchlistPagination(data);
+
+                // Load source coverage data (once, for dropdown + panel)
+                if (!document.getElementById('wl-sources-grid').dataset.loaded) {
+                    loadWatchlistSources();
+                }
             } catch (e) {
                 console.error('Watchlist load error:', e);
                 document.getElementById('wl-tbody').innerHTML =

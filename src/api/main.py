@@ -535,6 +535,92 @@ async def get_watchlists(
     }
 
 
+@app.get("/api/v1/watchlist-sources")
+async def get_watchlist_sources():
+    """
+    Return metadata + entry counts for every configured sanctions source,
+    organised by region. Reads per-source cache files so it is fast even
+    when the master CSV is large.
+    """
+    import pandas as pd
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+    # Pull source definitions from the API-client SOURCES dict
+    try:
+        from sanctions_screening.sanctions_api_client import SanctionsAPIClient
+        source_defs = SanctionsAPIClient.SOURCES
+    except Exception:
+        source_defs = {}
+
+    cache_dir = Path(__file__).resolve().parent.parent.parent / "data" / "sanctions_lists"
+    master_csv = cache_dir / "master_sanctions_list.csv"
+
+    # Counts from per-source cache files (fast – no full load)
+    source_counts: dict = {}
+    ext_map = {'xml': '.xml', 'csv': '.csv', 'json': '.json', 'xls': '.xls', 'synthetic': ''}
+    for key, info in source_defs.items():
+        fmt = info.get('format', 'xml')
+        ext = ext_map.get(fmt, '.dat')
+        cache_file = cache_dir / f"{key}_raw{ext}"
+        if fmt == 'synthetic' or not cache_file.exists():
+            source_counts[key] = None  # will come from master
+        else:
+            try:
+                # Count lines quickly without loading full file
+                if fmt in ('csv',):
+                    with open(cache_file, 'r', encoding='utf-8', errors='replace') as f:
+                        count = sum(1 for _ in f) - 1  # subtract header
+                    source_counts[key] = max(0, count)
+                else:
+                    source_counts[key] = None  # defer to master
+            except Exception:
+                source_counts[key] = None
+
+    # Supplement with counts from master CSV for sources without direct counts
+    master_by_list: dict = {}
+    if master_csv.exists():
+        try:
+            mdf = pd.read_csv(master_csv, usecols=['list_name', 'entity_type'])
+            for lst, cnt in mdf['list_name'].value_counts().items():
+                master_by_list[str(lst)] = int(cnt)
+        except Exception:
+            pass
+
+    # Build response grouped by region
+    regions: dict = {}
+    for key, info in source_defs.items():
+        region = info.get('region', 'Global')
+        count = source_counts.get(key)
+        if count is None:
+            count = master_by_list.get(key)
+
+        entry = {
+            "key": key,
+            "name": info.get('name', key),
+            "country": info.get('country', ''),
+            "format": info.get('format', ''),
+            "url": info.get('url'),
+            "entry_count": count,
+            "cached": (cache_dir / f"{key}_raw{ext_map.get(info.get('format',''), '.dat')}").exists()
+                       or info.get('format') == 'synthetic',
+            "in_master": key in master_by_list,
+        }
+        regions.setdefault(region, []).append(entry)
+
+    total_sources = len(source_defs)
+    total_entries = sum(v for v in source_counts.values() if v is not None)
+    total_entries += sum(v for k, v in master_by_list.items() if k not in source_counts or source_counts[k] is None)
+
+    return {
+        "total_sources": total_sources,
+        "total_entries_estimate": total_entries,
+        "regions": regions,
+        "master_csv_rows": sum(master_by_list.values()) if master_by_list else 0,
+        "master_by_list": master_by_list,
+    }
+
+
 @app.get("/api/v1/stats", response_model=DashboardStats)
 async def get_stats(db: Session = Depends(get_db)):
     """Get dashboard statistics"""
