@@ -189,6 +189,99 @@ class IntegratedAMLSystem:
             'reason': None
         }
 
+    def _generate_explanation(self, fraud_result: Dict, sanctions_result: Dict, 
+                               transaction: Dict, is_blocked: bool, is_flagged: bool,
+                               overall_risk: str) -> list:
+        """
+        Generate plain-English explanations for why a transaction was 
+        approved, flagged, or blocked. Designed so a non-expert can understand.
+        """
+        explanations = []
+        amount = transaction.get('amount', 0)
+        currency = transaction.get('currency', 'USD')
+        receiver_country = transaction.get('receiver_country', '')
+        sender_country = transaction.get('sender_country', '')
+        iso_score = fraud_result.get('isolation_forest_score', 0)
+        lgb_prob = fraud_result.get('lightgbm_probability', 0)
+
+        high_risk_countries = {
+            'IR': 'Iran', 'KP': 'North Korea', 'SY': 'Syria',
+            'AF': 'Afghanistan', 'YE': 'Yemen', 'VE': 'Venezuela', 'CU': 'Cuba'
+        }
+
+        # --- 1. Overall verdict (always first) ---
+        if is_blocked:
+            explanations.append("🚫 This transaction was BLOCKED because a person or entity involved matches an international sanctions list.")
+        elif is_flagged:
+            reasons = []
+            if fraud_result.get('is_fraud'):
+                reasons.append("suspicious patterns were detected")
+            if 9000 <= amount < 10000:
+                reasons.append("the amount appears structured to avoid reporting thresholds")
+            if amount > 20000:
+                reasons.append("the amount is unusually high")
+            elif amount > 15000:
+                reasons.append("the amount is elevated")
+            if receiver_country in high_risk_countries:
+                reasons.append(f"the destination is a high-risk country ({high_risk_countries[receiver_country]})")
+            if not reasons:
+                reasons.append("the system detected potential risk factors")
+            explanations.append(f"⚠️ This transaction was FLAGGED for review because {', '.join(reasons)}.")
+        else:
+            explanations.append("✅ This transaction was APPROVED — no significant risk factors were identified.")
+
+        # --- 2. Amount analysis ---
+        if currency == 'ZWL':
+            usd_equiv = amount / 28
+            amt_display = f"ZWL {amount:,.2f} (approximately US${usd_equiv:,.0f})"
+        else:
+            usd_equiv = amount
+            amt_display = f"US${amount:,.2f}"
+
+        if 9000 <= usd_equiv < 10000:
+            explanations.append(f"💰 The amount ({amt_display}) is just below the US$10,000 reporting threshold. This pattern is known as 'structuring' — a common technique used to avoid triggering mandatory reports.")
+        elif usd_equiv > 20000:
+            explanations.append(f"💰 The amount ({amt_display}) is very high and exceeds the US$20,000 elevated-risk threshold, which requires additional scrutiny.")
+        elif usd_equiv > 15000:
+            explanations.append(f"💰 The amount ({amt_display}) is above the US$15,000 monitoring threshold, which warrants closer attention.")
+        elif usd_equiv > 5000:
+            explanations.append(f"💰 The amount ({amt_display}) is moderate and within the range that triggers standard compliance checks.")
+        else:
+            explanations.append(f"💰 The amount ({amt_display}) is relatively small and within normal transaction ranges.")
+
+        # --- 3. AI model analysis (simplified for non-experts) ---
+        if iso_score >= 0.6 and lgb_prob >= 0.15:
+            explanations.append("🤖 Both AI models agree this transaction looks suspicious — it has unusual characteristics AND matches known fraud patterns.")
+        elif iso_score >= 0.6 and lgb_prob < 0.15:
+            explanations.append("🤖 The AI found this transaction to be unusual compared to typical transactions, but it does not closely match known fraud patterns. This could be a legitimate but uncommon transaction.")
+        elif iso_score < 0.3 and lgb_prob < 0.15:
+            explanations.append("🤖 The AI analysis shows this transaction looks normal — it matches typical transaction patterns and does not resemble known fraud.")
+        elif lgb_prob >= 0.15:
+            explanations.append("🤖 The AI detected patterns in this transaction that match known fraud behavior, even though the transaction doesn't appear highly unusual on the surface.")
+        else:
+            explanations.append("🤖 The AI models did not detect strong indicators of fraud in this transaction.")
+
+        # --- 4. Geography analysis ---
+        if receiver_country in high_risk_countries:
+            country_name = high_risk_countries[receiver_country]
+            explanations.append(f"🌍 The money is being sent to {country_name} ({receiver_country}), which is on the international high-risk countries list due to sanctions or terrorism financing concerns.")
+        elif sender_country == receiver_country:
+            explanations.append(f"🌍 This is a domestic transaction within {sender_country} — domestic transfers are generally lower risk.")
+        else:
+            explanations.append(f"🌍 The transaction route ({sender_country} → {receiver_country}) is a common corridor and is not associated with elevated risk.")
+
+        # --- 5. Sanctions screening ---
+        if sanctions_result.get('transaction_sanctioned'):
+            confidence = sanctions_result.get('overall_confidence', 0)
+            sender_hit = sanctions_result.get('sender_check', {}).get('is_match', False)
+            receiver_hit = sanctions_result.get('receiver_check', {}).get('is_match', False)
+            who = "sender" if sender_hit else "receiver" if receiver_hit else "a party"
+            explanations.append(f"🔍 The {who}'s name matched an entry on an international sanctions list with {confidence:.0f}% confidence. Transactions with sanctioned individuals or entities are automatically blocked by law.")
+        else:
+            explanations.append("🔍 Neither the sender nor receiver matched any entries on international sanctions lists (UN, OFAC, EU).")
+
+        return explanations
+
     def _combine_results(self, fraud_result: Dict, sanctions_result: Dict, transaction: Dict) -> Dict:
         """Combine fraud detection and sanctions results"""
         
@@ -211,6 +304,12 @@ class IntegratedAMLSystem:
         
         # Determine actions
         actions = self._determine_actions(is_blocked, overall_risk, fraud_result, sanctions_result)
+
+        # Generate human-readable explanations
+        explanations = self._generate_explanation(
+            fraud_result, sanctions_result, transaction,
+            is_blocked, is_flagged, overall_risk
+        )
         
         return {
             'transaction_id': transaction.get('transaction_id', 'N/A'),
@@ -238,6 +337,9 @@ class IntegratedAMLSystem:
             
             # Actions
             'actions': actions,
+
+            # Human-readable explanations
+            'explanations': explanations,
             
             # Full details
             'fraud_details': fraud_result,

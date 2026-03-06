@@ -679,6 +679,35 @@
         .action-btn.danger  { border-color: var(--red); color: var(--red); }
         .action-btn.danger:hover { background: var(--red-dim); }
 
+        /* ── Explanation / Analysis Summary ── */
+        .explanation-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .explanation-list li {
+            font-family: var(--font-sans);
+            font-size: 0.78rem;
+            line-height: 1.55;
+            color: var(--text-secondary);
+            padding: 8px 12px;
+            background: var(--bg-void);
+            border-left: 3px solid var(--cyan-dim);
+            border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+        }
+
+        .explanation-list li:first-child {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.82rem;
+        }
+
+        .explanation-list li:first-child.verdict-approved { border-left-color: var(--green); }
+        .explanation-list li:first-child.verdict-flagged  { border-left-color: var(--yellow); }
+        .explanation-list li:first-child.verdict-blocked  { border-left-color: var(--red); }
+
         /* ── CHARTS TAB ── */
         .charts-grid {
             display: grid;
@@ -1361,7 +1390,27 @@
                     sanctions_match: sanctionsMatch,
                     sanctions_confidence: sanctionsMatch ? 70 + Math.random()*30 : 0,
                     iso_score: (Math.random() * 0.6 + 0.2).toFixed(3),
-                    lgb_probability: (fraudConf / 100).toFixed(3)
+                    lgb_probability: (fraudConf / 100).toFixed(3),
+                    explanations: (() => {
+                        const exps = [];
+                        if (isBlocked) {
+                            exps.push('🚫 This transaction was BLOCKED because a person or entity involved matches an international sanctions list.');
+                        } else if (isFlagged) {
+                            exps.push('⚠️ This transaction was FLAGGED for review because suspicious patterns were detected.');
+                        } else {
+                            exps.push('✅ This transaction was APPROVED — no significant risk factors were identified.');
+                        }
+                        if (amount > 20000) exps.push('💰 The amount is very high and exceeds the elevated-risk threshold.');
+                        else if (amount > 5000) exps.push('💰 The amount is moderate and within normal compliance ranges.');
+                        else exps.push('💰 The amount is relatively small and within normal transaction ranges.');
+                        if (fraudConf >= 60) exps.push('🤖 Both AI models agree this transaction looks suspicious.');
+                        else if (fraudConf >= 30) exps.push('🤖 The AI found some unusual patterns but no strong fraud indicators.');
+                        else exps.push('🤖 The AI analysis shows this transaction looks normal.');
+                        exps.push(`🌍 The transaction route (${sc} → ${rc}) is ${['IR','KP','SY','AF','YE','VE','CU'].includes(rc) ? 'flagged as high-risk' : 'a common corridor and not associated with elevated risk'}.`);
+                        if (sanctionsMatch) exps.push('🔍 A party\'s name matched an entry on an international sanctions list.');
+                        else exps.push('🔍 Neither the sender nor receiver matched any entries on international sanctions lists.');
+                        return exps;
+                    })()
                 });
             }
             transactions.sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
@@ -1505,6 +1554,27 @@
                             <div class="val">${t.sender_country} → ${t.receiver_country}</div>
                         </div>
                     </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                        Analysis Summary
+                    </div>
+                    <ul class="explanation-list">
+                        ${(t.explanations && t.explanations.length > 0)
+                            ? t.explanations.map((e, i) => {
+                                let cls = '';
+                                if (i === 0) {
+                                    if (t.is_blocked) cls = 'verdict-blocked';
+                                    else if (t.is_flagged) cls = 'verdict-flagged';
+                                    else cls = 'verdict-approved';
+                                }
+                                return `<li class="${cls}">${e}</li>`;
+                            }).join('')
+                            : '<li>No analysis available for this transaction.</li>'
+                        }
+                    </ul>
                 </div>
 
                 <div class="detail-section">
@@ -1882,6 +1952,9 @@ Decision:           ${t.is_blocked ? 'BLOCKED' : t.is_flagged ? 'FLAGGED' : 'APP
 --- SANCTIONS SCREENING ---
 Match Found:        ${t.sanctions_match ? 'YES' : 'NO'}
 Match Confidence:   ${t.sanctions_confidence ? t.sanctions_confidence.toFixed(1) + '%' : 'N/A'}
+
+--- ANALYSIS SUMMARY ---
+${(t.explanations || []).map((e, i) => `${i+1}. ${e}`).join('\n')}
 
 --- SYSTEM ---
 Platform:           AML Sentinel v3.0

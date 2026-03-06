@@ -426,7 +426,8 @@ async def get_recent_transactions(limit: int = 50, db: Session = Depends(get_db)
             "sender_name": (t.fraud_details or {}).get("sender_name", t.customer_id or "—"),
             "receiver_name": (t.fraud_details or {}).get("receiver_name", "—"),
             "iso_score": (t.fraud_details or {}).get("isolation_forest_score", "—"),
-            "lgb_probability": (t.fraud_details or {}).get("lightgbm_probability", "—")
+            "lgb_probability": (t.fraud_details or {}).get("lightgbm_probability", "—"),
+            "explanations": (t.fraud_details or {}).get("explanations", [])
         })
     return results
 
@@ -597,7 +598,12 @@ def save_transaction_to_db(db: Session, request: TransactionRequest, result: dic
             existing.overall_risk_level = result['overall_risk_level']
             existing.is_blocked = result['is_blocked']
             existing.is_flagged = result['is_flagged']
-            existing.fraud_details = result['fraud_details']
+            existing.fraud_details = {
+                **result['fraud_details'],
+                'sender_name': request.sender_name,
+                'receiver_name': request.receiver_name,
+                'explanations': result.get('explanations', [])
+            }
             existing.sanctions_details = result['sanctions_details']
         else:
             # Insert new transaction
@@ -618,7 +624,12 @@ def save_transaction_to_db(db: Session, request: TransactionRequest, result: dic
                 overall_risk_level=result['overall_risk_level'],
                 is_blocked=result['is_blocked'],
                 is_flagged=result['is_flagged'],
-                fraud_details=result['fraud_details'],
+                fraud_details={
+                    **result['fraud_details'],
+                    'sender_name': request.sender_name,
+                    'receiver_name': request.receiver_name,
+                    'explanations': result.get('explanations', [])
+                },
                 sanctions_details=result['sanctions_details']
             )
             db.add(transaction)
