@@ -21,8 +21,15 @@ class FeatureEngineer:
         """
         print("🔄 Learning customer profiles...")
         
+        # Normalize customer data: derive missing columns from available data
+        customers_df = self._normalize_customers(customers_df)
+        
         # Merge customer data
         df = transactions_df.merge(customers_df, on='customer_id', how='left')
+        
+        # Fill missing values after merge
+        df['risk_rating'] = df['risk_rating'].fillna('low')
+        df['account_age_days'] = df['account_age_days'].fillna(365)
         
         # Calculate customer profiles
         for customer_id in df['customer_id'].unique():
@@ -42,6 +49,27 @@ class FeatureEngineer:
         
         print(f"✅ Learned profiles for {len(self.customer_profiles)} customers")
         
+    @staticmethod
+    def _normalize_customers(customers_df: pd.DataFrame) -> pd.DataFrame:
+        """Derive missing columns from available data so both synthetic and real datasets work."""
+        df = customers_df.copy()
+        # Derive risk_rating from risk_score if needed
+        if 'risk_rating' not in df.columns and 'risk_score' in df.columns:
+            df['risk_rating'] = pd.cut(df['risk_score'], bins=[-0.01, 0.3, 0.7, 1.01],
+                                       labels=['low', 'medium', 'high'])
+        if 'risk_rating' not in df.columns:
+            df['risk_rating'] = 'low'
+        # Derive kyc_status if missing
+        if 'kyc_status' not in df.columns:
+            df['kyc_status'] = 'complete'
+        # Derive country if missing
+        if 'country' not in df.columns:
+            df['country'] = 'ZW'  # default for Zimbabwe PIX data
+        # Ensure account_age_days exists
+        if 'account_age_days' not in df.columns:
+            df['account_age_days'] = 365
+        return df
+
     def transform(self, transactions_df: pd.DataFrame, customers_df: pd.DataFrame) -> pd.DataFrame:
         """
         Engineer features for transactions
@@ -57,22 +85,30 @@ class FeatureEngineer:
         
         df = transactions_df.copy()
         
+        # Normalize customer data
+        customers_df = self._normalize_customers(customers_df)
+        
         # ENSURE TIMESTAMP IS DATETIME (ADD THIS SECTION)
         if 'timestamp' in df.columns:
             if not pd.api.types.is_datetime64_any_dtype(df['timestamp']):
                 print("   - Converting timestamp to datetime...")
                 df['timestamp'] = pd.to_datetime(df['timestamp'])
         
-        # Merge customer data
-     # Merge customer data (only if not already present)
+        # Merge customer data (only if not already present)
         customer_cols = ['account_age_days', 'country', 'kyc_status', 'risk_rating']
         cols_to_merge = ['customer_id'] + [col for col in customer_cols if col not in df.columns]
 
         if len(cols_to_merge) > 1:  # More than just customer_id
             print(f"   - Merging customer data: {cols_to_merge[1:]}")
-            df = df.merge(customers_df[cols_to_merge], on='customer_id', how='left')
+            available = [c for c in cols_to_merge if c in customers_df.columns]
+            df = df.merge(customers_df[available], on='customer_id', how='left')
         else:
             print("   - Customer data already present, skipping merge")
+        
+        # Fill any remaining nulls for required columns
+        df['risk_rating'] = df['risk_rating'].fillna('low')
+        df['kyc_status'] = df['kyc_status'].fillna('complete')
+        df['account_age_days'] = df['account_age_days'].fillna(365)
         
         # Sort by timestamp for sequential features
         df = df.sort_values('timestamp').reset_index(drop=True)

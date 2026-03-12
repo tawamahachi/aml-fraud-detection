@@ -58,7 +58,8 @@ def get_aml_system():
             isolation_forest_path=str(models_dir / "isolation_forest_detector.pkl"),
             lightgbm_path=str(models_dir / "lightgbm_classifier.pkl"),
             feature_engineer_path=str(models_dir / "feature_engineer.pkl"),
-            sanctions_list_path=str(sanctions_dir / "master_sanctions_list.csv")
+            sanctions_list_path=str(sanctions_dir / "master_sanctions_list.csv"),
+            use_api_sanctions=False
         )
         print("✅ AML system initialized")
     return aml_system

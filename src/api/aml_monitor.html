@@ -1147,9 +1147,9 @@
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2" style="vertical-align:-3px;margin-right:8px;"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                             Sanctions Source Coverage
                         </span>
-                        <span id="wl-sources-toggle" style="font-size:11px;color:var(--text-muted);transition:transform 0.2s;">▲</span>
+                        <span id="wl-sources-toggle" style="font-size:11px;color:var(--text-muted);transition:transform 0.2s;">▼</span>
                     </div>
-                    <div id="wl-sources-body" style="display:block;padding:16px;">
+                    <div id="wl-sources-body" style="display:none;padding:16px;">
                         <div id="wl-sources-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;">
                             <div style="padding:20px;text-align:center;color:var(--text-muted);font-size:12px;">Loading sources...</div>
                         </div>
@@ -2086,7 +2086,7 @@ Open Alerts: ${alerts.filter(a=>a.status==='OPEN').length}
         let wlTypeFilter = 'all';
         let wlListFilter = '';
         let wlDebounceTimer = null;
-        let wlSourcesExpanded = true;
+        let wlSourcesExpanded = false;
 
         // ── Source Coverage Panel ──
         function toggleSourcePanel() {
