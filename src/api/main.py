@@ -19,7 +19,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from api.models import (
     TransactionRequest, CustomerInfo, ScreeningResponse,
-    AlertResponse, DashboardStats, HealthCheck, FraudResult, SanctionsResult
+    AlertResponse, DashboardStats, HealthCheck, FraudResult, SanctionsResult,
+    ManualDecisionRequest, ManualDecisionResponse
 )
 from api.database import get_db, init_db, Transaction, Alert, Customer
 from sanctions_screening.integrated_screening import IntegratedAMLSystem
@@ -403,6 +404,94 @@ async def get_transaction(transaction_id: str, db: Session = Depends(get_db)):
     return transaction
 
 
+@app.post("/api/v1/transactions/{transaction_id}/decision", response_model=ManualDecisionResponse)
+async def apply_manual_decision(
+    transaction_id: str,
+    payload: ManualDecisionRequest,
+    db: Session = Depends(get_db)
+):
+    """Apply analyst decision (APPROVE/BLOCK) and sync alert state."""
+    transaction = db.query(Transaction).filter(Transaction.transaction_id == transaction_id).first()
+    if not transaction:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+
+    decision = payload.decision.upper()
+    reviewed_by = (payload.reviewed_by or "analyst").strip()
+    reason = (payload.reason or "").strip()
+
+    # Prefer unresolved alert for this transaction; if none, fall back to latest alert.
+    alert = db.query(Alert).filter(
+        Alert.transaction_id == transaction_id,
+        Alert.status.in_(["OPEN", "INVESTIGATING"])
+    ).order_by(Alert.created_at.desc()).first()
+    if not alert:
+        alert = db.query(Alert).filter(
+            Alert.transaction_id == transaction_id
+        ).order_by(Alert.created_at.desc()).first()
+
+    now = datetime.utcnow()
+
+    if decision == "APPROVE":
+        transaction.is_flagged = False
+        transaction.is_blocked = False
+        if transaction.overall_risk_level in ["HIGH", "CRITICAL"]:
+            transaction.overall_risk_level = "LOW"
+        message = "Transaction approved by analyst"
+        target_alert_status = "FALSE_POSITIVE"
+    else:
+        transaction.is_flagged = True
+        transaction.is_blocked = True
+        if transaction.overall_risk_level == "LOW":
+            transaction.overall_risk_level = "HIGH"
+        message = "Transaction blocked by analyst"
+        target_alert_status = "CLOSED"
+
+    transaction.processed_by = reviewed_by
+    transaction.processed_at = now
+
+    fraud_details = transaction.fraud_details or {}
+    fraud_details["manual_decision"] = {
+        "decision": decision,
+        "reviewed_by": reviewed_by,
+        "reason": reason or None,
+        "reviewed_at": now.isoformat()
+    }
+    transaction.fraud_details = fraud_details
+
+    alert_id = None
+    alert_status = None
+    if alert:
+        alert.status = target_alert_status
+        alert.updated_at = now
+        if target_alert_status in ["CLOSED", "FALSE_POSITIVE"]:
+            alert.closed_at = now
+
+        note_line = f"[{now.isoformat()}] Decision={decision}, reviewer={reviewed_by}"
+        if reason:
+            note_line += f", reason={reason}"
+        alert.notes = f"{alert.notes}\n{note_line}".strip() if alert.notes else note_line
+
+        alert_id = alert.alert_id
+        alert_status = alert.status
+
+    try:
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to apply decision: {str(e)}")
+
+    return ManualDecisionResponse(
+        transaction_id=transaction.transaction_id,
+        decision=decision,
+        is_flagged=transaction.is_flagged,
+        is_blocked=transaction.is_blocked,
+        alert_id=alert_id,
+        alert_status=alert_status,
+        reviewed_by=reviewed_by,
+        message=message
+    )
+
+
 @app.get("/api/v1/recent-transactions")
 async def get_recent_transactions(limit: int = 50, db: Session = Depends(get_db)):
     """Get recent transactions for the live feed"""
@@ -628,8 +717,14 @@ async def get_stats(db: Session = Depends(get_db)):
     
     # Total counts
     total_transactions = db.query(Transaction).count()
-    flagged_transactions = db.query(Transaction).filter(Transaction.is_flagged == True).count()
     blocked_transactions = db.query(Transaction).filter(Transaction.is_blocked == True).count()
+    # Flagged = suspicious but NOT blocked (blocked txns are also marked is_flagged=True,
+    # so we exclude them here to avoid double-counting in the APPROVED calculation)
+    flagged_transactions = db.query(Transaction).filter(
+        Transaction.is_flagged == True,
+        Transaction.is_blocked == False
+    ).count()
+    approved_transactions = total_transactions - blocked_transactions - flagged_transactions
     
     # Alert counts
     open_alerts = db.query(Alert).filter(Alert.status == "OPEN").count()
@@ -641,12 +736,9 @@ async def get_stats(db: Session = Depends(get_db)):
         Transaction.created_at >= datetime.combine(today, datetime.min.time())
     ).count()
     
-    fraud_today = db.query(Transaction).filter(
-        Transaction.created_at >= datetime.combine(today, datetime.min.time()),
-        Transaction.is_fraud == True
-    ).count()
-    
-    fraud_rate_today = (fraud_today / transactions_today * 100) if transactions_today > 0 else 0
+    # Overall fraud rate (all transactions, not just today — avoids 0% when no txns today)
+    fraud_total = db.query(Transaction).filter(Transaction.is_fraud == True).count()
+    fraud_rate_today = (fraud_total / total_transactions * 100) if total_transactions > 0 else 0
     
     sanctions_today = db.query(Transaction).filter(
         Transaction.created_at >= datetime.combine(today, datetime.min.time()),
@@ -657,6 +749,7 @@ async def get_stats(db: Session = Depends(get_db)):
         total_transactions=total_transactions,
         flagged_transactions=flagged_transactions,
         blocked_transactions=blocked_transactions,
+        approved_transactions=approved_transactions,
         open_alerts=open_alerts,
         high_risk_alerts=high_risk_alerts,
         transactions_today=transactions_today,

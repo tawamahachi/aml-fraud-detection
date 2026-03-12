@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Literal
 from datetime import datetime
 
 # Request Models
@@ -101,16 +101,36 @@ class AlertResponse(BaseModel):
         from_attributes = True
 
 
+class ManualDecisionRequest(BaseModel):
+    """Analyst decision for a flagged transaction"""
+    decision: Literal["APPROVE", "BLOCK"]
+    reviewed_by: Optional[str] = Field(default="analyst", description="Reviewer username or identifier")
+    reason: Optional[str] = Field(default=None, description="Decision rationale for audit trail")
+
+
+class ManualDecisionResponse(BaseModel):
+    """Result of applying an analyst decision"""
+    transaction_id: str
+    decision: str
+    is_flagged: bool
+    is_blocked: bool
+    alert_id: Optional[str] = None
+    alert_status: Optional[str] = None
+    reviewed_by: Optional[str] = None
+    message: str
+
+
 class DashboardStats(BaseModel):
     """Dashboard statistics"""
     total_transactions: int
-    flagged_transactions: int
+    flagged_transactions: int   # flagged but NOT blocked
     blocked_transactions: int
+    approved_transactions: int  # neither flagged nor blocked
     open_alerts: int
     high_risk_alerts: int
     
     transactions_today: int
-    fraud_rate_today: float
+    fraud_rate_today: float     # overall fraud rate across all transactions
     sanctions_matches_today: int
     
     avg_processing_time_ms: float

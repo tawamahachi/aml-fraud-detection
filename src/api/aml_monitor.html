@@ -676,6 +676,8 @@
 
         .action-btn:hover { border-color: var(--cyan); color: var(--cyan); }
         .action-btn.primary { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-glow); }
+        .action-btn.success { border-color: var(--green); color: var(--green); }
+        .action-btn.success:hover { background: var(--green-dim); }
         .action-btn.danger  { border-color: var(--red); color: var(--red); }
         .action-btn.danger:hover { background: var(--red-dim); }
 
@@ -1304,7 +1306,7 @@
                 document.getElementById('stat-blocked').textContent = d.blocked_transactions.toLocaleString();
                 document.getElementById('stat-flagged').textContent = d.flagged_transactions.toLocaleString();
                 document.getElementById('stat-approved').textContent =
-                    (d.total_transactions - d.blocked_transactions - d.flagged_transactions).toLocaleString();
+                    (d.approved_transactions ?? (d.total_transactions - d.blocked_transactions - d.flagged_transactions)).toLocaleString();
                 document.getElementById('stat-fraud-rate').textContent = d.fraud_rate_today.toFixed(1) + '%';
                 document.getElementById('stat-alerts').textContent = d.open_alerts.toLocaleString();
                 document.getElementById('stat-total-delta').textContent = `+${d.transactions_today} today`;
@@ -1661,7 +1663,9 @@
 
                 <div class="detail-actions">
                     <button class="action-btn primary" onclick="exportSelectedTxn()">Export Report</button>
-                    ${t.is_flagged ? '<button class="action-btn danger" onclick="escalateTxn()">Escalate</button>' : ''}
+                    ${(t.is_flagged || t.is_blocked)
+                        ? '<button class="action-btn success" onclick="submitDecision(\'APPROVE\')">Approve</button><button class="action-btn danger" onclick="submitDecision(\'BLOCK\')">Block</button>'
+                        : ''}
                     <button class="action-btn" onclick="openFullDetail()">Full View</button>
                 </div>
             `;
@@ -2055,9 +2059,49 @@ Open Alerts: ${alerts.filter(a=>a.status==='OPEN').length}
             document.getElementById('modal').classList.remove('visible');
         }
 
-        function escalateTxn() {
-            if (!selectedTxn) return;
-            showToast(`Alert escalated for ${selectedTxn.transaction_id}`, 'warning');
+        async function submitDecision(decision) {
+            if (!selectedTxn) return showToast('No transaction selected', 'warning');
+
+            const reviewedBy = prompt('Reviewer name/ID:', 'analyst');
+            if (reviewedBy === null) return;
+
+            const reason = prompt(
+                `Reason for ${decision} decision:`,
+                decision === 'APPROVE' ? 'Cleared after manual review' : 'Confirmed risk after manual review'
+            );
+            if (reason === null) return;
+
+            try {
+                const res = await fetch(`${API}/transactions/${selectedTxn.transaction_id}/decision`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        decision,
+                        reviewed_by: (reviewedBy || 'analyst').trim() || 'analyst',
+                        reason: (reason || '').trim() || null
+                    })
+                });
+
+                const payload = await res.json();
+                if (!res.ok) {
+                    throw new Error(payload.detail || `Failed to ${decision.toLowerCase()} transaction`);
+                }
+
+                showToast(`${decision} applied: ${selectedTxn.transaction_id}`, decision === 'BLOCK' ? 'warning' : 'info');
+
+                await Promise.all([loadStats(), loadTransactions(), loadAlerts()]);
+                renderFeed();
+                renderAlerts();
+                renderReport();
+
+                const updated = transactions.find(t => t.transaction_id === selectedTxn.transaction_id);
+                if (updated) {
+                    selectedTxn = updated;
+                    renderDetail(updated);
+                }
+            } catch (err) {
+                showToast(err.message || 'Decision update failed', 'error');
+            }
         }
 
         // Close modal on ESC or outside click
