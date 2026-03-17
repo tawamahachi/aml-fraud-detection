@@ -604,7 +604,8 @@ async def get_recent_transactions(limit: int = 50, db: Session = Depends(get_db)
             "lgb_probability": (t.fraud_details or {}).get("lightgbm_probability", "—"),
             "explanations": (t.fraud_details or {}).get("explanations", []),
             "priority_tier": (t.fraud_details or {}).get("priority_tier", "LOW"),
-            "fraud_patterns": (t.fraud_details or {}).get("fraud_patterns", [])
+            "fraud_patterns": (t.fraud_details or {}).get("fraud_patterns", []),
+            "manual_decision": (t.fraud_details or {}).get("manual_decision", None)
         })
     return results
 
