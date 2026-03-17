@@ -1268,7 +1268,6 @@
         let autoRefresh = true;
         let refreshTimer = null;
         let transactionCounter = 0;
-        let lastNewTime = Date.now();
         let chartInstances = {};
         let currentAlertFilter = 'all';
 
@@ -1995,16 +1994,8 @@
             refreshTimer = setInterval(async () => {
                 if (!autoRefresh) return;
 
-                // Try adding a new mock transaction periodically
-                const elapsed = Date.now() - lastNewTime;
-                if (elapsed > 8000 + Math.random() * 12000) {
-                    generateMockTransactions(Math.floor(Math.random()*3)+1);
-                    transactions.sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
-                    lastNewTime = Date.now();
-                }
-
-                // Reload stats from API
-                await loadStats();
+                // Poll real data from API
+                await Promise.all([loadStats(), loadTransactions(), loadAlerts()]);
                 renderFeed();
                 renderAlerts();
             }, 5000);
