@@ -59,6 +59,7 @@ class SanctionsResult(BaseModel):
     risk_level: str
     sender_sanctioned: bool
     receiver_sanctioned: bool
+    matched_entities: List[Dict[str, Any]] = []
 
 
 class ScreeningResponse(BaseModel):
@@ -78,6 +79,12 @@ class ScreeningResponse(BaseModel):
     
     # Actions
     actions: List[str]
+
+    # Human-readable explanations
+    explanations: List[str] = []
+
+    # Fraud pattern analysis (LightGBM feature-driven)
+    fraud_patterns: List[Dict[str, Any]] = []
     
     # Processing info
     processing_time_ms: float

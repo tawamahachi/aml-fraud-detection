@@ -117,8 +117,10 @@ class FeatureEngineer:
         print("   - Amount features...")
         df['amount_log'] = np.log1p(df['amount'])
         df['amount_rounded'] = (df['amount'] // 1000) * 1000  # Round to nearest $1000
-        df['is_high_value'] = (df['amount'] > 5000).astype(int)
-        df['is_structured'] = ((df['amount'] >= 9000) & (df['amount'] < 10000)).astype(int)
+        # Normalise to USD equivalent so ZWL amounts are compared on the same scale
+        df['amount_usd'] = df.apply(lambda r: r['amount'] / 28 if r.get('currency') == 'ZWL' else r['amount'], axis=1)
+        df['is_high_value'] = (df['amount_usd'] > 5000).astype(int)
+        df['is_structured'] = ((df['amount_usd'] >= 9000) & (df['amount_usd'] < 10000)).astype(int)
         
         # Customer-relative amount features
         df['amount_to_customer_avg_ratio'] = df.apply(

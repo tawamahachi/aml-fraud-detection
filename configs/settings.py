@@ -31,7 +31,12 @@ class Settings(BaseSettings):
     LIGHTGBM_LEARNING_RATE: float = float(os.getenv("LIGHTGBM_LEARNING_RATE", 0.1))
     FRAUD_THRESHOLD_HIGH: float = float(os.getenv("FRAUD_THRESHOLD_HIGH", 0.8))
     FRAUD_THRESHOLD_MEDIUM: float = float(os.getenv("FRAUD_THRESHOLD_MEDIUM", 0.5))
-    
+
+    # Live-tunable screening thresholds
+    LGB_FRAUD_THRESHOLD: float = float(os.getenv("LGB_FRAUD_THRESHOLD", 0.15))
+    ISO_ANOMALY_THRESHOLD: float = float(os.getenv("ISO_ANOMALY_THRESHOLD", 0.3))
+    COOLDOWN_DAYS: int = int(os.getenv("COOLDOWN_DAYS", 30))
+
     # Sanctions
     SANCTIONS_MATCH_THRESHOLD: int = int(os.getenv("SANCTIONS_MATCH_THRESHOLD", 85))
     FUZZY_MATCH_THRESHOLD: int = int(os.getenv("FUZZY_MATCH_THRESHOLD", 80))

@@ -19,7 +19,9 @@ class IntegratedAMLSystem:
                  sanctions_list_path: str = None,
                  use_api_sanctions: bool = True,
                  cache_dir: str = 'data/sanctions_lists',
-                 cache_hours: int = 24):
+                 cache_hours: int = 24,
+                 iso_threshold: float = 0.3,
+                 lgb_threshold: float = 0.15):
         """
         Initialize integrated system
 
@@ -44,8 +46,8 @@ class IntegratedAMLSystem:
             isolation_forest_path=isolation_forest_path,
             lightgbm_path=lightgbm_path,
             feature_engineer_path=feature_engineer_path,
-            iso_threshold=0.3,  # Lower threshold for better detection
-            lgb_threshold=0.15,  # Very low threshold to catch more suspicious patterns
+            iso_threshold=iso_threshold,
+            lgb_threshold=lgb_threshold,
             use_ensemble=False  # Use LightGBM only (more accurate)
         )
 
@@ -70,11 +72,13 @@ class IntegratedAMLSystem:
 
         print("\n✅ Integrated AML system ready!")
     
-    def screen_transaction(self, 
-                          transaction: Dict, 
+    def screen_transaction(self,
+                          transaction: Dict,
                           customer: Dict,
                           sender_name: str = None,
-                          receiver_name: str = None) -> Dict:
+                          receiver_name: str = None,
+                          on_cooldown: bool = False,
+                          transaction_history: list = None) -> Dict:
         """
         Complete AML screening: fraud detection + sanctions check
         
@@ -83,12 +87,18 @@ class IntegratedAMLSystem:
             customer: Customer data
             sender_name: Sender's name (optional, defaults to customer)
             receiver_name: Receiver's name (required)
+            transaction_history: Optional list of prior transaction dicts for the
+                same customer. Passed to the fraud detector so velocity and
+                customer-relative features are computed from real history.
             
         Returns:
             Complete screening result
         """
         # Step 1: Fraud Detection
-        fraud_result = self.fraud_detector.predict_single(transaction, customer)
+        fraud_result = self.fraud_detector.predict_single(
+            transaction, customer,
+            transaction_history=transaction_history
+        )
 
         # Debug: Print fraud detection results
         print(f"💳 TXN {transaction.get('transaction_id')}: Amount=${transaction['amount']:.2f} | "
@@ -97,17 +107,28 @@ class IntegratedAMLSystem:
               f"Fraud={fraud_result['is_fraud']}")
 
         # Rule-based fraud detection (complement ML model)
-        rule_based_fraud = self._check_rule_based_fraud(transaction, customer)
-        if rule_based_fraud['is_suspicious']:
-            fraud_result['is_fraud'] = True
-            fraud_result['confidence'] = max(fraud_result['confidence'], rule_based_fraud['confidence'])
-            fraud_result['risk_level'] = rule_based_fraud['risk_level']
-            print(f"  🚨 RULE-BASED FRAUD DETECTED: {rule_based_fraud['reason']}")
+        rule_triggered = False
+        if not on_cooldown:
+            rule_based_fraud = self._check_rule_based_fraud(transaction, customer)
+            if rule_based_fraud['is_suspicious']:
+                rule_triggered = True
+                fraud_result['is_fraud'] = True
+                fraud_result['confidence'] = max(fraud_result['confidence'], rule_based_fraud['confidence'])
+                fraud_result['risk_level'] = rule_based_fraud['risk_level']
+                print(f"  🚨 RULE-BASED FRAUD DETECTED: {rule_based_fraud['reason']}")
+        else:
+            print(f"  ⏸  Customer on cooldown — rule-based checks skipped")
+        fraud_result['rule_triggered'] = rule_triggered
+
+        # Convert to USD equivalent for rule thresholds
+        usd_equiv = transaction['amount']
+        if transaction.get('currency') == 'ZWL':
+            usd_equiv = transaction['amount'] / 28
 
         # Step 2: Sanctions Screening (only if fraud detected or high value)
         run_sanctions_check = (
             fraud_result['is_fraud'] or 
-            transaction['amount'] > 5000 or
+            usd_equiv > 5000 or
             transaction['receiver_country'] in ['IR', 'KP', 'SY', 'CU', 'VE']
         )
         
@@ -137,16 +158,29 @@ class IntegratedAMLSystem:
         
         return combined_result
 
+    def _compute_priority_tier(self, iso_score: float, lgb_prob: float,
+                               rule_triggered: bool, sanctions_hit: bool) -> str:
+        """Assign a priority tier used to sort the analyst queue."""
+        if sanctions_hit or (lgb_prob >= 0.7 and iso_score >= 0.6):
+            return 'CRITICAL'
+        if lgb_prob >= 0.4 or (rule_triggered and iso_score >= 0.3):
+            return 'HIGH'
+        if lgb_prob >= 0.15 or rule_triggered:
+            return 'MEDIUM'
+        return 'LOW'
+
     def _check_rule_based_fraud(self, transaction: Dict, customer: Dict) -> Dict:
         """
         Rule-based fraud detection for known patterns
         Complements ML model with explicit rules
         """
         amount = transaction.get('amount', 0)
+        currency = transaction.get('currency', 'USD')
+        usd_equiv = amount / 28 if currency == 'ZWL' else amount
         receiver_country = transaction.get('receiver_country', '')
 
         # Rule 1: Structuring (just below $10k reporting threshold)
-        if 9000 <= amount < 10000:
+        if 9000 <= usd_equiv < 10000:
             return {
                 'is_suspicious': True,
                 'confidence': 0.75,
@@ -155,12 +189,12 @@ class IntegratedAMLSystem:
             }
 
         # Rule 2: Unusually high value (>$20k)
-        if amount > 20000:
+        if usd_equiv > 20000:
             return {
                 'is_suspicious': True,
                 'confidence': 0.70,
                 'risk_level': 'HIGH',
-                'reason': f'High value transaction - ${amount:,.2f}'
+                'reason': f'High value transaction - ${usd_equiv:,.2f}'
             }
 
         # Rule 3: High-risk country
@@ -174,12 +208,12 @@ class IntegratedAMLSystem:
             }
 
         # Rule 4: Moderate high value
-        if amount > 15000:
+        if usd_equiv > 15000:
             return {
                 'is_suspicious': True,
                 'confidence': 0.55,
                 'risk_level': 'MEDIUM',
-                'reason': f'Elevated transaction amount - ${amount:,.2f}'
+                'reason': f'Elevated transaction amount - ${usd_equiv:,.2f}'
             }
 
         return {
@@ -209,6 +243,14 @@ class IntegratedAMLSystem:
             'AF': 'Afghanistan', 'YE': 'Yemen', 'VE': 'Venezuela', 'CU': 'Cuba'
         }
 
+        # --- 2. Amount analysis (moved up for usd_equiv) ---
+        if currency == 'ZWL':
+            usd_equiv = amount / 28
+            amt_display = f"ZWL {amount:,.2f} (approximately US${usd_equiv:,.0f})"
+        else:
+            usd_equiv = amount
+            amt_display = f"US${amount:,.2f}"
+
         # --- 1. Overall verdict (always first) ---
         if is_blocked:
             explanations.append("🚫 This transaction was BLOCKED because a person or entity involved matches an international sanctions list.")
@@ -216,11 +258,11 @@ class IntegratedAMLSystem:
             reasons = []
             if fraud_result.get('is_fraud'):
                 reasons.append("suspicious patterns were detected")
-            if 9000 <= amount < 10000:
+            if 9000 <= usd_equiv < 10000:
                 reasons.append("the amount appears structured to avoid reporting thresholds")
-            if amount > 20000:
+            if usd_equiv > 20000:
                 reasons.append("the amount is unusually high")
-            elif amount > 15000:
+            elif usd_equiv > 15000:
                 reasons.append("the amount is elevated")
             if receiver_country in high_risk_countries:
                 reasons.append(f"the destination is a high-risk country ({high_risk_countries[receiver_country]})")
@@ -229,14 +271,6 @@ class IntegratedAMLSystem:
             explanations.append(f"⚠️ This transaction was FLAGGED for review because {', '.join(reasons)}.")
         else:
             explanations.append("✅ This transaction was APPROVED — no significant risk factors were identified.")
-
-        # --- 2. Amount analysis ---
-        if currency == 'ZWL':
-            usd_equiv = amount / 28
-            amt_display = f"ZWL {amount:,.2f} (approximately US${usd_equiv:,.0f})"
-        else:
-            usd_equiv = amount
-            amt_display = f"US${amount:,.2f}"
 
         if 9000 <= usd_equiv < 10000:
             explanations.append(f"💰 The amount ({amt_display}) is just below the US$10,000 reporting threshold. This pattern is known as 'structuring' — a common technique used to avoid triggering mandatory reports.")
@@ -287,8 +321,7 @@ class IntegratedAMLSystem:
         
         # Determine final decision
         is_blocked = sanctions_result['transaction_sanctioned']
-        is_flagged = fraud_result['is_fraud'] or sanctions_result['transaction_sanctioned']
-        
+
         # Determine overall risk
         if sanctions_result['transaction_sanctioned']:
             if sanctions_result['risk_level'] == 'CRITICAL':
@@ -301,7 +334,20 @@ class IntegratedAMLSystem:
             overall_risk = 'MEDIUM'
         else:
             overall_risk = 'LOW'
-        
+
+        # Only flag transactions that actually need analyst review (MEDIUM or above).
+        # Using raw fraud_result['is_fraud'] caused LOW-risk transactions to be flagged
+        # when the LGB probability barely crossed the very low 0.15 threshold.
+        is_flagged = is_blocked or overall_risk in ('MEDIUM', 'HIGH', 'CRITICAL')
+
+        # Determine priority tier for analyst queue
+        priority_tier = self._compute_priority_tier(
+            iso_score=fraud_result.get('isolation_forest_score', 0),
+            lgb_prob=fraud_result.get('lightgbm_probability', 0),
+            rule_triggered=fraud_result.get('rule_triggered', False),
+            sanctions_hit=sanctions_result['transaction_sanctioned']
+        )
+
         # Determine actions
         actions = self._determine_actions(is_blocked, overall_risk, fraud_result, sanctions_result)
 
@@ -311,30 +357,48 @@ class IntegratedAMLSystem:
             is_blocked, is_flagged, overall_risk
         )
         
+        # Build matched entities explicitly
+        matched_entities = []
+        if sanctions_result.get('sender_check', {}).get('is_match'):
+            sc = sanctions_result['sender_check']
+            sc['party'] = 'Sender'
+            matched_entities.append(sc)
+        if sanctions_result.get('receiver_check', {}).get('is_match'):
+            rc = sanctions_result['receiver_check']
+            rc['party'] = 'Receiver'
+            matched_entities.append(rc)
+
         return {
             'transaction_id': transaction.get('transaction_id', 'N/A'),
             'timestamp': str(transaction.get('timestamp', '')),
             'amount': transaction.get('amount', 0),
-            
+
             # Overall assessment
             'is_blocked': is_blocked,
             'is_flagged': is_flagged,
             'overall_risk_level': overall_risk,
-            
+
             # Fraud detection results
             'fraud_detected': fraud_result['is_fraud'],
             'fraud_confidence': fraud_result['confidence'],
             'fraud_risk_level': fraud_result['risk_level'],
             'iso_score': fraud_result['isolation_forest_score'],
             'lgb_probability': fraud_result['lightgbm_probability'],
-            
+
             # Sanctions results
             'sanctions_match': sanctions_result['transaction_sanctioned'],
             'sanctions_confidence': sanctions_result['overall_confidence'],
             'sanctions_risk_level': sanctions_result['risk_level'],
             'sender_sanctioned': sanctions_result['sender_check']['is_match'],
             'receiver_sanctioned': sanctions_result['receiver_check']['is_match'],
-            
+            'matched_entities': matched_entities,
+
+            # Priority tier (CRITICAL / HIGH / MEDIUM / LOW)
+            'priority_tier': priority_tier,
+
+            # Named fraud patterns from feature analysis
+            'fraud_patterns': fraud_result.get('fraud_patterns', []),
+
             # Actions
             'actions': actions,
 

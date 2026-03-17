@@ -59,26 +59,53 @@ class HybridFraudDetector:
         print(f"   - LightGBM threshold: {lgb_threshold}")
         print(f"   - Ensemble mode: {use_ensemble}")
     
-    def predict_single(self, transaction: Dict, customer: Dict) -> Dict:
+    def predict_single(self, transaction: Dict, customer: Dict,
+                       transaction_history: list = None) -> Dict:
         """
-        Predict fraud for a single transaction using hybrid approach
-        
+        Predict fraud for a single transaction using hybrid approach.
+
         Args:
-            transaction: Transaction data
-            customer: Customer data
-            
+            transaction: Transaction data dict for the current transaction.
+            customer: Customer data dict.
+            transaction_history: Optional list of prior transaction dicts for the
+                same customer (from DB). When provided, velocity and
+                customer-relative amount features are computed from real history
+                rather than neutral defaults, so the model output actually
+                reflects the transaction amount and behaviour.
+
         Returns:
             Comprehensive prediction result
         """
-        # Convert to DataFrames
-        transaction_df = pd.DataFrame([transaction])
         customer_df = pd.DataFrame([customer])
-        
-        # Ensure timestamp
+
+        if transaction_history:
+            # Build a combined DataFrame: history rows first, current row last.
+            all_txns = transaction_history + [transaction]
+            transaction_df = pd.DataFrame(all_txns)
+
+            # Temporarily inject a customer profile so amount_to_customer_avg_ratio
+            # is computed from real history rather than defaulting to 1.
+            hist_amounts = [t['amount'] for t in transaction_history if t.get('amount')]
+            if hist_amounts:
+                import numpy as _np
+                cid = transaction['customer_id']
+                self.feature_engineer.customer_profiles[cid] = {
+                    'avg_amount':    float(_np.mean(hist_amounts)),
+                    'std_amount':    float(_np.std(hist_amounts)) if len(hist_amounts) > 1 else 0.0,
+                    'median_amount': float(_np.median(hist_amounts)),
+                    'txn_count':     len(hist_amounts),
+                }
+        else:
+            transaction_df = pd.DataFrame([transaction])
+
+        # Ensure timestamp is datetime across all rows
         transaction_df['timestamp'] = pd.to_datetime(transaction_df['timestamp'])
-        
-        # Engineer features
+
+        # Engineer features on the full frame (history gives real velocity context)
         features = self.feature_engineer.transform(transaction_df, customer_df)
+
+        # We only want the prediction for the LAST row (the current transaction)
+        features = features.tail(1).reset_index(drop=True)
         
         # STAGE 1: Isolation Forest screening (fast)
         X_iso = features[self.iso_detector.feature_names]
@@ -99,6 +126,18 @@ class HybridFraudDetector:
             confidence = lgb_prob
             risk_level = self._get_risk_level(lgb_prob)
         
+        # Identify which specific fraud patterns are triggered by the feature values
+        fraud_patterns = self._identify_fraud_patterns(features, transaction)
+
+        # Ensure that if the ML models flag the transaction as fraud, a pattern is explicitly named
+        if is_fraud and not fraud_patterns:
+            fraud_patterns.append({
+                'code': 'AI_ANOMALY',
+                'label': 'AI-Detected Anomaly',
+                'detail': 'The machine learning models detected anomalous behavior consistent with fraud, although it did not match strictly hardcoded typologies.',
+                'severity': 'HIGH' if risk_level in ['HIGH', 'CRITICAL'] else 'MEDIUM'
+            })
+
         # Compile result
         result = {
             'transaction_id': transaction.get('transaction_id', 'N/A'),
@@ -125,11 +164,165 @@ class HybridFraudDetector:
             'run_sanctions_check': bool(is_fraud),
             
             # Model agreement
-            'models_agree': (iso_score >= self.iso_threshold) == (lgb_prob >= self.lgb_threshold)
+            'models_agree': (iso_score >= self.iso_threshold) == (lgb_prob >= self.lgb_threshold),
+
+            # Named fraud patterns identified from feature values
+            'fraud_patterns': fraud_patterns
         }
         
         return result
     
+    def _identify_fraud_patterns(self, features: 'pd.DataFrame', transaction: Dict) -> list:
+        """
+        Examine the engineered feature values for the current transaction and
+        return a list of named fraud-pattern dicts that are triggered.
+
+        Each dict has:
+            code     – machine-readable identifier
+            label    – short analyst-facing name
+            detail   – one-sentence explanation
+            severity – CRITICAL | HIGH | MEDIUM | LOW
+        """
+        patterns = []
+        row = features.iloc[0]
+        amount = transaction.get('amount', 0)
+        currency = transaction.get('currency', 'USD')
+        usd = amount / 28 if currency == 'ZWL' else amount
+
+        HIGH_RISK = {'IR', 'KP', 'SY', 'AF', 'YE', 'VE', 'CU', 'SO'}
+        HIGH_RISK_NAMES = {
+            'IR': 'Iran', 'KP': 'North Korea', 'SY': 'Syria',
+            'AF': 'Afghanistan', 'YE': 'Yemen', 'VE': 'Venezuela',
+            'CU': 'Cuba', 'SO': 'Somalia'
+        }
+
+        # 1. Structuring / Smurfing
+        if row.get('is_structured', 0) == 1 or (9000 <= usd < 10000):
+            patterns.append({
+                'code': 'STRUCTURING',
+                'label': 'Structuring / Smurfing',
+                'detail': f'Amount (${usd:,.0f}) is just below the $10,000 reporting threshold — a classic technique to avoid mandatory filing.',
+                'severity': 'HIGH'
+            })
+
+        # 2. Amount anomaly vs customer profile
+        ratio = float(row.get('amount_to_customer_avg_ratio', 1.0))
+        if ratio >= 5.0:
+            patterns.append({
+                'code': 'AMOUNT_ANOMALY',
+                'label': 'Extreme Amount Deviation',
+                'detail': f'Amount is {ratio:.1f}× the customer\'s typical transaction — highly unusual behaviour.',
+                'severity': 'HIGH'
+            })
+        elif ratio >= 3.0:
+            patterns.append({
+                'code': 'AMOUNT_ANOMALY',
+                'label': 'Unusual Amount vs Profile',
+                'detail': f'Amount is {ratio:.1f}× the customer\'s typical transaction, which is outside normal behaviour.',
+                'severity': 'MEDIUM'
+            })
+
+        # 3. High value (use USD-equivalent so the condition matches the displayed figure)
+        if usd >= 5000 and 'STRUCTURING' not in [p['code'] for p in patterns]:
+            patterns.append({
+                'code': 'HIGH_VALUE',
+                'label': 'High-Value Transaction',
+                'detail': f'Amount (${usd:,.0f}) exceeds the $5,000 elevated-risk threshold.',
+                'severity': 'MEDIUM'
+            })
+
+        # 4. Rapid transaction sequence (velocity in 1 hour)
+        txn_1h = int(row.get('txn_count_1h', 0))
+        if txn_1h >= 3:
+            patterns.append({
+                'code': 'VELOCITY_RAPID',
+                'label': 'Rapid Transaction Sequence',
+                'detail': f'{txn_1h} transactions from this customer in the last hour — possible layering.',
+                'severity': 'HIGH'
+            })
+        elif row.get('is_rapid_sequence', 0) == 1:
+            patterns.append({
+                'code': 'VELOCITY_RAPID',
+                'label': 'Rapid Transaction Sequence',
+                'detail': 'Transaction occurred less than 30 minutes after previous transaction — possible layering.',
+                'severity': 'HIGH'
+            })
+
+        # 5. High daily frequency
+        txn_24h = int(row.get('txn_count_24h', 0))
+        if (row.get('high_frequency_24h', 0) == 1 or txn_24h >= 5) and txn_1h < 3:
+            patterns.append({
+                'code': 'HIGH_FREQUENCY',
+                'label': 'High Transaction Frequency',
+                'detail': f'{txn_24h} transactions from this customer in 24 hours — possible layering.',
+                'severity': 'MEDIUM'
+            })
+
+        # 6. Off-hours activity
+        if row.get('is_night_time', 0) == 1:
+            hour = int(row.get('hour', 0))
+            patterns.append({
+                'code': 'OFF_HOURS',
+                'label': 'Off-Hours Activity',
+                'detail': f'Transaction submitted at {hour:02d}:00 (22:00–05:00 window) — outside normal business hours.',
+                'severity': 'LOW'
+            })
+
+        # 7. High-risk destination
+        recv = transaction.get('receiver_country', '')
+        if row.get('receiver_is_high_risk', 0) == 1 or recv in HIGH_RISK:
+            name = HIGH_RISK_NAMES.get(recv, recv)
+            patterns.append({
+                'code': 'HIGH_RISK_DEST',
+                'label': 'High-Risk Destination',
+                'detail': f'Funds routed to {name} ({recv}), which is subject to AML restrictions.',
+                'severity': 'CRITICAL'
+            })
+
+        # 8. High-risk sender
+        send = transaction.get('sender_country', '')
+        if row.get('sender_is_high_risk', 0) == 1 or send in HIGH_RISK:
+            name = HIGH_RISK_NAMES.get(send, send)
+            patterns.append({
+                'code': 'HIGH_RISK_SENDER',
+                'label': 'High-Risk Origin',
+                'detail': f'Funds originating from {name} ({send}), which is subject to AML restrictions.',
+                'severity': 'CRITICAL'
+            })
+
+        # 9. New account
+        age = float(row.get('account_age_days', 365))
+        if age < 30:
+            patterns.append({
+                'code': 'NEW_ACCOUNT',
+                'label': 'New Account Behaviour',
+                'detail': f'Account is only {int(age)} days old — new accounts making large transfers are a risk indicator.',
+                'severity': 'MEDIUM'
+            })
+
+        # 10. KYC incomplete
+        if row.get('kyc_incomplete', 0) == 1:
+            patterns.append({
+                'code': 'KYC_INCOMPLETE',
+                'label': 'Incomplete KYC',
+                'detail': 'This customer\'s Know Your Customer verification is not complete.',
+                'severity': 'HIGH'
+            })
+
+        # 11. Wire transfer risk
+        if row.get('is_wire_transfer', 0) == 1 and usd >= 1000:
+            patterns.append({
+                'code': 'WIRE_TRANSFER_RISK',
+                'label': 'Wire Transfer Risk',
+                'detail': f'International wire transfer of ${usd:,.0f} — wire transfers are a common vehicle for money laundering.',
+                'severity': 'LOW'
+            })
+
+        # Sort: CRITICAL first, then HIGH, MEDIUM, LOW
+        order = {'CRITICAL': 0, 'HIGH': 1, 'MEDIUM': 2, 'LOW': 3}
+        patterns.sort(key=lambda p: order.get(p['severity'], 9))
+        return patterns
+
     def _ensemble_decision(self, iso_score: float, lgb_prob: float) -> Tuple[bool, float, str]:
         """
         Make ensemble decision based on both models

@@ -85,6 +85,35 @@ class Alert(Base):
     notes = Column(Text)
 
 
+class FeedbackEntry(Base):
+    """Analyst decisions stored as labelled rows for model retraining."""
+    __tablename__ = "feedback_entries"
+
+    id = Column(Integer, primary_key=True, index=True)
+    transaction_id = Column(String, index=True)
+    customer_id = Column(String, index=True)
+    label = Column(Integer)  # 0 = legitimate, 1 = fraud
+    lgb_probability = Column(Float, default=0.0)
+    iso_score = Column(Float, default=0.0)
+    amount = Column(Float, default=0.0)
+    reviewed_by = Column(String)
+    reason = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class CustomerCooldown(Base):
+    """Suppress rule-based anomaly flagging for recently-approved customers."""
+    __tablename__ = "customer_cooldowns"
+
+    id = Column(Integer, primary_key=True, index=True)
+    customer_id = Column(String, index=True)
+    expires_at = Column(DateTime)
+    reason = Column(Text, nullable=True)
+    reviewed_by = Column(String, default="system")
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
 class Customer(Base):
     """Customer profiles"""
     __tablename__ = "customers"

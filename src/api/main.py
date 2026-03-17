@@ -22,7 +22,7 @@ from api.models import (
     AlertResponse, DashboardStats, HealthCheck, FraudResult, SanctionsResult,
     ManualDecisionRequest, ManualDecisionResponse
 )
-from api.database import get_db, init_db, Transaction, Alert, Customer
+from api.database import get_db, init_db, Transaction, Alert, Customer, FeedbackEntry, CustomerCooldown
 from sanctions_screening.integrated_screening import IntegratedAMLSystem
 
 # Initialize FastAPI app
@@ -40,6 +40,13 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Live-tunable thresholds (initialized from env, updated via admin endpoints without restart)
+_live_thresholds = {
+    "lgb_fraud_threshold": float(os.getenv("LGB_FRAUD_THRESHOLD", 0.55)),
+    "iso_anomaly_threshold": float(os.getenv("ISO_ANOMALY_THRESHOLD", 0.55)),
+    "cooldown_days": int(os.getenv("COOLDOWN_DAYS", 30)),
+}
 
 # Initialize AML system (lazy loading)
 aml_system = None
@@ -60,7 +67,9 @@ def get_aml_system():
             lightgbm_path=str(models_dir / "lightgbm_classifier.pkl"),
             feature_engineer_path=str(models_dir / "feature_engineer.pkl"),
             sanctions_list_path=str(sanctions_dir / "master_sanctions_list.csv"),
-            use_api_sanctions=False
+            use_api_sanctions=False,
+            iso_threshold=_live_thresholds["iso_anomaly_threshold"],
+            lgb_threshold=_live_thresholds["lgb_fraud_threshold"]
         )
         print("✅ AML system initialized")
     return aml_system
@@ -92,6 +101,14 @@ async def dashboard_redirect():
 async def aml_dashboard():
     """AML Sentinel dashboard (alias)"""
     path = Path(__file__).parent / "aml_monitor.html"
+    with open(path, 'r', encoding='utf-8') as f:
+        return f.read()
+
+
+@app.get("/submit", response_class=HTMLResponse)
+async def manual_submit():
+    """Manual transaction submission form"""
+    path = Path(__file__).parent / "manual_submit.html"
     with open(path, 'r', encoding='utf-8') as f:
         return f.read()
 
@@ -279,12 +296,45 @@ async def screen_transaction(
             'receiver_country': request.receiver_country
         }
         
+        # Check if customer is on cooldown (suppresses rule-based checks)
+        cooldown_active = db.query(CustomerCooldown).filter(
+            CustomerCooldown.customer_id == request.customer_id,
+            CustomerCooldown.is_active == True,
+            CustomerCooldown.expires_at > datetime.utcnow()
+        ).first() is not None
+
+        # Fetch customer's recent transaction history from the DB so that the
+        # fraud models can compute real velocity and amount-relative features
+        # instead of neutral defaults (which caused the same LGB % every time).
+        history_cutoff = datetime.utcnow() - timedelta(days=30)
+        history_rows = db.query(Transaction).filter(
+            Transaction.customer_id == request.customer_id,
+            Transaction.timestamp >= history_cutoff,
+            Transaction.transaction_id != request.transaction_id
+        ).order_by(Transaction.timestamp).limit(50).all()
+
+        transaction_history = [
+            {
+                'transaction_id': t.transaction_id,
+                'customer_id':    t.customer_id,
+                'amount':         t.amount or 0.0,
+                'currency':       t.currency or 'USD',
+                'transaction_type': t.transaction_type or 'ecocash_transfer',
+                'sender_country': t.sender_country or 'ZW',
+                'receiver_country': t.receiver_country or 'ZW',
+                'timestamp':      t.timestamp,
+            }
+            for t in history_rows
+        ] or None
+
         # Screen transaction
         result = system.screen_transaction(
             transaction=transaction_dict,
             customer=customer_info,
             sender_name=request.sender_name,
-            receiver_name=request.receiver_name
+            receiver_name=request.receiver_name,
+            on_cooldown=cooldown_active,
+            transaction_history=transaction_history
         )
         
         # Calculate processing time
@@ -328,9 +378,12 @@ async def screen_transaction(
                 overall_confidence=result['sanctions_confidence'],
                 risk_level=result['sanctions_risk_level'],
                 sender_sanctioned=result['sender_sanctioned'],
-                receiver_sanctioned=result['receiver_sanctioned']
+                receiver_sanctioned=result['receiver_sanctioned'],
+                matched_entities=result.get('matched_entities', [])
             ),
             actions=result['actions'],
+            explanations=result.get('explanations', []),
+            fraud_patterns=result.get('fraud_patterns', []),
             processing_time_ms=processing_time_ms,
             processed_at=datetime.utcnow().isoformat()
         )
@@ -474,6 +527,38 @@ async def apply_manual_decision(
         alert_id = alert.alert_id
         alert_status = alert.status
 
+    # --- Feedback loop: record analyst label for future retraining ---
+    fraud_details_snap = transaction.fraud_details or {}
+    feedback = FeedbackEntry(
+        transaction_id=transaction.transaction_id,
+        customer_id=transaction.customer_id or "",
+        label=0 if decision == "APPROVE" else 1,
+        lgb_probability=fraud_details_snap.get("lightgbm_probability", 0.0),
+        iso_score=fraud_details_snap.get("isolation_forest_score", 0.0),
+        amount=transaction.amount or 0.0,
+        reviewed_by=reviewed_by,
+        reason=reason or None,
+    )
+    db.add(feedback)
+
+    if decision == "APPROVE":
+        # Cooldown: suppress rule-based alerts for this customer for N days
+        cooldown_days = _live_thresholds["cooldown_days"]
+        cooldown = CustomerCooldown(
+            customer_id=transaction.customer_id or "",
+            expires_at=now + timedelta(days=cooldown_days),
+            reason=reason or f"Approved by {reviewed_by}",
+            reviewed_by=reviewed_by,
+            is_active=True,
+        )
+        db.add(cooldown)
+    else:
+        # Block: cancel any existing cooldowns for the customer
+        db.query(CustomerCooldown).filter(
+            CustomerCooldown.customer_id == transaction.customer_id,
+            CustomerCooldown.is_active == True
+        ).update({"is_active": False})
+
     try:
         db.commit()
     except Exception as e:
@@ -517,7 +602,9 @@ async def get_recent_transactions(limit: int = 50, db: Session = Depends(get_db)
             "receiver_name": (t.fraud_details or {}).get("receiver_name", "—"),
             "iso_score": (t.fraud_details or {}).get("isolation_forest_score", "—"),
             "lgb_probability": (t.fraud_details or {}).get("lightgbm_probability", "—"),
-            "explanations": (t.fraud_details or {}).get("explanations", [])
+            "explanations": (t.fraud_details or {}).get("explanations", []),
+            "priority_tier": (t.fraud_details or {}).get("priority_tier", "LOW"),
+            "fraud_patterns": (t.fraud_details or {}).get("fraud_patterns", [])
         })
     return results
 
@@ -782,7 +869,9 @@ def save_transaction_to_db(db: Session, request: TransactionRequest, result: dic
                 **result['fraud_details'],
                 'sender_name': request.sender_name,
                 'receiver_name': request.receiver_name,
-                'explanations': result.get('explanations', [])
+                'explanations': result.get('explanations', []),
+                'priority_tier': result.get('priority_tier', 'LOW'),
+                'fraud_patterns': result.get('fraud_patterns', [])
             }
             existing.sanctions_details = result['sanctions_details']
         else:
@@ -808,7 +897,9 @@ def save_transaction_to_db(db: Session, request: TransactionRequest, result: dic
                     **result['fraud_details'],
                     'sender_name': request.sender_name,
                     'receiver_name': request.receiver_name,
-                    'explanations': result.get('explanations', [])
+                    'explanations': result.get('explanations', []),
+                    'priority_tier': result.get('priority_tier', 'LOW'),
+                    'fraud_patterns': result.get('fraud_patterns', [])
                 },
                 sanctions_details=result['sanctions_details']
             )
@@ -860,6 +951,84 @@ def create_alert(db: Session, transaction_id: str, result: dict):
     except Exception as e:
         print(f"Error creating alert: {e}")
         db.rollback()
+
+# ─── Admin: threshold management ──────────────────────────────────────────────
+
+@app.get("/api/v1/admin/thresholds")
+async def get_thresholds():
+    """Return the current live fraud-detection thresholds."""
+    detector = aml_system.fraud_detector if aml_system else None
+    return {
+        "lgb_fraud_threshold": detector.lgb_threshold if detector else _live_thresholds["lgb_fraud_threshold"],
+        "iso_anomaly_threshold": detector.iso_threshold if detector else _live_thresholds["iso_anomaly_threshold"],
+        "cooldown_days": _live_thresholds["cooldown_days"],
+        "note": "Changes via PUT take effect immediately without server restart",
+    }
+
+
+@app.put("/api/v1/admin/thresholds")
+async def update_thresholds(
+    lgb_fraud_threshold: float = None,
+    iso_anomaly_threshold: float = None,
+    cooldown_days: int = None,
+):
+    """Update fraud-detection thresholds at runtime (no restart required)."""
+    global _live_thresholds, aml_system
+    updated = {}
+
+    if lgb_fraud_threshold is not None:
+        if not 0.0 < lgb_fraud_threshold < 1.0:
+            raise HTTPException(status_code=422, detail="lgb_fraud_threshold must be between 0 and 1")
+        _live_thresholds["lgb_fraud_threshold"] = lgb_fraud_threshold
+        if aml_system is not None:
+            aml_system.fraud_detector.lgb_threshold = lgb_fraud_threshold
+        updated["lgb_fraud_threshold"] = lgb_fraud_threshold
+
+    if iso_anomaly_threshold is not None:
+        if not 0.0 < iso_anomaly_threshold < 1.0:
+            raise HTTPException(status_code=422, detail="iso_anomaly_threshold must be between 0 and 1")
+        _live_thresholds["iso_anomaly_threshold"] = iso_anomaly_threshold
+        if aml_system is not None:
+            aml_system.fraud_detector.iso_threshold = iso_anomaly_threshold
+        updated["iso_anomaly_threshold"] = iso_anomaly_threshold
+
+    if cooldown_days is not None:
+        if cooldown_days < 1:
+            raise HTTPException(status_code=422, detail="cooldown_days must be at least 1")
+        _live_thresholds["cooldown_days"] = cooldown_days
+        updated["cooldown_days"] = cooldown_days
+
+    if not updated:
+        raise HTTPException(status_code=422, detail="No valid threshold fields provided")
+
+    return {"message": "Thresholds updated", "updated": updated, "current": _live_thresholds}
+
+
+@app.get("/api/v1/admin/cooldowns")
+async def get_active_cooldowns(db: Session = Depends(get_db)):
+    """List all currently active customer cooldowns."""
+    now = datetime.utcnow()
+    cooldowns = (
+        db.query(CustomerCooldown)
+        .filter(CustomerCooldown.is_active == True, CustomerCooldown.expires_at > now)
+        .order_by(CustomerCooldown.created_at.desc())
+        .all()
+    )
+    return [
+        {
+            "id": c.id,
+            "customer_id": c.customer_id,
+            "expires_at": c.expires_at.isoformat(),
+            "days_remaining": max(0, (c.expires_at - now).days),
+            "reason": c.reason,
+            "reviewed_by": c.reviewed_by,
+            "created_at": c.created_at.isoformat(),
+        }
+        for c in cooldowns
+    ]
+
+
+# ─── Legacy HTML routes ────────────────────────────────────────────────────────
 
 @app.get("/dashboard_hub.html", response_class=HTMLResponse)
 async def dashboard_hub_html():

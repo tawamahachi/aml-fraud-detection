@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AML_MONITOR // MANUAL SUBMISSION</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-void:       #06090f;
+            --bg-surface:    #0c1219;
+            --bg-card:       #111923;
+            --bg-elevated:   #182231;
+            --bg-input:      #0e1620;
+
+            --border-dim:    #1c2a3a;
+            --border-subtle: #243347;
+            --border-active: #2dd4bf;
+
+            --cyan:          #2dd4bf;
+            --cyan-dim:      #1a8a7a;
+            --cyan-glow:     rgba(45, 212, 191, 0.15);
+
+            --red:           #f43f5e;
+            --red-dim:       rgba(244, 63, 94, 0.15);
+            --orange:        #fb923c;
+            --orange-dim:    rgba(251, 146, 60, 0.12);
+            --yellow:        #facc15;
+            --yellow-dim:    rgba(250, 204, 21, 0.10);
+            --green:         #34d399;
+            --green-dim:     rgba(52, 211, 153, 0.12);
+            --magenta:       #e879f9;
+
+            --text-primary:  #e2e8f0;
+            --text-secondary:#94a3b8;
+            --text-muted:    #64748b;
+
+            --font-mono: 'IBM Plex Mono', 'Consolas', monospace;
+            --font-sans: 'Space Grotesk', system-ui, sans-serif;
+
+            --radius-sm: 4px;
+            --radius-md: 6px;
+            --radius-lg: 10px;
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        html { font-size: 14px; }
+
+        body {
+            font-family: var(--font-mono);
+            background: var(--bg-void);
+            color: var(--text-primary);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── Scanline overlay ── */
+        .scanline {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9999;
+            background: repeating-linear-gradient(
+                0deg, transparent, transparent 2px,
+                rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px
+            );
+        }
+
+        /* ── Header ── */
+        header {
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-dim);
+            padding: 14px 28px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .header-logo {
+            font-size: 0.7rem;
+            color: var(--cyan);
+            letter-spacing: 0.15em;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .header-logo span { color: var(--text-muted); }
+        .header-nav a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.72rem;
+            letter-spacing: 0.05em;
+            padding: 4px 10px;
+            border: 1px solid var(--border-dim);
+            border-radius: var(--radius-sm);
+            transition: all 0.15s;
+        }
+        .header-nav a:hover {
+            color: var(--cyan);
+            border-color: var(--cyan-dim);
+        }
+        .pulse-dot {
+            width: 7px; height: 7px;
+            background: var(--green);
+            border-radius: 50%;
+            box-shadow: 0 0 6px var(--green);
+            animation: pulse-anim 2s infinite;
+            margin-left: auto;
+        }
+        @keyframes pulse-anim { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+        /* ── Layout ── */
+        .page {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 32px 24px 60px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        /* ── Card ── */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-dim);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+        }
+        .card-title {
+            font-size: 0.65rem;
+            letter-spacing: 0.18em;
+            color: var(--cyan);
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card-title::before {
+            content: '//';
+            color: var(--text-muted);
+        }
+
+        /* ── Form elements ── */
+        .field { margin-bottom: 14px; }
+        label {
+            display: block;
+            font-size: 0.65rem;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        label .req { color: var(--red); margin-left: 2px; }
+
+        input, select {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-dim);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            padding: 8px 11px;
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        input:focus, select:focus {
+            border-color: var(--cyan-dim);
+            box-shadow: 0 0 0 2px var(--cyan-glow);
+        }
+        select option { background: var(--bg-card); color: var(--text-primary); }
+
+        .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+        .id-row { display: flex; gap: 6px; }
+        .id-row input { flex: 1; }
+        .btn-gen {
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            letter-spacing: 0.08em;
+            padding: 0 10px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s;
+        }
+        .btn-gen:hover { color: var(--cyan); border-color: var(--cyan-dim); }
+
+        .divider {
+            border: none;
+            border-top: 1px solid var(--border-dim);
+            margin: 18px 0;
+        }
+
+        .btn-submit {
+            width: 100%;
+            background: var(--cyan-dim);
+            border: 1px solid var(--cyan);
+            border-radius: var(--radius-md);
+            color: #000;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            padding: 11px;
+            cursor: pointer;
+            transition: all 0.15s;
+            margin-top: 4px;
+        }
+        .btn-submit:hover:not(:disabled) {
+            background: var(--cyan);
+            box-shadow: 0 0 18px var(--cyan-glow);
+        }
+        .btn-submit:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* country option warnings */
+        option.warn { color: #fb923c; }
+
+        /* ── Result panel ── */
+        #result-panel { display: none; }
+
+        .verdict-bar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+
+        .risk-badge {
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            padding: 4px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid;
+        }
+        .risk-LOW    { color: var(--green);  border-color: var(--green);  background: var(--green-dim); }
+        .risk-MEDIUM { color: var(--yellow); border-color: var(--yellow); background: var(--yellow-dim); }
+        .risk-HIGH   { color: var(--orange); border-color: var(--orange); background: var(--orange-dim); }
+        .risk-CRITICAL { color: var(--red); border-color: var(--red);    background: var(--red-dim); }
+
+        .status-chip {
+            font-size: 0.65rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            padding: 4px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid;
+        }
+        .status-APPROVED { color: var(--green);  border-color: var(--green);  background: var(--green-dim); }
+        .status-FLAGGED  { color: var(--yellow); border-color: var(--yellow); background: var(--yellow-dim); }
+        .status-BLOCKED  { color: var(--red);    border-color: var(--red);    background: var(--red-dim); }
+
+        .scores {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .score-item {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-dim);
+            border-radius: var(--radius-sm);
+            padding: 8px 14px;
+            flex: 1;
+        }
+        .score-label {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-bottom: 3px;
+        }
+        .score-value {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--cyan);
+        }
+
+        .section-title {
+            font-size: 0.6rem;
+            letter-spacing: 0.14em;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            margin-top: 14px;
+        }
+
+        .explain-list, .action-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .explain-list li, .action-list li {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            padding: 6px 10px;
+            background: var(--bg-elevated);
+            border-radius: var(--radius-sm);
+            border-left: 2px solid var(--border-subtle);
+        }
+        .action-list li {
+            border-left-color: var(--cyan-dim);
+            color: var(--text-primary);
+        }
+
+        .txn-id-display {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+            letter-spacing: 0.06em;
+        }
+        .txn-id-display span { color: var(--cyan); }
+
+        /* ── Error state ── */
+        .error-msg {
+            background: var(--red-dim);
+            border: 1px solid var(--red);
+            border-radius: var(--radius-sm);
+            color: var(--red);
+            font-size: 0.72rem;
+            padding: 10px 14px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        /* ── Spinner ── */
+        .spinner {
+            display: inline-block;
+            width: 12px; height: 12px;
+            border: 2px solid rgba(45,212,191,0.25);
+            border-top-color: var(--cyan);
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+<div class="scanline"></div>
+
+<header>
+    <div class="header-logo">AML<span>_</span>MONITOR <span>// MANUAL SUBMISSION</span></div>
+    <nav class="header-nav" style="margin-left:auto; margin-right:12px;">
+        <a href="/dashboard">← Dashboard</a>
+    </nav>
+    <div class="pulse-dot"></div>
+</header>
+
+<div class="page">
+
+    <!-- ── Form card ── -->
+    <div class="card">
+        <div class="card-title">Transaction Details</div>
+
+        <form id="submit-form" novalidate>
+
+            <!-- IDs -->
+            <div class="field">
+                <label>Transaction ID <span class="req">*</span></label>
+                <div class="id-row">
+                    <input type="text" id="transaction_id" placeholder="TXN-XXXXXXXX" required>
+                    <button type="button" class="btn-gen" onclick="autoId()">Auto</button>
+                </div>
+            </div>
+            <div class="field">
+                <label>Customer ID <span class="req">*</span></label>
+                <input type="text" id="customer_id" placeholder="CUST-000001" required>
+            </div>
+
+            <hr class="divider">
+
+            <!-- Amount & currency -->
+            <div class="field-row">
+                <div class="field">
+                    <label>Amount <span class="req">*</span></label>
+                    <input type="number" id="amount" placeholder="0.00" min="0.01" step="0.01" required>
+                </div>
+                <div class="field">
+                    <label>Currency</label>
+                    <select id="currency">
+                        <option value="USD">USD</option>
+                        <option value="ZWL">ZWL</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Transaction type -->
+            <div class="field">
+                <label>Transaction Type <span class="req">*</span></label>
+                <select id="transaction_type" required>
+                    <option value="ecocash_transfer">EcoCash Transfer</option>
+                    <option value="zipit_transfer">ZIPIT Transfer</option>
+                    <option value="rtgs_transfer">RTGS Transfer</option>
+                    <option value="nostro_usd">Nostro USD</option>
+                    <option value="wire_transfer">Wire Transfer</option>
+                    <option value="card_payment">Card Payment</option>
+                </select>
+            </div>
+
+            <hr class="divider">
+
+            <!-- Countries -->
+            <div class="field-row">
+                <div class="field">
+                    <label>Sender Country <span class="req">*</span></label>
+                    <select id="sender_country" required></select>
+                </div>
+                <div class="field">
+                    <label>Receiver Country <span class="req">*</span></label>
+                    <select id="receiver_country" required></select>
+                </div>
+            </div>
+
+            <!-- Names -->
+            <div class="field">
+                <label>Sender Name</label>
+                <input type="text" id="sender_name" placeholder="e.g. Tendai Moyo">
+            </div>
+            <div class="field">
+                <label>Receiver Name</label>
+                <input type="text" id="receiver_name" placeholder="e.g. Delta Beverages Ltd">
+            </div>
+
+            <div class="error-msg" id="error-msg"></div>
+
+            <button type="submit" class="btn-submit" id="submit-btn">
+                Run Screening
+            </button>
+        </form>
+    </div>
+
+    <!-- ── Result card ── -->
+    <div class="card" id="result-panel">
+        <div class="card-title">Screening Result</div>
+
+        <div class="txn-id-display">TXN // <span id="r-txn-id">—</span></div>
+
+        <div class="verdict-bar">
+            <span class="risk-badge" id="r-risk-badge">—</span>
+            <span class="status-chip" id="r-status-chip">—</span>
+        </div>
+
+        <div class="scores">
+            <div class="score-item">
+                <div class="score-label">LGB Probability</div>
+                <div class="score-value" id="r-lgb">—</div>
+            </div>
+            <div class="score-item">
+                <div class="score-label">ISO Anomaly Score</div>
+                <div class="score-value" id="r-iso">—</div>
+            </div>
+            <div class="score-item">
+                <div class="score-label">Sanctions Conf.</div>
+                <div class="score-value" id="r-sanctions">—</div>
+            </div>
+        </div>
+
+        <div class="section-title">Fraud Patterns Detected</div>
+        <div id="r-patterns" style="display:flex;flex-direction:column;gap:8px;margin-bottom:2px;"></div>
+
+        <div class="section-title">Explanations</div>
+        <ul class="explain-list" id="r-explanations"></ul>
+
+        <div class="section-title">Required Actions</div>
+        <ul class="action-list" id="r-actions"></ul>
+    </div>
+
+</div>
+
+<script>
+    const API = 'http://localhost:8000/api/v1';
+
+    // ── Country list ──────────────────────────────────────────────────────────
+    const COUNTRIES = [
+        { code: 'ZW', name: 'Zimbabwe',       risk: false },
+        { code: 'ZA', name: 'South Africa',   risk: false },
+        { code: 'BW', name: 'Botswana',        risk: false },
+        { code: 'MZ', name: 'Mozambique',      risk: false },
+        { code: 'GB', name: 'United Kingdom',  risk: false },
+        { code: 'US', name: 'United States',   risk: false },
+        { code: 'CN', name: 'China',            risk: false },
+        { code: 'DE', name: 'Germany',          risk: false },
+        { code: 'AE', name: 'UAE',              risk: false },
+        { code: 'SG', name: 'Singapore',        risk: false },
+        // High-risk
+        { code: 'IR', name: '⚠ Iran',          risk: true },
+        { code: 'KP', name: '⚠ North Korea',   risk: true },
+        { code: 'SY', name: '⚠ Syria',         risk: true },
+        { code: 'AF', name: '⚠ Afghanistan',   risk: true },
+        { code: 'YE', name: '⚠ Yemen',         risk: true },
+        { code: 'VE', name: '⚠ Venezuela',     risk: true },
+        { code: 'CU', name: '⚠ Cuba',          risk: true },
+    ];
+
+    function populateCountries() {
+        ['sender_country', 'receiver_country'].forEach(id => {
+            const sel = document.getElementById(id);
+            COUNTRIES.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.code;
+                opt.textContent = `${c.code} — ${c.name}`;
+                if (c.risk) opt.className = 'warn';
+                sel.appendChild(opt);
+            });
+        });
+        // Default: sender = ZW, receiver = ZW
+        document.getElementById('sender_country').value = 'ZW';
+        document.getElementById('receiver_country').value = 'ZW';
+    }
+
+    function autoId() {
+        const hex = () => Math.random().toString(16).slice(2, 10).toUpperCase();
+        document.getElementById('transaction_id').value = `TXN-${hex()}`;
+    }
+
+    // Auto-generate on page load
+    autoId();
+
+    // ── Form submit ───────────────────────────────────────────────────────────
+    document.getElementById('submit-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const btn  = document.getElementById('submit-btn');
+        const errEl = document.getElementById('error-msg');
+        errEl.style.display = 'none';
+
+        const txnId   = document.getElementById('transaction_id').value.trim();
+        const custId  = document.getElementById('customer_id').value.trim();
+        const amount  = parseFloat(document.getElementById('amount').value);
+        const currency = document.getElementById('currency').value;
+        const txnType  = document.getElementById('transaction_type').value;
+        const sndCtry  = document.getElementById('sender_country').value;
+        const rcvCtry  = document.getElementById('receiver_country').value;
+        const sndName  = document.getElementById('sender_name').value.trim() || null;
+        const rcvName  = document.getElementById('receiver_name').value.trim() || null;
+
+        if (!txnId || !custId || isNaN(amount) || amount <= 0) {
+            errEl.textContent = 'Transaction ID, Customer ID, and a positive Amount are required.';
+            errEl.style.display = 'block';
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span>Screening…';
+
+        const payload = {
+            transaction_id:   txnId,
+            customer_id:      custId,
+            amount:           amount,
+            currency:         currency,
+            transaction_type: txnType,
+            sender_country:   sndCtry,
+            receiver_country: rcvCtry,
+            sender_name:      sndName,
+            receiver_name:    rcvName,
+        };
+
+        try {
+            const res = await fetch(`${API}/screen`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                throw new Error(data.detail || `HTTP ${res.status}`);
+            }
+
+            renderResult(data);
+
+        } catch (err) {
+            errEl.textContent = `Screening failed: ${err.message}`;
+            errEl.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Run Screening';
+        }
+    });
+
+    // ── Render result ─────────────────────────────────────────────────────────
+    function renderResult(d) {
+        const panel = document.getElementById('result-panel');
+        panel.style.display = 'block';
+
+        // TXN ID
+        document.getElementById('r-txn-id').textContent = d.transaction_id;
+
+        // Risk badge
+        const risk = d.overall_risk_level || 'LOW';
+        const rb = document.getElementById('r-risk-badge');
+        rb.textContent = risk;
+        rb.className = `risk-badge risk-${risk}`;
+
+        // Status chip
+        let status = 'APPROVED';
+        if (d.is_blocked) status = 'BLOCKED';
+        else if (d.is_flagged) status = 'FLAGGED';
+        const sc = document.getElementById('r-status-chip');
+        sc.textContent = status;
+        sc.className = `status-chip status-${status}`;
+
+        // Scores
+        const lgbProb = d.fraud_result?.lightgbm_probability ?? null;
+        const isoScore = d.fraud_result?.isolation_forest_score ?? null;
+        document.getElementById('r-lgb').textContent =
+            lgbProb !== null ? (lgbProb * 100).toFixed(1) + '%' : '—';
+        document.getElementById('r-iso').textContent =
+            isoScore !== null ? isoScore.toFixed(3) : '—';
+        const sanctConf = d.sanctions_result?.overall_confidence ?? 0;
+        document.getElementById('r-sanctions').textContent =
+            sanctConf > 0 ? sanctConf.toFixed(0) + '%' : 'None';
+
+        // Fraud patterns
+        const patDiv = document.getElementById('r-patterns');
+        patDiv.innerHTML = '';
+        const SEV_COLOR = { CRITICAL: 'var(--red)', HIGH: 'var(--orange)', MEDIUM: 'var(--yellow)', LOW: 'var(--text-muted)' };
+        const patterns = d.fraud_patterns || [];
+        if (patterns.length === 0) {
+            patDiv.innerHTML = '<div style="font-size:0.72rem;color:var(--text-muted);padding:6px 10px;background:var(--bg-elevated);border-radius:var(--radius-sm);">No specific fraud patterns identified.</div>';
+        } else {
+            patterns.forEach(p => {
+                const col = SEV_COLOR[p.severity] || 'var(--text-muted)';
+                const el = document.createElement('div');
+                el.style.cssText = `background:var(--bg-elevated);border:1px solid var(--border-subtle);border-left:3px solid ${col};border-radius:var(--radius-sm);padding:8px 12px;`;
+                el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                    <span style="font-size:0.58rem;font-weight:700;letter-spacing:0.12em;color:#000;background:${col};padding:2px 7px;border-radius:3px;text-transform:uppercase;">${p.severity}</span>
+                    <span style="font-size:0.75rem;font-weight:600;color:var(--text-primary);">${p.label}</span>
+                </div>
+                <div style="font-size:0.7rem;color:var(--text-secondary);line-height:1.5;">${p.detail}</div>`;
+                patDiv.appendChild(el);
+            });
+        }
+
+        // Explanations
+        const expList = document.getElementById('r-explanations');
+        expList.innerHTML = '';
+        const explanations = d.explanations || [];
+        if (explanations.length === 0) {
+            expList.innerHTML = '<li>No explanations returned.</li>';
+        } else {
+            explanations.forEach(ex => {
+                const li = document.createElement('li');
+                li.textContent = ex;
+                expList.appendChild(li);
+            });
+        }
+
+        // Actions
+        const actList = document.getElementById('r-actions');
+        actList.innerHTML = '';
+        const actions = d.actions || [];
+        if (actions.length === 0) {
+            actList.innerHTML = '<li>No actions required.</li>';
+        } else {
+            actions.forEach(ac => {
+                const li = document.createElement('li');
+                li.textContent = ac;
+                actList.appendChild(li);
+            });
+        }
+
+        // Scroll result into view on mobile
+        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    populateCountries();
+</script>
+</body>
+</html>

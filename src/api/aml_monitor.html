@@ -967,6 +967,10 @@
             <button class="sidebar-btn" title="Watchlists" onclick="switchTab('watchlists')">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             </button>
+
+           <button class="sidebar-btn" title="Manual Submit" onclick="window.location.href='/submit'">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+            </button>
             <div class="sidebar-spacer"></div>
             <button class="sidebar-btn" title="Export" onclick="exportAllData()">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -1341,7 +1345,10 @@
                 if (!res.ok) throw new Error();
                 transactions = await res.json();
             } catch {
-                if (transactions.length === 0) generateMockTransactions(25);
+                if (transactions.length === 0) {
+                    // Muted intentionally to ONLY show real live demo inputs
+                    // generateMockTransactions(25);
+                }
             }
         }
 
@@ -1351,7 +1358,10 @@
                 if (!res.ok) throw new Error();
                 alerts = await res.json();
             } catch {
-                if (alerts.length === 0) generateMockAlerts();
+                if (alerts.length === 0) {
+                     // Muted intentionally to ONLY show real live demo inputs
+                     // generateMockAlerts();
+                }
             }
         }
 
@@ -1495,7 +1505,11 @@
                 const isSelected = selectedTxn && selectedTxn.transaction_id === t.transaction_id;
                 const cls = t.is_blocked ? 'blocked-row' : isSelected ? 'selected' : '';
                 const cur = t.currency === 'ZWL' ? 'ZWL' : 'US$';
-                const amtStr = `${cur} ${t.amount.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+                let amtStr = `${cur} ${t.amount.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+                if (t.currency === 'ZWL') {
+                    const usdEquiv = t.amount / 28;
+                    amtStr += `<br><span style="font-size:0.8em;color:var(--text-ghost);">(≈ US$ ${usdEquiv.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})})</span>`;
+                }
                 const time = new Date(t.timestamp).toLocaleTimeString('en-GB',{hour12:false});
 
                 return `<div class="txn-row ${cls}" onclick='selectTxn("${t.transaction_id}")'>
@@ -1524,8 +1538,29 @@
             const statusLabel = t.is_blocked ? 'BLOCKED' : t.is_flagged ? 'FLAGGED' : 'APPROVED';
             const statusClass = t.is_blocked ? 'blocked' : t.is_flagged ? 'flagged' : 'approved';
             const cur = t.currency === 'ZWL' ? 'ZWL' : 'US$';
-            const amtStr = `${cur} ${t.amount.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})} ${t.currency}`;
-            const fc = t.fraud_confidence || 0;
+            // No duplicate currency suffix — matches feed display
+            let amtStr = `${cur} ${t.amount.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+            if (t.currency === 'ZWL') {
+                const usdEquiv = t.amount / 28;
+                amtStr += ` <span style="font-size:0.85em;color:var(--text-muted);">(≈ US$ ${usdEquiv.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})})</span>`;
+            }
+
+            // API stores fraud_confidence as 0–1 decimal; mocks use 0–100.
+            // Normalise both to 0–100 for display.
+            const fcRaw = t.fraud_confidence || 0;
+            const fc = fcRaw > 1 ? fcRaw : fcRaw * 100;
+
+            // lgb_probability: API returns 0–1 decimal, display as percentage
+            const lgbRaw = t.lgb_probability;
+            const lgbDisplay = (lgbRaw === '—' || lgbRaw === undefined || lgbRaw === null)
+                ? '—'
+                : (parseFloat(lgbRaw) > 1 ? parseFloat(lgbRaw).toFixed(1) + '%' : (parseFloat(lgbRaw) * 100).toFixed(1) + '%');
+
+            // iso_score: raw float, display as-is
+            const isoDisplay = (t.iso_score === '—' || t.iso_score === undefined || t.iso_score === null)
+                ? '—'
+                : parseFloat(t.iso_score).toFixed(4);
+
             const sc = t.sanctions_confidence || 0;
 
             let fcColor = 'green';
@@ -1599,6 +1634,27 @@
                     </ul>
                 </div>
 
+                ${(t.fraud_patterns && t.fraud_patterns.length > 0) ? `
+                <div class="detail-section">
+                    <div class="detail-section-title" style="color:var(--magenta);">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        Detected Fraud Patterns
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        ${t.fraud_patterns.map(p => {
+                            const sevColor = {CRITICAL:'var(--red)',HIGH:'var(--orange)',MEDIUM:'var(--yellow)',LOW:'var(--text-muted)'}[p.severity] || 'var(--text-muted)';
+                            const sevBg   = {CRITICAL:'var(--red-dim)',HIGH:'var(--orange-dim)',MEDIUM:'var(--yellow-dim)',LOW:'rgba(100,116,139,0.1)'}[p.severity] || 'transparent';
+                            return '<div style="background:var(--bg-elevated);border:1px solid var(--border-subtle);border-left:3px solid '+sevColor+';border-radius:var(--radius-sm);padding:8px 12px;">'
+                                 + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">'
+                                 + '<span style="font-size:0.6rem;font-weight:700;letter-spacing:0.12em;color:#000;background:'+sevColor+';padding:2px 7px;border-radius:3px;text-transform:uppercase;">'+p.severity+'</span>'
+                                 + '<span style="font-size:0.75rem;font-weight:600;color:var(--text-primary);">'+p.label+'</span>'
+                                 + '</div>'
+                                 + '<div style="font-size:0.7rem;color:var(--text-secondary);line-height:1.5;">'+p.detail+'</div>'
+                                 + '</div>';
+                        }).join('')}
+                    </div>
+                </div>` : ''}
+
                 <div class="detail-section">
                     <div class="detail-section-title">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -1612,11 +1668,11 @@
                         </div>
                         <div class="detail-field">
                             <label>Isolation Forest</label>
-                            <div class="val">${t.iso_score || '—'}</div>
+                            <div class="val">${isoDisplay}</div>
                         </div>
                         <div class="detail-field">
                             <label>LightGBM Prob</label>
-                            <div class="val">${t.lgb_probability || '—'}</div>
+                            <div class="val">${lgbDisplay}</div>
                         </div>
                         <div class="detail-field">
                             <label>Fraud Detected</label>
@@ -1643,24 +1699,24 @@
                             ${sc > 0 ? `<div class="confidence-bar"><div class="confidence-fill ${scColor}" style="width:${sc}%"></div></div>` : ''}
                         </div>
                     </div>
-                </div>
 
-                ${(t.is_blocked || t.is_flagged) ? `
-                <div class="detail-section">
-                    <div class="detail-section-title" style="color:var(--yellow);">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                        Required Actions
-                    </div>
-                    <ul class="actions-list">
-                        ${t.is_blocked ? '<li class="critical-action">BLOCK transaction immediately</li>' : ''}
-                        ${t.sanctions_match ? '<li class="critical-action">File STR with RBZ FIU within 24hrs</li>' : ''}
-                        ${t.is_blocked ? '<li class="critical-action">Freeze all related accounts</li>' : ''}
-                        ${t.is_flagged ? '<li>Conduct enhanced due diligence</li>' : ''}
-                        <li>Request additional documentation</li>
-                        <li>Document screening results</li>
-                    </ul>
-                </div>` : ''}
-
+                        ${t.sanctions_details && t.sanctions_details.matched_entities && t.sanctions_details.matched_entities.length > 0 ? `
+                        <div style="margin-top: 15px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 12px;">
+                            <label style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;display:block;">Matched Entities</label>
+                            ${t.sanctions_details.matched_entities.map(m => `
+                                <div style="background:rgba(255, 60, 60, 0.05); border:1px solid rgba(255, 60, 60, 0.2); border-radius:4px; padding:10px; margin-bottom:8px;">
+                                    <div style="color:var(--red); font-weight:bold; font-size:13px; margin-bottom:4px; display:flex; justify-content:space-between;">
+                                        <span>[${m.party.toUpperCase()}] ${m.matched_name || m.input_name}</span>
+                                        <span style="font-size:11px; opacity:0.8; font-weight:normal;">Score: ${m.confidence}%</span>
+                                    </div>
+                                    <div style="font-size:11px; color:var(--text); line-height:1.4;">
+                                        <span style="color:var(--text-muted);">Watchlist:</span> ${m.list_name || 'N/A'} <br>
+                                        <span style="color:var(--text-muted);">Remarks:</span> ${m.remarks || 'None'}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        ` : ''}
                 <div class="detail-actions">
                     <button class="action-btn primary" onclick="exportSelectedTxn()">Export Report</button>
                     ${(t.is_flagged || t.is_blocked)
@@ -1965,16 +2021,16 @@ Classification: ${t.is_blocked ? 'BLOCKED' : t.is_flagged ? 'FLAGGED' : 'APPROVE
 --- TRANSACTION DETAILS ---
 Transaction ID:     ${t.transaction_id}
 Timestamp:          ${new Date(t.timestamp).toLocaleString()}
-Amount:             ${t.currency === 'ZWL' ? 'ZWL' : 'US$'} ${t.amount.toLocaleString('en',{minimumFractionDigits:2})} ${t.currency}
+Amount:             ${t.currency === 'ZWL' ? 'ZWL' : 'US$'} ${t.amount.toLocaleString('en',{minimumFractionDigits:2})}
 Type:               ${(t.transaction_type||'').replace(/_/g,' ')}
 Sender:             ${t.sender_name} (${t.sender_country})
 Receiver:           ${t.receiver_name} (${t.receiver_country})
 
 --- RISK ASSESSMENT ---
 Overall Risk:       ${risk}
-Fraud Confidence:   ${fc.toFixed(1)}%
-Isolation Forest:   ${t.iso_score || 'N/A'}
-LightGBM Prob:      ${t.lgb_probability || 'N/A'}
+Fraud Confidence:   ${(() => { const r = t.fraud_confidence||0; return (r>1?r:r*100).toFixed(1); })()}%
+Isolation Forest:   ${t.iso_score != null ? parseFloat(t.iso_score).toFixed(4) : 'N/A'}
+LightGBM Prob:      ${t.lgb_probability != null ? ((parseFloat(t.lgb_probability)>1 ? parseFloat(t.lgb_probability) : parseFloat(t.lgb_probability)*100).toFixed(1)+'%') : 'N/A'}
 Decision:           ${t.is_blocked ? 'BLOCKED' : t.is_flagged ? 'FLAGGED' : 'APPROVED'}
 
 --- SANCTIONS SCREENING ---
