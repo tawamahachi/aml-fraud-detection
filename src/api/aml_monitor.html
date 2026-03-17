@@ -6,6 +6,8 @@
     <title>AML_MONITOR // SENTINEL</title>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
     <style>
         /* ========================================================
            AML SENTINEL — Dark Command Center
@@ -918,6 +920,161 @@
             animation: shimmer 1.5s infinite;
         }
         @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+        /* ═══════════════════════════════════════════
+           ANALYTICS TAB — Revamped Command Dashboard
+           ═══════════════════════════════════════════ */
+
+        .analytics-scroll {
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 2px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border-dim) transparent;
+        }
+
+        /* Chart Cards — Glassmorphism + 3D */
+        .achart-card {
+            perspective: 900px;
+            animation: achartEntry 0.65s cubic-bezier(.22,1,.36,1) both;
+            animation-delay: var(--d, 0s);
+        }
+        @keyframes achartEntry {
+            from { opacity: 0; transform: translateY(24px) scale(0.97); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .achart-inner {
+            position: relative;
+            background: linear-gradient(160deg, rgba(17,25,35,0.92) 0%, rgba(12,18,25,0.97) 100%);
+            border: 1px solid var(--border-dim);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            transition: transform 0.45s cubic-bezier(.22,1,.36,1), box-shadow 0.45s ease, border-color 0.35s ease;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.02);
+        }
+
+        .achart-inner:hover {
+            transform: rotateX(1.5deg) rotateY(-1.5deg) translateZ(6px);
+            border-color: var(--border-subtle);
+            box-shadow: 0 16px 48px rgba(0,0,0,0.5), 0 0 40px var(--cyan-glow), inset 0 1px 0 rgba(255,255,255,0.04);
+        }
+
+        /* Animated gradient border */
+        .achart-inner::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: var(--radius-lg);
+            padding: 1px;
+            background: linear-gradient(60deg, var(--cyan), var(--magenta), var(--cyan));
+            background-size: 300% 300%;
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            opacity: 0;
+            transition: opacity 0.4s;
+            pointer-events: none;
+            animation: borderShift 4s ease infinite;
+        }
+        .achart-inner:hover::after { opacity: 0.45; }
+        @keyframes borderShift {
+            0%,100% { background-position: 0% 50%; }
+            50%     { background-position: 100% 50%; }
+        }
+
+        .achart-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            padding: 13px 18px 9px;
+            border-bottom: 1px solid rgba(28,42,58,0.5);
+        }
+        .achart-title {
+            font-family: var(--font-sans);
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--cyan);
+            letter-spacing: 0.3px;
+        }
+        .achart-sub {
+            font-size: 0.62rem;
+            color: var(--text-ghost);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+        .achart-body {
+            padding: 14px 16px 16px;
+            position: relative;
+        }
+        .achart-body-lg { height: 280px; }
+        .achart-body-md { height: 255px; }
+
+        /* Doughnut center overlay */
+        .doughnut-center {
+            position: absolute;
+            top: 50%;
+            left: 42%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            pointer-events: none;
+        }
+        .doughnut-center-val {
+            font-family: var(--font-sans);
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1;
+        }
+        .doughnut-center-lbl {
+            font-size: 0.55rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-top: 3px;
+        }
+
+        /* Layout rows */
+        .analytics-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .analytics-triple { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+        .analytics-bottom { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 16px; }
+
+        /* Globe container */
+        #globe-container {
+            width: 100%;
+            height: 100%;
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            cursor: grab;
+        }
+        #globe-container:active { cursor: grabbing; }
+        #globe-container canvas { display: block; }
+
+        /* Gauge center text */
+        .gauge-center {
+            position: absolute;
+            top: 55%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            pointer-events: none;
+        }
+        .gauge-center-val {
+            font-family: var(--font-sans);
+            font-size: 1.6rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+        .gauge-center-lbl {
+            font-size: 0.55rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 2px;
+        }
     </style>
 </head>
 <body>
@@ -1066,37 +1223,116 @@
                  TAB: ANALYTICS (charts)
                  ═══════════════════════════════════════════ -->
             <div class="tab-view" id="tab-analytics">
-                <div class="charts-grid">
-                    <div class="panel">
-                        <div class="panel-head">
-                            <span class="panel-title">Risk Distribution</span>
+                <div class="analytics-scroll">
+
+                    <!-- Hero Row: 2 wide charts -->
+                    <div class="analytics-hero">
+                        <div class="achart-card" style="--d:0.10s">
+                            <div class="achart-inner">
+                                <div class="achart-head">
+                                    <span class="achart-title">Transaction Volume</span>
+                                    <span class="achart-sub">24-hour activity</span>
+                                </div>
+                                <div class="achart-body achart-body-lg">
+                                    <canvas id="chart-volume"></canvas>
+                                </div>
+                            </div>
                         </div>
-                        <div class="chart-container">
-                            <div class="chart-wrapper"><canvas id="chart-risk"></canvas></div>
+                        <div class="achart-card" style="--d:0.18s">
+                            <div class="achart-inner">
+                                <div class="achart-head">
+                                    <span class="achart-title">Status Trend</span>
+                                    <span class="achart-sub">Blocked / Flagged / Approved</span>
+                                </div>
+                                <div class="achart-body achart-body-lg">
+                                    <canvas id="chart-trend"></canvas>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div class="panel">
-                        <div class="panel-head">
-                            <span class="panel-title">Transaction Volume (24h)</span>
+
+                    <!-- Triple Row: 3 medium charts -->
+                    <div class="analytics-triple">
+                        <div class="achart-card" style="--d:0.26s">
+                            <div class="achart-inner">
+                                <div class="achart-head">
+                                    <span class="achart-title">Risk Distribution</span>
+                                    <span class="achart-sub">Severity levels</span>
+                                </div>
+                                <div class="achart-body achart-body-md">
+                                    <canvas id="chart-risk"></canvas>
+                                    <div class="doughnut-center" id="risk-center">
+                                        <div class="doughnut-center-val" id="risk-center-val">0</div>
+                                        <div class="doughnut-center-lbl">Total</div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <div class="chart-container">
-                            <div class="chart-wrapper"><canvas id="chart-volume"></canvas></div>
+                        <div class="achart-card" style="--d:0.32s">
+                            <div class="achart-inner">
+                                <div class="achart-head">
+                                    <span class="achart-title">Fraud Confidence</span>
+                                    <span class="achart-sub">Score distribution</span>
+                                </div>
+                                <div class="achart-body achart-body-md">
+                                    <canvas id="chart-fraud"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="achart-card" style="--d:0.38s">
+                            <div class="achart-inner">
+                                <div class="achart-head">
+                                    <span class="achart-title">Transaction Types</span>
+                                    <span class="achart-sub">Method breakdown</span>
+                                </div>
+                                <div class="achart-body achart-body-md">
+                                    <canvas id="chart-types"></canvas>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div class="panel">
-                        <div class="panel-head">
-                            <span class="panel-title">Fraud Confidence Distribution</span>
+
+                    <!-- Bottom Row: 2 small + 1 wide (globe + geo) -->
+                    <div class="analytics-bottom">
+                        <div class="achart-card" style="--d:0.44s">
+                            <div class="achart-inner">
+                                <div class="achart-head">
+                                    <span class="achart-title">Amount Ranges</span>
+                                    <span class="achart-sub">Value distribution</span>
+                                </div>
+                                <div class="achart-body achart-body-md">
+                                    <canvas id="chart-amounts"></canvas>
+                                </div>
+                            </div>
                         </div>
-                        <div class="chart-container">
-                            <div class="chart-wrapper"><canvas id="chart-fraud"></canvas></div>
+                        <div class="achart-card" style="--d:0.50s">
+                            <div class="achart-inner">
+                                <div class="achart-head">
+                                    <span class="achart-title">Sanctions</span>
+                                    <span class="achart-sub">Hit rate gauge</span>
+                                </div>
+                                <div class="achart-body achart-body-md">
+                                    <canvas id="chart-sanctions"></canvas>
+                                    <div class="gauge-center">
+                                        <div class="gauge-center-val" id="sanctions-gauge-val" style="color:var(--green);">0%</div>
+                                        <div class="gauge-center-lbl">Hit Rate</div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                    <div class="panel">
-                        <div class="panel-head">
-                            <span class="panel-title">Geographic Flow</span>
-                        </div>
-                        <div class="chart-container">
-                            <div class="chart-wrapper"><canvas id="chart-geo"></canvas></div>
+                        <div class="achart-card" style="--d:0.56s">
+                            <div class="achart-inner">
+                                <div class="achart-head">
+                                    <span class="achart-title">Geographic Flow</span>
+                                    <span class="achart-sub">Transaction corridors</span>
+                                </div>
+                                <div class="achart-body achart-body-md" style="display:flex;gap:12px;">
+                                    <div id="globe-container" style="flex:1.1;min-width:0;"></div>
+                                    <div style="flex:0.9;min-width:0;">
+                                        <canvas id="chart-geo"></canvas>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1846,11 +2082,162 @@
         }
 
         // ── Charts ──
+        // ── Chart.js Custom Plugins ──
+        const barShadowPlugin = {
+            id: 'barShadow',
+            beforeDatasetsDraw(chart) {
+                const { ctx } = chart;
+                chart.data.datasets.forEach((ds, di) => {
+                    const meta = chart.getDatasetMeta(di);
+                    if (meta.type !== 'bar') return;
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+                    meta.data.forEach(bar => {
+                        const { x, y, width, height, base } = bar.getProps(['x','y','width','height','base']);
+                        const h = base - y;
+                        if (h > 0) {
+                            ctx.fillRect(x - width/2 + 4, y + 4, width, h);
+                        }
+                    });
+                    ctx.restore();
+                });
+            }
+        };
+
+        const doughnutGlowPlugin = {
+            id: 'doughnutGlow',
+            afterDatasetsDraw(chart) {
+                if (chart.config.type !== 'doughnut') return;
+                const { ctx } = chart;
+                const meta = chart.getDatasetMeta(0);
+                ctx.save();
+                ctx.shadowBlur = 18;
+                ctx.globalAlpha = 0.3;
+                meta.data.forEach((arc, i) => {
+                    const color = chart.data.datasets[0].backgroundColor[i];
+                    ctx.shadowColor = color;
+                    ctx.beginPath();
+                    const { x, y, innerRadius, outerRadius, startAngle, endAngle } = arc.getProps(['x','y','innerRadius','outerRadius','startAngle','endAngle']);
+                    ctx.arc(x, y, (innerRadius + outerRadius) / 2, startAngle, endAngle);
+                    ctx.lineWidth = outerRadius - innerRadius;
+                    ctx.strokeStyle = color;
+                    ctx.stroke();
+                });
+                ctx.restore();
+            }
+        };
+
+        // Dark tooltip defaults
+        const darkTooltip = {
+            backgroundColor: 'rgba(12,18,25,0.92)',
+            titleColor: '#e2e8f0',
+            bodyColor: '#94a3b8',
+            borderColor: '#2dd4bf',
+            borderWidth: 1,
+            cornerRadius: 6,
+            titleFont: { family: "'IBM Plex Mono'", size: 11, weight: '600' },
+            bodyFont: { family: "'IBM Plex Mono'", size: 10 },
+            padding: 10,
+            displayColors: true,
+            boxPadding: 4
+        };
+
+        const darkScaleX = { ticks: { color: '#64748b', font: { size: 9, family: "'IBM Plex Mono'" } }, grid: { color: 'rgba(28,42,58,0.5)', lineWidth: 0.5 } };
+        const darkScaleY = { ticks: { color: '#64748b', font: { size: 9, family: "'IBM Plex Mono'" } }, grid: { color: 'rgba(28,42,58,0.4)', lineWidth: 0.5 } };
+
+        // ── Build Charts ──
         function buildCharts() {
-            buildRiskChart();
             buildVolumeChart();
+            buildTrendChart();
+            buildRiskChart();
             buildFraudChart();
+            buildTypesChart();
+            buildAmountsChart();
+            buildSanctionsGauge();
             buildGeoChart();
+            build3DGlobe();
+        }
+
+        function buildVolumeChart() {
+            const hours = Array.from({length:24}, (_,i) => `${String(i).padStart(2,'0')}:00`);
+            const vol = new Array(24).fill(0);
+            transactions.forEach(t => { vol[new Date(t.timestamp).getHours()]++; });
+
+            if (chartInstances.volume) chartInstances.volume.destroy();
+            const ctx = document.getElementById('chart-volume').getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 0, 280);
+            grad.addColorStop(0, 'rgba(45,212,191,0.35)');
+            grad.addColorStop(1, 'rgba(45,212,191,0.02)');
+
+            chartInstances.volume = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: hours,
+                    datasets: [{
+                        label: 'Transactions',
+                        data: vol,
+                        fill: true,
+                        backgroundColor: grad,
+                        borderColor: '#2dd4bf',
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        pointHoverRadius: 5,
+                        pointHoverBackgroundColor: '#2dd4bf',
+                        pointHoverBorderColor: '#fff',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: { x: darkScaleX, y: { ...darkScaleY, beginAtZero: true } },
+                    plugins: { legend: { display: false }, tooltip: darkTooltip },
+                    interaction: { intersect: false, mode: 'index' }
+                }
+            });
+        }
+
+        function buildTrendChart() {
+            const hours = Array.from({length:24}, (_,i) => `${String(i).padStart(2,'0')}:00`);
+            const blocked = new Array(24).fill(0);
+            const flagged = new Array(24).fill(0);
+            const approved = new Array(24).fill(0);
+            transactions.forEach(t => {
+                const h = new Date(t.timestamp).getHours();
+                if (t.is_blocked) blocked[h]++;
+                else if (t.is_flagged) flagged[h]++;
+                else approved[h]++;
+            });
+
+            if (chartInstances.trend) chartInstances.trend.destroy();
+            const ctx = document.getElementById('chart-trend').getContext('2d');
+
+            const gB = ctx.createLinearGradient(0,0,0,280);
+            gB.addColorStop(0, 'rgba(244,63,94,0.35)'); gB.addColorStop(1, 'rgba(244,63,94,0.02)');
+            const gF = ctx.createLinearGradient(0,0,0,280);
+            gF.addColorStop(0, 'rgba(251,146,60,0.3)'); gF.addColorStop(1, 'rgba(251,146,60,0.02)');
+            const gA = ctx.createLinearGradient(0,0,0,280);
+            gA.addColorStop(0, 'rgba(52,211,153,0.3)'); gA.addColorStop(1, 'rgba(52,211,153,0.02)');
+
+            chartInstances.trend = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: hours,
+                    datasets: [
+                        { label: 'Blocked', data: blocked, fill: true, backgroundColor: gB, borderColor: '#f43f5e', borderWidth: 1.5, pointRadius: 0, tension: 0.4 },
+                        { label: 'Flagged', data: flagged, fill: true, backgroundColor: gF, borderColor: '#fb923c', borderWidth: 1.5, pointRadius: 0, tension: 0.4 },
+                        { label: 'Approved', data: approved, fill: true, backgroundColor: gA, borderColor: '#34d399', borderWidth: 1.5, pointRadius: 0, tension: 0.4 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: { x: darkScaleX, y: { ...darkScaleY, stacked: true, beginAtZero: true } },
+                    plugins: {
+                        legend: { position: 'top', labels: { color: '#94a3b8', usePointStyle: true, pointStyle: 'circle', font: { size: 10, family: "'IBM Plex Mono'" }, padding: 14 } },
+                        tooltip: darkTooltip
+                    },
+                    interaction: { intersect: false, mode: 'index' }
+                }
+            });
         }
 
         function buildRiskChart() {
@@ -1859,82 +2246,199 @@
                 const r = t.risk_level || t.overall_risk_level || 'LOW';
                 counts[r] = (counts[r]||0) + 1;
             });
+            const total = Object.values(counts).reduce((a,b)=>a+b,0);
+
+            document.getElementById('risk-center-val').textContent = total;
 
             if (chartInstances.risk) chartInstances.risk.destroy();
             chartInstances.risk = new Chart(document.getElementById('chart-risk'), {
                 type: 'doughnut',
                 data: {
                     labels: ['Critical','High','Medium','Low'],
-                    datasets: [{ data: [counts.CRITICAL, counts.HIGH, counts.MEDIUM, counts.LOW],
+                    datasets: [{
+                        data: [counts.CRITICAL, counts.HIGH, counts.MEDIUM, counts.LOW],
                         backgroundColor: ['#f43f5e','#fb923c','#facc15','#34d399'],
-                        borderWidth: 0
+                        borderWidth: 0,
+                        hoverOffset: 6
                     }]
                 },
                 options: {
                     responsive: true, maintainAspectRatio: false,
+                    cutout: '68%',
                     plugins: {
-                        legend: { position: 'right', labels: { color: '#94a3b8', font: { family: "'IBM Plex Mono'", size: 11 } } }
-                    },
-                    cutout: '65%'
-                }
-            });
-        }
-
-        function buildVolumeChart() {
-            const hours = Array.from({length:24}, (_,i) => `${String(i).padStart(2,'0')}:00`);
-            const vol = new Array(24).fill(0);
-            transactions.forEach(t => {
-                const h = new Date(t.timestamp).getHours();
-                vol[h]++;
-            });
-
-            if (chartInstances.volume) chartInstances.volume.destroy();
-            chartInstances.volume = new Chart(document.getElementById('chart-volume'), {
-                type: 'bar',
-                data: {
-                    labels: hours,
-                    datasets: [{ label: 'TXNs', data: vol,
-                        backgroundColor: 'rgba(45, 212, 191, 0.3)',
-                        borderColor: '#2dd4bf', borderWidth: 1
-                    }]
+                        legend: { position: 'right', labels: { color: '#94a3b8', usePointStyle: true, pointStyle: 'rectRounded', font: { size: 10, family: "'IBM Plex Mono'" }, padding: 12 } },
+                        tooltip: darkTooltip
+                    }
                 },
-                options: {
-                    responsive: true, maintainAspectRatio: false,
-                    scales: {
-                        x: { ticks: { color: '#64748b', font: { size: 9 } }, grid: { color: '#1c2a3a' } },
-                        y: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: '#1c2a3a' } }
-                    },
-                    plugins: { legend: { display: false } }
-                }
+                plugins: [doughnutGlowPlugin]
             });
         }
 
         function buildFraudChart() {
-            const buckets = [0,0,0,0,0]; // 0-20, 20-40, 40-60, 60-80, 80-100
+            const buckets = [0,0,0,0,0];
             transactions.forEach(t => {
                 const fc = t.fraud_confidence || 0;
-                const idx = Math.min(Math.floor(fc / 20), 4);
-                buckets[idx]++;
+                const norm = fc > 1 ? fc : fc * 100;
+                buckets[Math.min(Math.floor(norm / 20), 4)]++;
             });
 
             if (chartInstances.fraud) chartInstances.fraud.destroy();
-            chartInstances.fraud = new Chart(document.getElementById('chart-fraud'), {
+            const ctx = document.getElementById('chart-fraud').getContext('2d');
+
+            // Per-bar gradient
+            const colors = ['#34d399','#facc15','#fb923c','#f43f5e','#dc2626'];
+            const bgColors = colors.map(c => {
+                const g = ctx.createLinearGradient(0, 0, 0, 255);
+                g.addColorStop(0, c);
+                g.addColorStop(1, c + '30');
+                return g;
+            });
+
+            chartInstances.fraud = new Chart(ctx, {
                 type: 'bar',
                 data: {
-                    labels: ['0-20%','20-40%','40-60%','60-80%','80-100%'],
-                    datasets: [{ label: 'Count', data: buckets,
-                        backgroundColor: ['#34d399','#facc15','#fb923c','#f43f5e','#dc2626'],
-                        borderWidth: 0, borderRadius: 3
+                    labels: ['0–20%','20–40%','40–60%','60–80%','80–100%'],
+                    datasets: [{
+                        label: 'Count',
+                        data: buckets,
+                        backgroundColor: bgColors,
+                        borderColor: colors,
+                        borderWidth: 1,
+                        borderRadius: 5,
+                        borderSkipped: false
                     }]
                 },
                 options: {
                     responsive: true, maintainAspectRatio: false,
                     scales: {
-                        x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { display: false } },
-                        y: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: '#1c2a3a' } }
+                        x: { ...darkScaleX, grid: { display: false } },
+                        y: { ...darkScaleY, beginAtZero: true }
                     },
-                    plugins: { legend: { display: false } }
+                    plugins: { legend: { display: false }, tooltip: darkTooltip }
+                },
+                plugins: [barShadowPlugin]
+            });
+        }
+
+        function buildTypesChart() {
+            const typeCounts = {};
+            transactions.forEach(t => {
+                const typ = (t.transaction_type || 'unknown').replace(/_/g,' ');
+                typeCounts[typ] = (typeCounts[typ]||0) + 1;
+            });
+            const entries = Object.entries(typeCounts).sort((a,b)=>b[1]-a[1]);
+            const typeColors = ['#2dd4bf','#e879f9','#60a5fa','#fb923c','#f43f5e','#facc15','#34d399','#a855f7'];
+
+            if (chartInstances.types) chartInstances.types.destroy();
+            chartInstances.types = new Chart(document.getElementById('chart-types'), {
+                type: 'polarArea',
+                data: {
+                    labels: entries.map(e => e[0].charAt(0).toUpperCase() + e[0].slice(1)),
+                    datasets: [{
+                        data: entries.map(e => e[1]),
+                        backgroundColor: entries.map((_, i) => typeColors[i % typeColors.length] + '55'),
+                        borderColor: entries.map((_, i) => typeColors[i % typeColors.length]),
+                        borderWidth: 1.5
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            ticks: { display: false },
+                            grid: { color: 'rgba(28,42,58,0.4)' },
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'right', labels: { color: '#94a3b8', usePointStyle: true, pointStyle: 'circle', font: { size: 9, family: "'IBM Plex Mono'" }, padding: 8 } },
+                        tooltip: darkTooltip
+                    }
                 }
+            });
+        }
+
+        function buildAmountsChart() {
+            const ranges = [
+                { label: '< $100', min: 0, max: 100 },
+                { label: '$100–500', min: 100, max: 500 },
+                { label: '$500–1K', min: 500, max: 1000 },
+                { label: '$1K–5K', min: 1000, max: 5000 },
+                { label: '$5K–10K', min: 5000, max: 10000 },
+                { label: '> $10K', min: 10000, max: Infinity }
+            ];
+            const buckets = new Array(ranges.length).fill(0);
+            transactions.forEach(t => {
+                const amt = t.amount || 0;
+                for (let i = 0; i < ranges.length; i++) {
+                    if (amt >= ranges[i].min && amt < ranges[i].max) { buckets[i]++; break; }
+                }
+            });
+
+            if (chartInstances.amounts) chartInstances.amounts.destroy();
+            const ctx = document.getElementById('chart-amounts').getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 0, 255);
+            grad.addColorStop(0, '#e879f9');
+            grad.addColorStop(1, '#e879f920');
+
+            chartInstances.amounts = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ranges.map(r => r.label),
+                    datasets: [{
+                        label: 'Transactions',
+                        data: buckets,
+                        backgroundColor: grad,
+                        borderColor: '#e879f9',
+                        borderWidth: 1,
+                        borderRadius: 5,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        x: { ...darkScaleX, grid: { display: false } },
+                        y: { ...darkScaleY, beginAtZero: true }
+                    },
+                    plugins: { legend: { display: false }, tooltip: darkTooltip }
+                },
+                plugins: [barShadowPlugin]
+            });
+        }
+
+        function buildSanctionsGauge() {
+            const total = transactions.length;
+            const hits = transactions.filter(t => t.sanctions_match).length;
+            const clear = total - hits;
+            const pct = total > 0 ? (hits / total * 100) : 0;
+
+            const valEl = document.getElementById('sanctions-gauge-val');
+            valEl.textContent = pct.toFixed(1) + '%';
+            valEl.style.color = pct > 10 ? '#f43f5e' : pct > 3 ? '#fb923c' : '#34d399';
+
+            if (chartInstances.sanctions) chartInstances.sanctions.destroy();
+            chartInstances.sanctions = new Chart(document.getElementById('chart-sanctions'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Sanctions Hit', 'Clear'],
+                    datasets: [{
+                        data: [hits, clear],
+                        backgroundColor: [pct > 10 ? '#f43f5e' : pct > 3 ? '#fb923c' : '#facc15', 'rgba(28,42,58,0.4)'],
+                        borderWidth: 0,
+                        circumference: 240,
+                        rotation: -120
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    cutout: '75%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: darkTooltip
+                    }
+                },
+                plugins: [doughnutGlowPlugin]
             });
         }
 
@@ -1943,28 +2447,182 @@
             transactions.forEach(t => {
                 countryCounts[t.receiver_country] = (countryCounts[t.receiver_country]||0) + 1;
             });
-            const sorted = Object.entries(countryCounts).sort((a,b) => b[1]-a[1]).slice(0,7);
+            const sorted = Object.entries(countryCounts).sort((a,b)=>b[1]-a[1]).slice(0,8);
 
             if (chartInstances.geo) chartInstances.geo.destroy();
-            chartInstances.geo = new Chart(document.getElementById('chart-geo'), {
+            const ctx = document.getElementById('chart-geo').getContext('2d');
+            const grad = ctx.createLinearGradient(200, 0, 0, 0);
+            grad.addColorStop(0, 'rgba(45,212,191,0.5)');
+            grad.addColorStop(1, 'rgba(232,121,249,0.3)');
+
+            chartInstances.geo = new Chart(ctx, {
                 type: 'bar',
                 data: {
                     labels: sorted.map(s => s[0]),
-                    datasets: [{ label: 'Received', data: sorted.map(s => s[1]),
-                        backgroundColor: 'rgba(232, 121, 249, 0.3)',
-                        borderColor: '#e879f9', borderWidth: 1
+                    datasets: [{
+                        label: 'Received',
+                        data: sorted.map(s => s[1]),
+                        backgroundColor: grad,
+                        borderColor: '#2dd4bf',
+                        borderWidth: 1,
+                        borderRadius: 4,
+                        borderSkipped: false
                     }]
                 },
                 options: {
                     indexAxis: 'y',
                     responsive: true, maintainAspectRatio: false,
                     scales: {
-                        x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: '#1c2a3a' } },
-                        y: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { display: false } }
+                        x: { ...darkScaleX, grid: { color: 'rgba(28,42,58,0.3)' } },
+                        y: { ticks: { color: '#94a3b8', font: { size: 11, family: "'IBM Plex Mono'", weight: '600' } }, grid: { display: false } }
                     },
-                    plugins: { legend: { display: false } }
+                    plugins: { legend: { display: false }, tooltip: darkTooltip }
                 }
             });
+        }
+
+        // ── Three.js 3D Globe ──
+        function build3DGlobe() {
+            const container = document.getElementById('globe-container');
+            if (!container || typeof THREE === 'undefined') return;
+
+            // Clear previous
+            if (chartInstances.globe) {
+                chartInstances.globe.dispose();
+                container.innerHTML = '';
+            }
+
+            const w = container.clientWidth || 240;
+            const h = container.clientHeight || 240;
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 1000);
+            camera.position.z = 2.6;
+
+            const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(w, h);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setClearColor(0x000000, 0);
+            container.appendChild(renderer.domElement);
+
+            // Controls
+            const controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.enableZoom = false;
+            controls.autoRotate = true;
+            controls.autoRotateSpeed = 0.8;
+
+            // Wireframe globe
+            const globeGeo = new THREE.SphereGeometry(1, 36, 36);
+            const globeMat = new THREE.MeshBasicMaterial({
+                color: 0x1c2a3a,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.3
+            });
+            const globe = new THREE.Mesh(globeGeo, globeMat);
+            scene.add(globe);
+
+            // Equator ring
+            const ringGeo = new THREE.RingGeometry(1.01, 1.02, 64);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0x2dd4bf, side: THREE.DoubleSide, transparent: true, opacity: 0.2 });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.rotation.x = Math.PI / 2;
+            scene.add(ring);
+
+            // Country coordinates (lat, lon) for plotting
+            const countryCoords = {
+                ZW: [-20, 30], ZA: [-30, 25], US: [38, -97], GB: [51, -1], CN: [35, 105],
+                AE: [24, 54], NG: [10, 8], KE: [-1, 38], MZ: [-18, 35], BW: [-22, 24],
+                ZM: [-15, 28], CD: [-4, 21], TZ: [-6, 35], IN: [20, 77], SG: [1, 104],
+                HK: [22, 114], JP: [36, 140], DE: [51, 10], CH: [47, 8], AU: [-25, 134]
+            };
+
+            function latLonToVec3(lat, lon, r) {
+                const phi = (90 - lat) * Math.PI / 180;
+                const theta = (lon + 180) * Math.PI / 180;
+                return new THREE.Vector3(
+                    -r * Math.sin(phi) * Math.cos(theta),
+                    r * Math.cos(phi),
+                    r * Math.sin(phi) * Math.sin(theta)
+                );
+            }
+
+            // Plot country dots
+            const flows = {};
+            transactions.forEach(t => {
+                const key = `${t.sender_country}-${t.receiver_country}`;
+                flows[key] = (flows[key]||0) + 1;
+            });
+
+            const dotGeo = new THREE.SphereGeometry(0.02, 8, 8);
+            const plotted = new Set();
+            Object.keys(flows).forEach(key => {
+                const [from, to] = key.split('-');
+                [from, to].forEach(c => {
+                    if (plotted.has(c) || !countryCoords[c]) return;
+                    plotted.add(c);
+                    const [lat, lon] = countryCoords[c];
+                    const pos = latLonToVec3(lat, lon, 1.01);
+                    const dotMat = new THREE.MeshBasicMaterial({ color: 0x2dd4bf });
+                    const dot = new THREE.Mesh(dotGeo, dotMat);
+                    dot.position.copy(pos);
+                    scene.add(dot);
+                });
+            });
+
+            // Draw arcs
+            Object.entries(flows).forEach(([key, count]) => {
+                const [from, to] = key.split('-');
+                if (!countryCoords[from] || !countryCoords[to]) return;
+
+                const start = latLonToVec3(countryCoords[from][0], countryCoords[from][1], 1.01);
+                const end = latLonToVec3(countryCoords[to][0], countryCoords[to][1], 1.01);
+                const mid = start.clone().add(end).multiplyScalar(0.5);
+                const dist = start.distanceTo(end);
+                mid.normalize().multiplyScalar(1 + dist * 0.3);
+
+                const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+                const points = curve.getPoints(40);
+                const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
+                const lineMat = new THREE.LineBasicMaterial({
+                    color: count > 3 ? 0xe879f9 : 0x2dd4bf,
+                    transparent: true,
+                    opacity: Math.min(0.3 + count * 0.08, 0.8)
+                });
+                scene.add(new THREE.Line(lineGeo, lineMat));
+            });
+
+            // Ambient glow
+            const glowGeo = new THREE.SphereGeometry(1.15, 32, 32);
+            const glowMat = new THREE.MeshBasicMaterial({
+                color: 0x2dd4bf,
+                transparent: true,
+                opacity: 0.04,
+                side: THREE.BackSide
+            });
+            scene.add(new THREE.Mesh(glowGeo, glowMat));
+
+            let animId;
+            function animate() {
+                animId = requestAnimationFrame(animate);
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            // Dispose helper
+            chartInstances.globe = {
+                dispose() {
+                    cancelAnimationFrame(animId);
+                    renderer.dispose();
+                    scene.traverse(obj => {
+                        if (obj.geometry) obj.geometry.dispose();
+                        if (obj.material) obj.material.dispose();
+                    });
+                }
+            };
         }
 
         // ── Tab Switching ──
