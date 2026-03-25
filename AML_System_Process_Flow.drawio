@@ -1,0 +1,331 @@
+<mxfile host="65bd71144e">
+    <diagram id="aml-process-flow" name="AML Fraud Detection – Process Flow">
+        <mxGraphModel dx="1313" dy="1020" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="1654" math="0" shadow="1">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="lane_a" value="DATA INPUT" style="text;html=1;strokeColor=none;fillColor=#dae8fc;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontStyle=1;opacity=50;" parent="1" vertex="1">
+                    <mxGeometry x="20" y="100" width="120" height="200" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane_b" value="PRE-PROCESSING" style="text;html=1;strokeColor=none;fillColor=#d5e8d4;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontStyle=1;opacity=50;" parent="1" vertex="1">
+                    <mxGeometry x="20" y="310" width="120" height="200" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane_c" value="ML FRAUD DETECTION" style="text;html=1;strokeColor=none;fillColor=#fff2cc;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontStyle=1;opacity=50;" parent="1" vertex="1">
+                    <mxGeometry x="20" y="520" width="120" height="400" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane_d" value="SANCTIONS SCREENING" style="text;html=1;strokeColor=none;fillColor=#f8cecc;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontStyle=1;opacity=50;" parent="1" vertex="1">
+                    <mxGeometry x="20" y="930" width="120" height="250" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane_e" value="RISK DECISION &amp; ACTIONS" style="text;html=1;strokeColor=none;fillColor=#e1d5e7;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontStyle=1;opacity=50;" parent="1" vertex="1">
+                    <mxGeometry x="20" y="1190" width="120" height="360" as="geometry"/>
+                </mxCell>
+                <mxCell id="title" value="AML Fraud Detection System — Process Flow" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontStyle=1;fontColor=#1a237e;" parent="1" vertex="1">
+                    <mxGeometry x="150" y="20" width="820" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_start" value="Transaction Submitted&#10;(POST /api/v1/screen)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1a237e;fontColor=#ffffff;strokeColor=#0d47a1;fontSize=11;fontStyle=1;" parent="1" vertex="1">
+                    <mxGeometry x="420" y="100" width="220" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_txn_data" value="Transaction Data&#10;• transaction_id, timestamp&#10;• amount, currency (USD/ZWL)&#10;• sender / receiver name &amp; country&#10;• transaction_type, customer_id" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;align=left;spacingLeft=8;" parent="1" vertex="1">
+                    <mxGeometry x="380" y="180" width="300" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_load_aml" value="Load / Initialise AML System&#10;(lazy — models cached in memory)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="400" y="310" width="260" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_cooldown" value="Customer on Cooldown?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="400" y="390" width="260" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_fetch_hist" value="Fetch 30-day Transaction History&#10;from SQLite DB (up to 50 records)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="400" y="500" width="260" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_features" value="Feature Engineering&#10;• Velocity (1h, 24h, 7d counts)&#10;• Amount vs customer avg ratio&#10;• Hour-of-day, is_night_time&#10;• is_structured, account_age_days&#10;• Country risk flags, KYC status" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;align=left;spacingLeft=8;" parent="1" vertex="1">
+                    <mxGeometry x="380" y="570" width="300" height="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_iso" value="Stage 1: Isolation Forest&#10;(Unsupervised Anomaly Detector)&#10;→ Produces anomaly score 0–1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="160" y="700" width="240" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_lgb" value="Stage 2: LightGBM Classifier&#10;(Supervised — trained on labelled data)&#10;→ Produces fraud probability 0–1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="700" y="700" width="240" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_rules" value="Rule-Based Checks&#10;(skipped if customer on cooldown)&#10;• Structuring: $9k–$10k&#10;• High Value: &gt;$20k / &gt;$15k&#10;• High-Risk Country (IR, KP, SY...)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=10;align=left;spacingLeft=8;" parent="1" vertex="1">
+                    <mxGeometry x="410" y="700" width="260" height="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_agree" value="Models Agree on Fraud?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="400" y="830" width="260" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_fraud_risk" value="Assign Fraud Risk Level&#10;LGB ≥ 0.8 → HIGH&#10;LGB ≥ 0.55 → MEDIUM&#10;LGB &lt; 0.55 → LOW" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;align=left;spacingLeft=8;" parent="1" vertex="1">
+                    <mxGeometry x="400" y="940" width="260" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_run_sanc" value="Run Sanctions Check?&#10;(fraud detected OR amount&gt;$5k&#10;OR high-risk country)" style="rhombus;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="400" y="1040" width="260" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_sanc_skip" value="Sanctions: SKIPPED&#10;(risk = NOT_CHECKED)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontColor=#666666;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="720" y="1055" width="180" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_fuzzy" value="Fuzzy Name Matching&#10;• Exact match (score = 100)&#10;• Fuzzy match (threshold ≥ 85%)&#10;• Phonetic match (threshold ≥ 80%)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;align=left;spacingLeft=8;" parent="1" vertex="1">
+                    <mxGeometry x="220" y="1155" width="260" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_lists" value="Sanctions Lists Checked&#10;• OFAC SDN (US)&#10;• UN Consolidated&#10;• EU Sanctions&#10;• + Additional regional lists" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;align=left;spacingLeft=8;" parent="1" vertex="1">
+                    <mxGeometry x="580" y="1155" width="220" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_sanc_match" value="Sanctions Match Found?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="400" y="1260" width="260" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_combine" value="Combine Fraud + Sanctions Results&#10;→ Compute Overall Risk Level" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="400" y="1370" width="260" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_risk_level" value="Overall Risk Level?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="400" y="1450" width="260" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_critical" value="CRITICAL&#10;🚫 Block Transaction&#10;📋 File SAR&#10;👮 Notify Law Enforcement&#10;🔒 Freeze Accounts&#10;🚨 Escalate to Compliance Officer" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#b85450;fontColor=#ffffff;strokeColor=#6c0000;fontSize=10;align=left;spacingLeft=8;" parent="1" vertex="1">
+                    <mxGeometry x="150" y="1570" width="200" height="110" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_high" value="HIGH&#10;⚠️ Hold for Tier 2 Review&#10;🔍 Enhanced Due Diligence&#10;📄 Request Documentation&#10;🔎 Investigate Fraud Patterns" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d79b00;fontColor=#ffffff;strokeColor=#a35200;fontSize=10;align=left;spacingLeft=8;" parent="1" vertex="1">
+                    <mxGeometry x="370" y="1570" width="200" height="110" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_medium" value="MEDIUM&#10;📌 Flag for Tier 1 Review&#10;👁 Monitor 48h&#10;📊 Review Txn History" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d6b656;fontColor=#333333;strokeColor=#b8860b;fontSize=10;align=left;spacingLeft=8;" parent="1" vertex="1">
+                    <mxGeometry x="590" y="1570" width="200" height="110" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_low" value="LOW&#10;✅ Approve Transaction&#10;Process Normally" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#82b366;fontColor=#ffffff;strokeColor=#3d6b21;fontSize=10;align=left;spacingLeft=8;" parent="1" vertex="1">
+                    <mxGeometry x="810" y="1570" width="180" height="110" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_analyst" value="Analyst Manual Review&#10;(Dashboard / Alert Queue)&#10;→ APPROVE or BLOCK decision&#10;→ Feedback recorded to DB&#10;→ Cooldown set if APPROVED" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;align=left;spacingLeft=8;" parent="1" vertex="1">
+                    <mxGeometry x="370" y="1710" width="270" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_db" value="Save Transaction + Alert to SQLite DB&#10;(background task)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#647687;fontColor=#ffffff;strokeColor=#314354;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="690" y="1720" width="240" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="n_end" value="Response Returned to Client&#10;(ScreeningResponse JSON)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1a237e;fontColor=#ffffff;strokeColor=#0d47a1;fontSize=11;fontStyle=1;" parent="1" vertex="1">
+                    <mxGeometry x="410" y="1825" width="240" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="legend_title" value="LEGEND" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontStyle=1;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="900" y="110" width="120" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="legend_proc" value="Process Step" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="900" y="140" width="120" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="legend_dec" value="Decision" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="900" y="185" width="120" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="legend_ml" value="ML / AI Model" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="900" y="250" width="120" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="legend_sanc" value="Sanctions Module" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="900" y="295" width="120" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="legend_out" value="Risk Outcome" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="900" y="340" width="120" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="legend_db" value="Database / Storage" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#647687;fontColor=#ffffff;strokeColor=#314354;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="900" y="385" width="120" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="e1" parent="1" source="n_start" target="n_txn_data" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e2" parent="1" source="n_txn_data" target="n_load_aml" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e3" parent="1" source="n_load_aml" target="n_cooldown" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e4" value="No (proceed)" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;" parent="1" source="n_cooldown" target="n_fetch_hist" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e4b" value="Yes → rules skipped" style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;dashed=1;strokeColor=#d79b00;" parent="1" source="n_cooldown" target="n_rules" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="730" y="430"/>
+                            <mxPoint x="730" y="750"/>
+                            <mxPoint x="640" y="750"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e5" parent="1" source="n_fetch_hist" target="n_features" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e6" style="exitX=0;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="n_features" target="n_iso" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="380" y="695"/>
+                            <mxPoint x="340" y="695"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e7" style="exitX=1;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="n_features" target="n_lgb" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="680" y="695"/>
+                            <mxPoint x="720" y="695"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e8" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="n_features" target="n_rules" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e9" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="n_iso" target="n_agree" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="340" y="830"/>
+                            <mxPoint x="340" y="870"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e10" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="n_lgb" target="n_agree" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="720" y="830"/>
+                            <mxPoint x="720" y="870"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e11" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="n_rules" target="n_agree" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e12" value="Yes / Determined" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;" parent="1" source="n_agree" target="n_fraud_risk" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e12b" value="No → LightGBM wins" style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;dashed=1;strokeColor=#666666;" parent="1" source="n_agree" target="n_fraud_risk" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="750" y="870"/>
+                            <mxPoint x="750" y="975"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e13" parent="1" source="n_fraud_risk" target="n_run_sanc" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e14" value="No" style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="n_run_sanc" target="n_sanc_skip" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e15" value="Yes" style="exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="n_run_sanc" target="n_fuzzy" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="280" y="1085"/>
+                            <mxPoint x="350" y="1085"/>
+                            <mxPoint x="350" y="1155"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e16" style="exitX=1;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="n_run_sanc" target="n_lists" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="760" y="1040"/>
+                            <mxPoint x="760" y="1120"/>
+                            <mxPoint x="690" y="1120"/>
+                            <mxPoint x="690" y="1155"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e17" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="n_fuzzy" target="n_sanc_match" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="350" y="1270"/>
+                            <mxPoint x="350" y="1300"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e18" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="n_lists" target="n_sanc_match" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="690" y="1270"/>
+                            <mxPoint x="690" y="1300"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e18b" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;dashed=1;strokeColor=#999999;" parent="1" source="n_sanc_skip" target="n_combine" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="810" y="1395"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e19" value="Yes (Match)" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;strokeColor=#b85450;fontColor=#b85450;" parent="1" source="n_sanc_match" target="n_combine" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e20" value="No Match" style="exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="n_sanc_match" target="n_combine" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="310" y="1300"/>
+                            <mxPoint x="310" y="1395"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e21" parent="1" source="n_combine" target="n_risk_level" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e22" value="CRITICAL" style="exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#b85450;fontColor=#b85450;fontStyle=1;" parent="1" source="n_risk_level" target="n_critical" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="310" y="1490"/>
+                            <mxPoint x="250" y="1490"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e23" value="HIGH" style="exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#d79b00;fontColor=#d79b00;fontStyle=1;" parent="1" source="n_risk_level" target="n_high" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e24" value="MEDIUM" style="exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#d6b656;fontColor=#8a6d00;fontStyle=1;" parent="1" source="n_risk_level" target="n_medium" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e25" value="LOW" style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#82b366;fontColor=#3d6b21;fontStyle=1;" parent="1" source="n_risk_level" target="n_low" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="820" y="1490"/>
+                            <mxPoint x="900" y="1490"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e26a" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="n_critical" target="n_analyst" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="250" y="1760"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e26b" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" parent="1" source="n_high" target="n_analyst" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="470" y="1730"/>
+                            <mxPoint x="437" y="1800"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e26c" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=1;entryDx=0;entryDy=0;" parent="1" source="n_medium" target="n_analyst" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="690" y="1730"/>
+                            <mxPoint x="572" y="1800"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e27" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="n_low" target="n_db" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="900" y="1745"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e28" style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="n_analyst" target="n_db" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e29" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="n_db" target="n_end" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="810" y="1855"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e30" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="n_analyst" target="n_end" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="505" y="1855"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="caption" value="Figure: AML Fraud Detection System — End-to-End Process Flow" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontStyle=3;fontColor=#1a237e;" parent="1" vertex="1">
+                    <mxGeometry x="150" y="1900" width="500" height="20" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

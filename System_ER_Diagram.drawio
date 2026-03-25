@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2024-03-20T12:00:00.000Z" agent="Mozilla/5.0" version="24.0.0" type="device">
+  <diagram id="SystemDiagram" name="UML-ER">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        
+        <!-- Athlete -->
+        <mxCell id="athlete" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;b&gt;(E) Athlete&lt;/b&gt;&lt;/div&gt;&lt;hr&gt;&amp;bull; &lt;u&gt;athlete_id : int &amp;laquo;PK&amp;raquo;&lt;/u&gt;&lt;hr&gt;name : string&lt;br&gt;email : string&lt;br&gt;password : string&lt;br&gt;height : float&lt;br&gt;weight : float" style="shape=rect;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=5;spacingRight=5;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="250" y="80" width="180" height="150" as="geometry" />
+        </mxCell>
+
+        <!-- Coach -->
+        <mxCell id="coach" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;b&gt;(E) Coach&lt;/b&gt;&lt;/div&gt;&lt;hr&gt;&amp;bull; &lt;u&gt;coach_id : int &amp;laquo;PK&amp;raquo;&lt;/u&gt;&lt;hr&gt;name : string&lt;br&gt;email : string&lt;br&gt;password : string" style="shape=rect;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=5;spacingRight=5;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="500" y="80" width="160" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Throw -->
+        <mxCell id="throw" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;b&gt;(E) Throw&lt;/b&gt;&lt;/div&gt;&lt;hr&gt;&amp;bull; &lt;u&gt;throw_id : int &amp;laquo;PK&amp;raquo;&lt;/u&gt;&lt;hr&gt;athlete_id : int &amp;laquo;FK&amp;raquo;&lt;br&gt;video_path : string&lt;br&gt;date_uploaded : datetime&lt;br&gt;angle : float&lt;br&gt;velocity : float" style="shape=rect;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=5;spacingRight=5;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="150" y="300" width="190" height="150" as="geometry" />
+        </mxCell>
+
+        <!-- Chat -->
+        <mxCell id="chat" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;b&gt;(E) Chat&lt;/b&gt;&lt;/div&gt;&lt;hr&gt;&amp;bull; &lt;u&gt;chat_id : int &amp;laquo;PK&amp;raquo;&lt;/u&gt;&lt;hr&gt;athlete_id : int &amp;laquo;FK&amp;raquo;&lt;br&gt;coach_id : int &amp;laquo;FK&amp;raquo;&lt;br&gt;message : text&lt;br&gt;timestamp : datetime" style="shape=rect;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=5;spacingRight=5;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="450" y="300" width="180" height="140" as="geometry" />
+        </mxCell>
+
+        <!-- Analysis -->
+        <mxCell id="analysis" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;b&gt;(E) Analysis&lt;/b&gt;&lt;/div&gt;&lt;hr&gt;&amp;bull; &lt;u&gt;analysis_id : int &amp;laquo;PK&amp;raquo;&lt;/u&gt;&lt;hr&gt;throw_id : int &amp;laquo;FK&amp;raquo;&lt;br&gt;ideal_angle : float&lt;br&gt;deviation : float&lt;br&gt;comments : text" style="shape=rect;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=5;spacingRight=5;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="150" y="520" width="190" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Feedback -->
+        <mxCell id="feedback" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;b&gt;(E) Feedback&lt;/b&gt;&lt;/div&gt;&lt;hr&gt;&amp;bull; &lt;u&gt;feedback_id : int &amp;laquo;PK&amp;raquo;&lt;/u&gt;&lt;hr&gt;throw_id : int &amp;laquo;FK&amp;raquo;&lt;br&gt;coach_id : int &amp;laquo;FK&amp;raquo;&lt;br&gt;message : text&lt;br&gt;timestamp : datetime" style="shape=rect;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=5;spacingRight=5;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="450" y="520" width="180" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Athlete to Throw (uploads) -->
+        <mxCell id="edge1" value="uploads" style="endArrow=ERzeroToMany;startArrow=ERmandOne;html=1;rounded=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=0;exitY=1;exitDx=0;exitDy=0;endFill=0;startFill=0;" edge="1" parent="1" source="athlete" target="throw">
+          <mxGeometry x="-0.4" y="20" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Athlete to Chat (participates) -->
+        <mxCell id="edge2" value="participates" style="endArrow=ERzeroToMany;startArrow=ERmandOne;html=1;rounded=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;exitX=0.75;exitY=1;exitDx=0;exitDy=0;endFill=0;startFill=0;" edge="1" parent="1" source="athlete" target="chat">
+          <mxGeometry x="-0.4" y="20" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Coach to Chat (participates) -->
+        <mxCell id="edge3" value="participates" style="endArrow=ERzeroToMany;startArrow=ERmandOne;html=1;rounded=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;endFill=0;startFill=0;" edge="1" parent="1" source="coach" target="chat">
+          <mxGeometry x="-0.4" y="-20" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Coach to Feedback (gives) -->
+        <mxCell id="edge4" value="gives" style="endArrow=ERzeroToMany;startArrow=ERmandOne;html=1;rounded=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;endFill=0;startFill=0;edgeStyle=orthogonalEdgeStyle;curved=1;" edge="1" parent="1" source="coach" target="feedback">
+          <mxGeometry x="0.2" y="20" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="700" y="145" />
+              <mxPoint x="700" y="585" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Throw to Analysis (has) -->
+        <mxCell id="edge5" value="has" style="endArrow=ERmandOne;startArrow=ERmandOne;html=1;rounded=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;endFill=0;startFill=0;" edge="1" parent="1" source="throw" target="analysis">
+          <mxGeometry x="-0.5" y="20" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Throw to Feedback (receives) -->
+        <mxCell id="edge6" value="receives" style="endArrow=ERzeroToMany;startArrow=ERmandOne;html=1;rounded=0;entryX=0;entryY=0;entryDx=0;entryDy=0;exitX=1;exitY=1;exitDx=0;exitDy=0;endFill=0;startFill=0;" edge="1" parent="1" source="throw" target="feedback">
+          <mxGeometry x="-0.4" y="20" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

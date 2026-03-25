@@ -1,0 +1,304 @@
+<mxfile host="app.diagrams.net">
+    <diagram id="AML-Simple-Sequence" name="AML Sequence Diagram">
+        <mxGraphModel dx="1800" dy="1400" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1600" pageHeight="2000" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+
+                <!-- ============================================ -->
+                <!-- ACTORS / PARTICIPANTS (top boxes)            -->
+                <!-- ============================================ -->
+
+                <!-- Actor: Compliance Analyst (stick figure) -->
+                <mxCell id="actor1" value="Compliance&#xa;Analyst" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=11;" vertex="1" parent="1">
+                    <mxGeometry x="60" y="30" width="30" height="50" as="geometry"/>
+                </mxCell>
+
+                <!-- Participant: Dashboard UI -->
+                <mxCell id="p_dash" value="Dashboard UI" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+                    <mxGeometry x="170" y="40" width="110" height="35" as="geometry"/>
+                </mxCell>
+
+                <!-- Participant: FastAPI Server -->
+                <mxCell id="p_api" value="FastAPI Server" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+                    <mxGeometry x="370" y="40" width="110" height="35" as="geometry"/>
+                </mxCell>
+
+                <!-- Participant: Fraud Detector -->
+                <mxCell id="p_fraud" value="Hybrid Fraud&#xa;Detector" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+                    <mxGeometry x="570" y="40" width="110" height="35" as="geometry"/>
+                </mxCell>
+
+                <!-- Participant: Sanctions Matcher -->
+                <mxCell id="p_sanc" value="Sanctions&#xa;Matcher" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+                    <mxGeometry x="770" y="40" width="110" height="35" as="geometry"/>
+                </mxCell>
+
+                <!-- Participant: Database -->
+                <mxCell id="p_db" value="Database" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+                    <mxGeometry x="970" y="40" width="110" height="35" as="geometry"/>
+                </mxCell>
+
+                <!-- ============================================ -->
+                <!-- LIFELINES (vertical dashed lines)            -->
+                <!-- ============================================ -->
+                <mxCell id="ll1" value="" style="endArrow=none;dashed=1;html=1;dashPattern=3 3;strokeColor=#999999;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="75" y="100" as="sourcePoint"/>
+                        <mxPoint x="75" y="1320" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="ll2" value="" style="endArrow=none;dashed=1;html=1;dashPattern=3 3;strokeColor=#999999;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="225" y="75" as="sourcePoint"/>
+                        <mxPoint x="225" y="1320" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="ll3" value="" style="endArrow=none;dashed=1;html=1;dashPattern=3 3;strokeColor=#999999;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="425" y="75" as="sourcePoint"/>
+                        <mxPoint x="425" y="1320" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="ll4" value="" style="endArrow=none;dashed=1;html=1;dashPattern=3 3;strokeColor=#999999;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="625" y="75" as="sourcePoint"/>
+                        <mxPoint x="625" y="1320" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="ll5" value="" style="endArrow=none;dashed=1;html=1;dashPattern=3 3;strokeColor=#999999;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="825" y="75" as="sourcePoint"/>
+                        <mxPoint x="825" y="1320" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="ll6" value="" style="endArrow=none;dashed=1;html=1;dashPattern=3 3;strokeColor=#999999;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="1025" y="75" as="sourcePoint"/>
+                        <mxPoint x="1025" y="1320" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- ============================================ -->
+                <!-- SECTION 1: Transaction Screening Flow        -->
+                <!-- ============================================ -->
+                <mxCell id="sec1" value="Transaction Screening Flow" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E8E0F0;strokeColor=#9673A6;fontColor=#333333;fontSize=12;fontStyle=1;align=center;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="115" width="1070" height="28" as="geometry"/>
+                </mxCell>
+
+                <!-- 1. Analyst -> Dashboard: Submit transaction -->
+                <mxCell id="m1" value="Submit transaction" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="75" y="170" as="sourcePoint"/>
+                        <mxPoint x="225" y="170" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 2. Dashboard -> API: POST /api/v1/screen -->
+                <mxCell id="m2" value="POST /api/v1/screen" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="225" y="210" as="sourcePoint"/>
+                        <mxPoint x="425" y="210" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 3. API -> Fraud Detector: predict(transaction) -->
+                <mxCell id="m3" value="predict(transaction)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="425" y="250" as="sourcePoint"/>
+                        <mxPoint x="625" y="250" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 4. Fraud Detector -> API: Return fraud score + risk level -->
+                <mxCell id="m4" value="Return fraud score + risk level" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="625" y="290" as="sourcePoint"/>
+                        <mxPoint x="425" y="290" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 5. API -> Sanctions: screen_entity(name) -->
+                <mxCell id="m5" value="screen_entity(name)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="425" y="330" as="sourcePoint"/>
+                        <mxPoint x="825" y="330" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 6. Sanctions -> API: Return sanctions result -->
+                <mxCell id="m6" value="Return sanctions result" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="825" y="370" as="sourcePoint"/>
+                        <mxPoint x="425" y="370" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 7. API -> Database: Save transaction + alert -->
+                <mxCell id="m7" value="Save transaction + alert" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="425" y="410" as="sourcePoint"/>
+                        <mxPoint x="1025" y="410" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 8. Database -> API: Return confirmation -->
+                <mxCell id="m8" value="Return confirmation" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="1025" y="450" as="sourcePoint"/>
+                        <mxPoint x="425" y="450" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 9. API -> Dashboard: Return screening response -->
+                <mxCell id="m9" value="Return screening response" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="425" y="490" as="sourcePoint"/>
+                        <mxPoint x="225" y="490" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 10. Dashboard -> Analyst: Display risk result -->
+                <mxCell id="m10" value="Display risk result" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="225" y="530" as="sourcePoint"/>
+                        <mxPoint x="75" y="530" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- ============================================ -->
+                <!-- SECTION 2: Alert Review Flow                 -->
+                <!-- ============================================ -->
+                <mxCell id="sec2" value="Alert Review Flow" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E8E0F0;strokeColor=#9673A6;fontColor=#333333;fontSize=12;fontStyle=1;align=center;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="570" width="1070" height="28" as="geometry"/>
+                </mxCell>
+
+                <!-- 11. Analyst -> Dashboard: View alerts -->
+                <mxCell id="m11" value="View alerts" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="75" y="625" as="sourcePoint"/>
+                        <mxPoint x="225" y="625" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 12. Dashboard -> API: GET /api/v1/alerts -->
+                <mxCell id="m12" value="GET /api/v1/alerts" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="225" y="665" as="sourcePoint"/>
+                        <mxPoint x="425" y="665" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 13. API -> Database: Fetch alerts -->
+                <mxCell id="m13" value="Fetch alerts" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="425" y="705" as="sourcePoint"/>
+                        <mxPoint x="1025" y="705" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 14. Database -> API: Return alerts data -->
+                <mxCell id="m14" value="Return alerts data" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="1025" y="745" as="sourcePoint"/>
+                        <mxPoint x="425" y="745" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 15. API -> Dashboard: Display alerts list -->
+                <mxCell id="m15" value="Return alerts list" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="425" y="785" as="sourcePoint"/>
+                        <mxPoint x="225" y="785" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 16. Dashboard -> Analyst: Display alerts -->
+                <mxCell id="m16" value="Display alerts to analyst" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="225" y="825" as="sourcePoint"/>
+                        <mxPoint x="75" y="825" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- ============================================ -->
+                <!-- SECTION 3: Report Export Flow                -->
+                <!-- ============================================ -->
+                <mxCell id="sec3" value="Report Export Flow" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E8E0F0;strokeColor=#9673A6;fontColor=#333333;fontSize=12;fontStyle=1;align=center;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="870" width="1070" height="28" as="geometry"/>
+                </mxCell>
+
+                <!-- 17. Analyst -> Dashboard: Export report -->
+                <mxCell id="m17" value="Export report" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="75" y="925" as="sourcePoint"/>
+                        <mxPoint x="225" y="925" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 18. Dashboard -> API: POST /api/v1/reports/export -->
+                <mxCell id="m18" value="POST /api/v1/reports/export" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="225" y="965" as="sourcePoint"/>
+                        <mxPoint x="425" y="965" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 19. API -> Database: Fetch transaction data -->
+                <mxCell id="m19" value="Fetch transaction data" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="425" y="1005" as="sourcePoint"/>
+                        <mxPoint x="1025" y="1005" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 20. Database -> API: Return data -->
+                <mxCell id="m20" value="Return data" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="1025" y="1045" as="sourcePoint"/>
+                        <mxPoint x="425" y="1045" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 21. API -> Dashboard: Return report file -->
+                <mxCell id="m21" value="Return report file (Excel/CSV/PDF)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="425" y="1085" as="sourcePoint"/>
+                        <mxPoint x="225" y="1085" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 22. Dashboard -> Analyst: Download report -->
+                <mxCell id="m22" value="Download report" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=10;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="225" y="1125" as="sourcePoint"/>
+                        <mxPoint x="75" y="1125" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- ============================================ -->
+                <!-- BOTTOM PARTICIPANT BOXES (mirror of top)     -->
+                <!-- ============================================ -->
+                <mxCell id="actor1b" value="Compliance&#xa;Analyst" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=11;" vertex="1" parent="1">
+                    <mxGeometry x="60" y="1330" width="30" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="p_dash_b" value="Dashboard UI" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+                    <mxGeometry x="170" y="1340" width="110" height="35" as="geometry"/>
+                </mxCell>
+                <mxCell id="p_api_b" value="FastAPI Server" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+                    <mxGeometry x="370" y="1340" width="110" height="35" as="geometry"/>
+                </mxCell>
+                <mxCell id="p_fraud_b" value="Hybrid Fraud&#xa;Detector" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+                    <mxGeometry x="570" y="1340" width="110" height="35" as="geometry"/>
+                </mxCell>
+                <mxCell id="p_sanc_b" value="Sanctions&#xa;Matcher" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+                    <mxGeometry x="770" y="1340" width="110" height="35" as="geometry"/>
+                </mxCell>
+                <mxCell id="p_db_b" value="Database" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+                    <mxGeometry x="970" y="1340" width="110" height="35" as="geometry"/>
+                </mxCell>
+
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

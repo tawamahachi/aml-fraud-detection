@@ -1,0 +1,445 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-03-20T12:18:00.000Z" agent="Antigravity" version="21.0.0" type="device">
+  <diagram id="aml-architecture" name="AML System Architecture">
+    <mxGraphModel dx="1400" dy="800" grid="0" gridSize="10" guides="0" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="800" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <!--  TITLE                                                       -->
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <mxCell id="title" value="4.3 Solution Architecture"
+          style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=18;fontStyle=1;"
+          vertex="1" parent="1">
+          <mxGeometry x="30" y="20" width="400" height="30" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <!--  BOUNDARY BOX 1 – CLIENT LAYER  (blue border)              -->
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <mxCell id="box_client" value="Client Layer"
+          style="swimlane;startSize=22;fillColor=none;strokeColor=#0050ef;strokeWidth=2;fontSize=11;fontStyle=1;fontColor=#0050ef;align=left;spacingLeft=8;"
+          vertex="1" parent="1">
+          <mxGeometry x="190" y="70" width="280" height="500" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <!--  BOUNDARY BOX 2 – API / BACKEND  (pink/red border)         -->
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <mxCell id="box_api" value="API / Backend"
+          style="swimlane;startSize=22;fillColor=none;strokeColor=#d80073;strokeWidth=2;fontSize=11;fontStyle=1;fontColor=#d80073;align=left;spacingLeft=8;"
+          vertex="1" parent="1">
+          <mxGeometry x="510" y="70" width="640" height="500" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <!--  ACTORS  (left – circles, same style as reference)         -->
+        <!-- ═══════════════════════════════════════════════════════════ -->
+
+        <!-- Actor: Client / Transaction Source -->
+        <mxCell id="actor_client" value="Client /&#xa;Transaction&#xa;Source"
+          style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFE6CC;strokeColor=#d79b00;fontSize=10;fontStyle=0;"
+          vertex="1" parent="1">
+          <mxGeometry x="50" y="130" width="100" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Actor: Compliance Analyst -->
+        <mxCell id="actor_analyst" value="Compliance&#xa;Analyst"
+          style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFE6CC;strokeColor=#d79b00;fontSize=10;fontStyle=0;"
+          vertex="1" parent="1">
+          <mxGeometry x="50" y="390" width="100" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <!--  CLIENT LAYER COMPONENTS  (inside blue box)                -->
+        <!-- ═══════════════════════════════════════════════════════════ -->
+
+        <!-- Web Dashboard -->
+        <mxCell id="c_dashboard" value="Web Dashboard&#xa;(aml_monitor.html)"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;"
+          vertex="1" parent="box_client">
+          <mxGeometry x="50" y="60" width="180" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- Manual Submit Form -->
+        <mxCell id="c_submit" value="Manual Submit Form&#xa;(manual_submit.html)"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;"
+          vertex="1" parent="box_client">
+          <mxGeometry x="50" y="145" width="180" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- Alert Queue UI -->
+        <mxCell id="c_alerts" value="Alert Queue UI&#xa;(Live Feed / Filters)"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;"
+          vertex="1" parent="box_client">
+          <mxGeometry x="50" y="230" width="180" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- Report Export UI -->
+        <mxCell id="c_reports" value="Report Export&#xa;(Excel / CSV / PDF)"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;"
+          vertex="1" parent="box_client">
+          <mxGeometry x="50" y="315" width="180" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- Watchlist Browser -->
+        <mxCell id="c_watchlist" value="Watchlist Browser&#xa;(Sanctions List Viewer)"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;"
+          vertex="1" parent="box_client">
+          <mxGeometry x="50" y="400" width="180" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <!--  API / BACKEND COMPONENTS  (inside pink box)               -->
+        <!-- ═══════════════════════════════════════════════════════════ -->
+
+        <!-- FastAPI Server -->
+        <mxCell id="b_fastapi" value="FastAPI Server&#xa;(main.py · Uvicorn)"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;fontStyle=1;"
+          vertex="1" parent="box_api">
+          <mxGeometry x="30" y="130" width="160" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Feature Engineering -->
+        <mxCell id="b_features" value="Feature Engineering&#xa;(feature_engineering.py)"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;"
+          vertex="1" parent="box_api">
+          <mxGeometry x="240" y="60" width="160" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- Isolation Forest -->
+        <mxCell id="b_iso" value="Isolation Forest&#xa;(isolation_forest_detector.py)"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;"
+          vertex="1" parent="box_api">
+          <mxGeometry x="240" y="145" width="160" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- LightGBM -->
+        <mxCell id="b_lgb" value="LightGBM Classifier&#xa;(lightgbm_classifier.py)"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;"
+          vertex="1" parent="box_api">
+          <mxGeometry x="240" y="230" width="160" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- Rule Engine -->
+        <mxCell id="b_rules" value="Rule-Based Engine&#xa;(structuring, high-value,&#xa;country risk)"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;"
+          vertex="1" parent="box_api">
+          <mxGeometry x="240" y="315" width="160" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Hybrid Predictor -->
+        <mxCell id="b_hybrid" value="Hybrid Predictor&#xa;(hybrid_predictor.py)"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;fontStyle=1;"
+          vertex="1" parent="box_api">
+          <mxGeometry x="240" y="400" width="160" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- Sanctions Matcher -->
+        <mxCell id="b_matcher" value="Sanctions Matcher&#xa;(sanctions_matcher.py&#xa;Fuzzy / Phonetic / Exact)"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;"
+          vertex="1" parent="box_api">
+          <mxGeometry x="450" y="60" width="160" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Sanctions API Client -->
+        <mxCell id="b_sanc_api" value="Sanctions API Client&#xa;(sanctions_api_client.py)"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;"
+          vertex="1" parent="box_api">
+          <mxGeometry x="450" y="155" width="160" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- Integrated AML System -->
+        <mxCell id="b_integrated" value="Integrated AML System&#xa;(integrated_screening.py)"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;fontStyle=1;"
+          vertex="1" parent="box_api">
+          <mxGeometry x="450" y="240" width="160" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- Database -->
+        <mxCell id="b_db" value="SQLite Database&#xa;(database.py)&#xa;Transactions · Alerts&#xa;Feedback · Cooldowns"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#647687;fontColor=#ffffff;strokeColor=#314354;fontSize=10;"
+          vertex="1" parent="box_api">
+          <mxGeometry x="450" y="330" width="160" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- ML Models Storage -->
+        <mxCell id="b_models" value="ML Models Store&#xa;(data/models/)&#xa;isolation_forest.pkl&#xa;lightgbm.pkl · features.pkl"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#647687;fontColor=#ffffff;strokeColor=#314354;fontSize=10;"
+          vertex="1" parent="box_api">
+          <mxGeometry x="450" y="415" width="160" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- Sanctions Lists Storage -->
+        <mxCell id="b_sanc_list" value="Sanctions Lists&#xa;(data/sanctions_lists/)&#xa;master_sanctions_list.csv&#xa;OFAC · UN · EU"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#647687;fontColor=#ffffff;strokeColor=#314354;fontSize=10;"
+          vertex="1" parent="box_api">
+          <mxGeometry x="30" y="360" width="160" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- Feedback / Retraining -->
+        <mxCell id="b_retrain" value="Feedback Loop&#xa;(retrain_from_feedback.py)&#xa;Analyst labels → retrain"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=10;"
+          vertex="1" parent="box_api">
+          <mxGeometry x="30" y="450" width="160" height="55" as="geometry" />
+        </mxCell>
+
+
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <!--  EDGES – ACTORS → CLIENT LAYER                             -->
+        <!-- ═══════════════════════════════════════════════════════════ -->
+
+        <!-- Client → Dashboard -->
+        <mxCell id="e_a1" value="Uses" edge="1" source="actor_client" target="c_dashboard" parent="1"
+          style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=9;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Client → Submit Form -->
+        <mxCell id="e_a2" value="Uses" edge="1" source="actor_client" target="c_submit" parent="1"
+          style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=9;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="165" y="170" />
+              <mxPoint x="165" y="212" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Analyst → Alert Queue -->
+        <mxCell id="e_a3" value="Uses" edge="1" source="actor_analyst" target="c_alerts" parent="1"
+          style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=9;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="165" y="430" />
+              <mxPoint x="165" y="348" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Analyst → Watchlist -->
+        <mxCell id="e_a4" value="Uses" edge="1" source="actor_analyst" target="c_watchlist" parent="1"
+          style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=9;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="165" y="430" />
+              <mxPoint x="165" y="468" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <!--  EDGES – CLIENT LAYER → FastAPI                            -->
+        <!-- ═══════════════════════════════════════════════════════════ -->
+
+        <!-- Dashboard → FastAPI (GET /api/v1/recent-transactions) -->
+        <mxCell id="e_c1" value="GET /recent-transactions" edge="1" source="c_dashboard" target="b_fastapi" parent="1"
+          style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;fontSize=9;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="480" y="105" />
+              <mxPoint x="480" y="175" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Submit Form → FastAPI (POST /api/v1/screen) -->
+        <mxCell id="e_c2" value="POST /screen" edge="1" source="c_submit" target="b_fastapi" parent="1"
+          style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=9;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="480" y="213" />
+              <mxPoint x="480" y="188" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Alert Queue → FastAPI -->
+        <mxCell id="e_c3" value="GET /alerts" edge="1" source="c_alerts" target="b_fastapi" parent="1"
+          style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.7;entryDx=0;entryDy=0;fontSize=9;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="480" y="298" />
+              <mxPoint x="480" y="202" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Reports → FastAPI -->
+        <mxCell id="e_c4" value="POST /reports/export" edge="1" source="c_reports" target="b_fastapi" parent="1"
+          style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.9;entryDx=0;entryDy=0;fontSize=9;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="480" y="383" />
+              <mxPoint x="480" y="213" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <!--  EDGES – INTERNAL API FLOW                                 -->
+        <!-- ═══════════════════════════════════════════════════════════ -->
+
+        <!-- FastAPI → Feature Engineering -->
+        <mxCell id="e_i1" value="Transaction Data" edge="1" source="b_fastapi" target="b_features" parent="box_api"
+          style="exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=9;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Feature Engineering → Isolation Forest -->
+        <mxCell id="e_i2" value="" edge="1" source="b_features" target="b_iso" parent="box_api"
+          style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=9;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Feature Engineering → LightGBM -->
+        <mxCell id="e_i3" value="" edge="1" source="b_features" target="b_lgb" parent="box_api"
+          style="exitX=1;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=9;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="128" />
+              <mxPoint x="420" y="230" />
+              <mxPoint x="320" y="230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ISO → Hybrid Predictor -->
+        <mxCell id="e_i4" value="Anomaly Score" edge="1" source="b_iso" target="b_hybrid" parent="box_api"
+          style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=9;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="320" y="310" />
+              <mxPoint x="320" y="400" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- LGB → Hybrid Predictor -->
+        <mxCell id="e_i5" value="Fraud Prob." edge="1" source="b_lgb" target="b_hybrid" parent="box_api"
+          style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=9;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Rules → Hybrid Predictor -->
+        <mxCell id="e_i6" value="Rule Flags" edge="1" source="b_rules" target="b_hybrid" parent="box_api"
+          style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=9;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="320" y="390" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Hybrid → Integrated AML -->
+        <mxCell id="e_i7" value="Fraud Result" edge="1" source="b_hybrid" target="b_integrated" parent="box_api"
+          style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=9;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="430" y="422" />
+              <mxPoint x="430" y="262" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Sanctions Matcher → Integrated AML -->
+        <mxCell id="e_i8" value="Match Result" edge="1" source="b_matcher" target="b_integrated" parent="box_api"
+          style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=9;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Sanctions API Client → Sanctions Matcher -->
+        <mxCell id="e_i9" value="List Data" edge="1" source="b_sanc_api" target="b_matcher" parent="box_api"
+          style="exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;fontSize=9;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- FastAPI → Sanctions Matcher (trigger) -->
+        <mxCell id="e_i10" value="Screen Request" edge="1" source="b_fastapi" target="b_matcher" parent="box_api"
+          style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=9;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="215" y="155" />
+              <mxPoint x="430" y="155" />
+              <mxPoint x="430" y="87" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Integrated AML → DB -->
+        <mxCell id="e_i11" value="Store Results" edge="1" source="b_integrated" target="b_db" parent="box_api"
+          style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=9;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Integrated AML → ML Models -->
+        <mxCell id="e_i12" value="Read Models" edge="1" source="b_integrated" target="b_models" parent="box_api"
+          style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=9;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="530" y="310" />
+              <mxPoint x="530" y="415" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Sanctions List → Sanctions API Client -->
+        <mxCell id="e_i13" value="Cache / Read" edge="1" source="b_sanc_list" target="b_sanc_api" parent="box_api"
+          style="exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=9;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="230" y="374" />
+              <mxPoint x="430" y="374" />
+              <mxPoint x="430" y="178" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- DB → Feedback Retrain -->
+        <mxCell id="e_i14" value="Analyst Labels" edge="1" source="b_db" target="b_retrain" parent="box_api"
+          style="exitX=0;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;fontSize=9;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="460" y="405" />
+              <mxPoint x="210" y="405" />
+              <mxPoint x="210" y="478" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Retrain → ML Models -->
+        <mxCell id="e_i15" value="Updated Models" edge="1" source="b_retrain" target="b_models" parent="box_api"
+          style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=1;entryDx=0;entryDy=0;fontSize=9;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="430" y="478" />
+              <mxPoint x="450" y="480" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- FastAPI → Response back to client -->
+        <mxCell id="e_resp" value="Analysis Results" edge="1" source="b_fastapi" target="c_dashboard" parent="1"
+          style="exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;fontSize=9;strokeColor=#0050ef;fontColor=#0050ef;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="490" y="198" />
+              <mxPoint x="490" y="105" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <!--  CAPTION                                                    -->
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <mxCell id="caption" value="Figure 3 Solution Architecture"
+          style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#0050ef;"
+          vertex="1" parent="1">
+          <mxGeometry x="30" y="620" width="350" height="20" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

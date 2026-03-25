@@ -1,136 +1,167 @@
 <mxfile host="65bd71144e">
-    <diagram id="AML-Class" name="AML Class Diagram">
-        <mxGraphModel dx="1400" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1200" math="0" shadow="0">
+    <diagram id="aml-class" name="UML Class Diagram">
+        <mxGraphModel dx="1288" dy="816" grid="0" gridSize="10" guides="0" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
-
-                <!-- DATA MODELS -->
-                <mxCell id="pkg_models" value="api.models" style="shape=folder;fontStyle=1;spacingTop=10;tabWidth=40;tabHeight=14;tabPosition=left;html=1;whiteSpace=wrap;" vertex="1" parent="1">
-                    <mxGeometry x="40" y="40" width="340" height="400" as="geometry"/>
+                <mxCell id="t1" value="4.4.2 UML- Class Diagram" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=13;fontStyle=1;" parent="1" vertex="1">
+                    <mxGeometry x="10" y="10" width="300" height="18" as="geometry"/>
                 </mxCell>
-                
-                <mxCell id="TransactionRequest" value="TransactionRequest" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="pkg_models">
-                    <mxGeometry x="20" y="40" width="300" height="200" as="geometry"/>
+                <mxCell id="cls_txn" value="Transaction" style="swimlane;fontStyle=1;align=center;startSize=26;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="30" y="60" width="220" height="145" as="geometry"/>
                 </mxCell>
-                <mxCell id="tr_attr" value="+ transaction_id: str&#10;+ customer_id: str&#10;+ amount: float&#10;+ currency: str&#10;+ transaction_type: str&#10;+ sender_country: str&#10;+ receiver_country: str&#10;+ sender_name: Optional[str]&#10;+ receiver_name: Optional[str]&#10;+ timestamp: datetime" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" vertex="1" parent="TransactionRequest">
-                    <mxGeometry y="26" width="300" height="174" as="geometry"/>
+                <mxCell id="cls_txn_a" value="- id: String&#10;- amount: Float&#10;- currency: String&#10;- sender_account: String&#10;- destination_country: String&#10;- timestamp: DateTime" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontSize=9;" parent="cls_txn" vertex="1">
+                    <mxGeometry y="26" width="220" height="72" as="geometry"/>
                 </mxCell>
-
-                <mxCell id="FraudResult" value="FraudResult" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="pkg_models">
-                    <mxGeometry x="20" y="260" width="300" height="120" as="geometry"/>
+                <mxCell id="cls_txn_m" value="+ to_dict(): Dict&#10;+ get_risk_flags(): List" style="text;strokeColor=none;fillColor=#E8F4FB;align=left;verticalAlign=top;spacingLeft=6;fontSize=9;border=1;" parent="cls_txn" vertex="1">
+                    <mxGeometry y="98" width="220" height="47" as="geometry"/>
                 </mxCell>
-                <mxCell id="fr_attr" value="+ is_fraud: bool&#10;+ confidence: float&#10;+ risk_level: str&#10;+ isolation_forest_score: float" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" vertex="1" parent="FraudResult">
-                    <mxGeometry y="26" width="300" height="94" as="geometry"/>
+                <mxCell id="cls_aml" value="IntegratedAMLSystem" style="swimlane;fontStyle=1;align=center;startSize=26;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="470" y="60" width="230" height="145" as="geometry"/>
                 </mxCell>
-
-                <!-- ML CORE -->
-                <mxCell id="pkg_fraud" value="fraud_detection" style="shape=folder;fontStyle=1;spacingTop=10;tabWidth=40;tabHeight=14;tabPosition=left;html=1;whiteSpace=wrap;" vertex="1" parent="1">
-                    <mxGeometry x="400" y="40" width="800" height="600" as="geometry"/>
+                <mxCell id="cls_aml_a" value="- fraud_detector: HybridFraudDetector&#10;- sanctions_matcher: SanctionsMatcher&#10;- lgb_threshold: float&#10;- iso_threshold: float&#10;- cooldown_days: int" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontSize=9;" parent="cls_aml" vertex="1">
+                    <mxGeometry y="26" width="230" height="72" as="geometry"/>
                 </mxCell>
-
-                <mxCell id="FeatureEngineer" value="FeatureEngineer" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="pkg_fraud">
-                    <mxGeometry x="20" y="40" width="360" height="200" as="geometry"/>
+                <mxCell id="cls_aml_m" value="+ screen_transaction(): ScreeningResult&#10;+ _determine_actions(): List" style="text;strokeColor=none;fillColor=#EAF5E9;align=left;verticalAlign=top;spacingLeft=6;fontSize=9;" parent="cls_aml" vertex="1">
+                    <mxGeometry y="98" width="230" height="47" as="geometry"/>
                 </mxCell>
-                <mxCell id="fe_attr" value="- customer_profiles: Dict[str, Dict]" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" vertex="1" parent="FeatureEngineer">
-                    <mxGeometry y="26" width="360" height="40" as="geometry"/>
+                <mxCell id="cls_cust" value="Customer" style="swimlane;fontStyle=1;align=center;startSize=26;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="910" y="60" width="210" height="145" as="geometry"/>
                 </mxCell>
-                <mxCell id="fe_line" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" vertex="1" parent="FeatureEngineer">
-                    <mxGeometry y="66" width="360" height="8" as="geometry"/>
+                <mxCell id="cls_cust_a" value="- id: String&#10;- name: String&#10;- risk_tier: String&#10;- kyc_verified: Boolean&#10;- created_at: DateTime" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontSize=9;" parent="cls_cust" vertex="1">
+                    <mxGeometry y="26" width="210" height="72" as="geometry"/>
                 </mxCell>
-                <mxCell id="fe_meth" value="+ fit(transactions: DF, customers: DF): void&#10;+ transform(transactions: DF, customers: DF): DF" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" vertex="1" parent="FeatureEngineer">
-                    <mxGeometry y="74" width="360" height="126" as="geometry"/>
+                <mxCell id="cls_cust_m" value="+ get_transaction_history(): List&#10;+ update_risk_tier(): void" style="text;strokeColor=none;fillColor=#FFFDE7;align=left;verticalAlign=top;spacingLeft=6;fontSize=9;" parent="cls_cust" vertex="1">
+                    <mxGeometry y="98" width="210" height="47" as="geometry"/>
                 </mxCell>
-
-                <mxCell id="IsolationForestDetector" value="IsolationForestDetector" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="pkg_fraud">
-                    <mxGeometry x="420" y="40" width="360" height="200" as="geometry"/>
+                <mxCell id="cls_hyb" value="HybridFraudDetector" style="swimlane;fontStyle=1;align=center;startSize=26;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="30" y="310" width="230" height="155" as="geometry"/>
                 </mxCell>
-                <mxCell id="if_attr" value="- model: IsolationForest&#10;- contamination: float&#10;- n_estimators: int" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" vertex="1" parent="IsolationForestDetector">
-                    <mxGeometry y="26" width="360" height="60" as="geometry"/>
+                <mxCell id="cls_hyb_a" value="- iso_model: IsolationForestDetector&#10;- lgb_model: LightGBMClassifier&#10;- feature_engineer: FeatureEngineer&#10;- lgb_threshold: float&#10;- iso_threshold: float" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontSize=9;" parent="cls_hyb" vertex="1">
+                    <mxGeometry y="26" width="230" height="72" as="geometry"/>
                 </mxCell>
-                 <mxCell id="if_line" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" vertex="1" parent="IsolationForestDetector">
-                    <mxGeometry y="86" width="360" height="8" as="geometry"/>
+                <mxCell id="cls_hyb_m" value="+ predict_single(): FraudResult&#10;+ predict_batch(): List&#10;+ _ensemble_decision(): Dict" style="text;strokeColor=none;fillColor=#FFFDE7;align=left;verticalAlign=top;spacingLeft=6;fontSize=9;" parent="cls_hyb" vertex="1">
+                    <mxGeometry y="98" width="230" height="57" as="geometry"/>
                 </mxCell>
-                <mxCell id="if_meth" value="+ fit(X: DF): void&#10;+ predict(X: DF): ndarray&#10;+ predict_proba(X: DF): ndarray" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" vertex="1" parent="IsolationForestDetector">
-                    <mxGeometry y="94" width="360" height="106" as="geometry"/>
+                <mxCell id="cls_san" value="SanctionsMatcher" style="swimlane;fontStyle=1;align=center;startSize=26;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="700" y="310" width="230" height="155" as="geometry"/>
                 </mxCell>
-
-                <mxCell id="LightGBMFraudClassifier" value="LightGBMFraudClassifier" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="pkg_fraud">
-                    <mxGeometry x="420" y="270" width="360" height="200" as="geometry"/>
+                <mxCell id="cls_san_a" value="- watchlists: Dict&#10;- fuzzy_threshold: float&#10;- phonetic_enabled: Boolean&#10;- api_client: SanctionsAPIClient" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontSize=9;" parent="cls_san" vertex="1">
+                    <mxGeometry y="26" width="230" height="60" as="geometry"/>
                 </mxCell>
-                 <mxCell id="lgb_attr" value="- model: Booster&#10;- learning_rate: float&#10;- max_depth: int" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" vertex="1" parent="LightGBMFraudClassifier">
-                    <mxGeometry y="26" width="360" height="60" as="geometry"/>
+                <mxCell id="cls_san_m" value="+ match(): SanctionsResult&#10;+ fuzzy_match(): float&#10;+ phonetic_match(): Boolean&#10;+ load_watchlists(): void" style="text;strokeColor=none;fillColor=#F3EEF7;align=left;verticalAlign=top;spacingLeft=6;fontSize=9;" parent="cls_san" vertex="1">
+                    <mxGeometry y="86" width="230" height="69" as="geometry"/>
                 </mxCell>
-                 <mxCell id="lgb_line" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" vertex="1" parent="LightGBMFraudClassifier">
-                    <mxGeometry y="86" width="360" height="8" as="geometry"/>
+                <mxCell id="cls_alert" value="Alert" style="swimlane;fontStyle=1;align=center;startSize=26;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="470" y="310" width="210" height="155" as="geometry"/>
                 </mxCell>
-                <mxCell id="lgb_meth" value="+ fit(X: DF, y: Series): void&#10;+ predict(X: DF): ndarray&#10;+ predict_proba(X: DF): ndarray" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" vertex="1" parent="LightGBMFraudClassifier">
-                    <mxGeometry y="94" width="360" height="106" as="geometry"/>
+                <mxCell id="cls_alert_a" value="- id: int&#10;- transaction_id: String&#10;- risk_level: String&#10;- status: String&#10;- actions: List&#10;- analyst_note: String&#10;- created_at: DateTime" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontSize=9;" parent="cls_alert" vertex="1">
+                    <mxGeometry y="26" width="210" height="90" as="geometry"/>
                 </mxCell>
-
-                <mxCell id="HybridFraudDetector" value="HybridFraudDetector" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#ffff88;strokeColor=#36393d;" vertex="1" parent="pkg_fraud">
-                    <mxGeometry x="20" y="270" width="360" height="240" as="geometry"/>
+                <mxCell id="cls_alert_m" value="+ resolve(): void&#10;+ escalate(): void" style="text;strokeColor=none;fillColor=#FDECEA;align=left;verticalAlign=top;spacingLeft=6;fontSize=9;" parent="cls_alert" vertex="1">
+                    <mxGeometry y="116" width="210" height="39" as="geometry"/>
                 </mxCell>
-                 <mxCell id="hybrid_attr" value="- iso_detector: IsolationForestDetector&#10;- lgb_classifier: LightGBMFraudClassifier&#10;- feature_engineer: FeatureEngineer&#10;- iso_threshold: float&#10;- lgb_threshold: float" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" vertex="1" parent="HybridFraudDetector">
-                    <mxGeometry y="26" width="360" height="100" as="geometry"/>
+                <mxCell id="cls_feat" value="FeatureEngineer" style="swimlane;fontStyle=1;align=center;startSize=26;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="30" y="580" width="230" height="130" as="geometry"/>
                 </mxCell>
-                 <mxCell id="hybrid_line" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" vertex="1" parent="HybridFraudDetector">
-                    <mxGeometry y="126" width="360" height="8" as="geometry"/>
+                <mxCell id="cls_feat_a" value="- feature_columns: List&#10;- scaler: StandardScaler&#10;- country_risk_map: Dict" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontSize=9;" parent="cls_feat" vertex="1">
+                    <mxGeometry y="26" width="230" height="50" as="geometry"/>
                 </mxCell>
-                <mxCell id="hybrid_meth" value="+ predict(txn: Dict, cust: Dict): Dict&#10;+ get_detailed_prediction(): Dict" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" vertex="1" parent="HybridFraudDetector">
-                    <mxGeometry y="134" width="360" height="106" as="geometry"/>
+                <mxCell id="cls_feat_m" value="+ engineer_features(): DataFrame&#10;+ compute_velocity(): float&#10;+ compute_amount_ratio(): float" style="text;strokeColor=none;fillColor=#E8F4FB;align=left;verticalAlign=top;spacingLeft=6;fontSize=9;" parent="cls_feat" vertex="1">
+                    <mxGeometry y="76" width="230" height="54" as="geometry"/>
                 </mxCell>
-
-                <!-- SANCTIONS -->
-                <mxCell id="pkg_sanctions" value="sanctions_screening" style="shape=folder;fontStyle=1;spacingTop=10;tabWidth=40;tabHeight=14;tabPosition=left;html=1;whiteSpace=wrap;" vertex="1" parent="1">
-                    <mxGeometry x="40" y="660" width="1160" height="300" as="geometry"/>
+                <mxCell id="cls_cool" value="CustomerCooldown" style="swimlane;fontStyle=1;align=center;startSize=26;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="470" y="580" width="210" height="130" as="geometry"/>
                 </mxCell>
-
-                <mxCell id="SanctionsMatcher" value="SanctionsMatcher" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="pkg_sanctions">
-                    <mxGeometry x="20" y="40" width="340" height="200" as="geometry"/>
+                <mxCell id="cls_cool_a" value="- customer_id: String&#10;- approved_until: DateTime&#10;- set_by_analyst: String" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontSize=9;" parent="cls_cool" vertex="1">
+                    <mxGeometry y="26" width="210" height="50" as="geometry"/>
                 </mxCell>
-                <mxCell id="sm_attr" value="- sanctions_list: DataFrame&#10;- api_client: SanctionsAPIClient" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" vertex="1" parent="SanctionsMatcher">
-                    <mxGeometry y="26" width="340" height="40" as="geometry"/>
+                <mxCell id="cls_cool_m" value="+ is_active(): Boolean&#10;+ extend(): void" style="text;strokeColor=none;fillColor=#FFFDE7;align=left;verticalAlign=top;spacingLeft=6;fontSize=9;" parent="cls_cool" vertex="1">
+                    <mxGeometry y="76" width="210" height="54" as="geometry"/>
                 </mxCell>
-                 <mxCell id="sm_line" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" vertex="1" parent="SanctionsMatcher">
-                    <mxGeometry y="66" width="340" height="8" as="geometry"/>
+                <mxCell id="cls_fb" value="FeedbackEntry" style="swimlane;fontStyle=1;align=center;startSize=26;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="700" y="580" width="210" height="130" as="geometry"/>
                 </mxCell>
-                <mxCell id="sm_meth" value="+ screen_entity(name: str): Dict&#10;+ fuzzy_match(name: str): List" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" vertex="1" parent="SanctionsMatcher">
-                    <mxGeometry y="74" width="340" height="126" as="geometry"/>
+                <mxCell id="cls_fb_a" value="- transaction_id: String&#10;- analyst_decision: String&#10;- true_label: int&#10;- recorded_at: DateTime" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontSize=9;" parent="cls_fb" vertex="1">
+                    <mxGeometry y="26" width="210" height="60" as="geometry"/>
                 </mxCell>
-
-                <mxCell id="IntegratedAMLSystem" value="IntegratedAMLSystem" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="pkg_sanctions">
-                    <mxGeometry x="400" y="40" width="340" height="200" as="geometry"/>
+                <mxCell id="cls_fb_m" value="+ to_training_row(): Dict" style="text;strokeColor=none;fillColor=#EAF5E9;align=left;verticalAlign=top;spacingLeft=6;fontSize=9;" parent="cls_fb" vertex="1">
+                    <mxGeometry y="86" width="210" height="44" as="geometry"/>
                 </mxCell>
-                 <mxCell id="aml_attr" value="- fraud_detector: HybridFraudDetector&#10;- sanctions_matcher: SanctionsMatcher" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" vertex="1" parent="IntegratedAMLSystem">
-                    <mxGeometry y="26" width="340" height="40" as="geometry"/>
+                <mxCell id="r1" value="creates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;fontSize=9;endArrow=open;startArrow=none;" parent="1" source="cls_txn" target="cls_alert" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="250" y="135"/>
+                            <mxPoint x="250" y="390"/>
+                            <mxPoint x="470" y="390"/>
+                        </Array>
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
                 </mxCell>
-                <mxCell id="aml_line" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" vertex="1" parent="IntegratedAMLSystem">
-                    <mxGeometry y="66" width="340" height="8" as="geometry"/>
+                <mxCell id="r2" value="screened by" style="edgeStyle=orthogonalEdgeStyle;rounded=0;fontSize=9;endArrow=open;dashed=1;" parent="1" source="cls_txn" target="cls_aml" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="250" y="100"/>
+                            <mxPoint x="470" y="100"/>
+                        </Array>
+                    </mxGeometry>
                 </mxCell>
-                 <mxCell id="aml_meth" value="+ screen_transaction(txn): Dict&#10;+ generate_alert(result): Alert" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" vertex="1" parent="IntegratedAMLSystem">
-                    <mxGeometry y="74" width="340" height="126" as="geometry"/>
+                <mxCell id="r3" value="submits" style="edgeStyle=orthogonalEdgeStyle;rounded=0;fontSize=9;endArrow=open;" parent="1" source="cls_cust" target="cls_txn" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="910" y="130"/>
+                            <mxPoint x="250" y="130"/>
+                        </Array>
+                    </mxGeometry>
                 </mxCell>
-
-
-                <!-- Relationships -->
-                <mxCell id="rel_hybrid_iso" value="" style="endArrow=diamondThin;endFill=1;endSize=24;html=1;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="pkg_fraud" source="HybridFraudDetector" target="IsolationForestDetector">
-                    <mxGeometry width="160" relative="1" as="geometry"/>
+                <mxCell id="r4" value="uses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;fontSize=9;endArrow=block;endFill=1;" parent="1" source="cls_aml" target="cls_hyb" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="585" y="205"/>
+                            <mxPoint x="585" y="260"/>
+                            <mxPoint x="145" y="260"/>
+                            <mxPoint x="145" y="310"/>
+                        </Array>
+                    </mxGeometry>
                 </mxCell>
-                 <mxCell id="rel_hybrid_lgb" value="" style="endArrow=diamondThin;endFill=1;endSize=24;html=1;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="pkg_fraud" source="HybridFraudDetector" target="LightGBMFraudClassifier">
-                    <mxGeometry width="160" relative="1" as="geometry"/>
+                <mxCell id="r5" value="uses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;fontSize=9;endArrow=block;endFill=1;" parent="1" source="cls_aml" target="cls_san" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="585" y="205"/>
+                            <mxPoint x="585" y="260"/>
+                            <mxPoint x="815" y="260"/>
+                            <mxPoint x="815" y="310"/>
+                        </Array>
+                    </mxGeometry>
                 </mxCell>
-                 <mxCell id="rel_hybrid_fe" value="" style="endArrow=diamondThin;endFill=1;endSize=24;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="pkg_fraud" source="HybridFraudDetector" target="FeatureEngineer">
-                    <mxGeometry width="160" relative="1" as="geometry"/>
+                <mxCell id="r6" value="uses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;fontSize=9;endArrow=block;endFill=1;" parent="1" source="cls_hyb" target="cls_feat" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-
-                <mxCell id="rel_aml_hybrid" value="" style="endArrow=diamondThin;endFill=1;endSize=24;html=1;entryX=0.5;entryY=1;entryDx=0;entryDy=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;" edge="1" parent="1" source="IntegratedAMLSystem" target="HybridFraudDetector">
-                    <mxGeometry width="160" relative="1" as="geometry"/>
+                <mxCell id="r7" value="may trigger" style="edgeStyle=orthogonalEdgeStyle;rounded=0;fontSize=9;endArrow=open;dashed=1;" parent="1" source="cls_alert" target="cls_cool" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="rel_aml_sanc" value="" style="endArrow=diamondThin;endFill=1;endSize=24;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;" edge="1" parent="1" source="IntegratedAMLSystem" target="SanctionsMatcher">
-                    <mxGeometry width="160" relative="1" as="geometry"/>
+                <mxCell id="r8" value="recorded as" style="edgeStyle=orthogonalEdgeStyle;rounded=0;fontSize=9;endArrow=open;" parent="1" source="cls_alert" target="cls_fb" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="680" y="465"/>
+                            <mxPoint x="805" y="465"/>
+                            <mxPoint x="805" y="580"/>
+                        </Array>
+                    </mxGeometry>
                 </mxCell>
-
+                <mxCell id="r9" value="has" style="edgeStyle=orthogonalEdgeStyle;rounded=0;fontSize=9;endArrow=open;" parent="1" source="cls_cust" target="cls_cool" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1015" y="205"/>
+                            <mxPoint x="1015" y="540"/>
+                            <mxPoint x="680" y="540"/>
+                            <mxPoint x="680" y="580"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="cap" value="Figure 5  UML- Class Diagram" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=10;fontStyle=2;" parent="1" vertex="1">
+                    <mxGeometry x="10" y="795" width="300" height="16" as="geometry"/>
+                </mxCell>
             </root>
         </mxGraphModel>
     </diagram>

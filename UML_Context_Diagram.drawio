@@ -1,76 +1,60 @@
 <mxfile host="65bd71144e">
     <diagram id="AML-Context" name="AML System Context">
-        <mxGraphModel dx="1000" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+        <mxGraphModel dx="1073" dy="680" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
-
-                <!-- Core System -->
-                <mxCell id="System" value="AML Fraud Detection System" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+                <mxCell id="System" value="AML Fraud Detection System" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;fontSize=14;" parent="1" vertex="1">
                     <mxGeometry x="314" y="240" width="200" height="200" as="geometry"/>
                 </mxCell>
-
-                <!-- External Entities -->
-                <mxCell id="User" value="Compliance Officer" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" vertex="1" parent="1">
+                <mxCell id="User" value="Compliance Officer" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" parent="1" vertex="1">
                     <mxGeometry x="80" y="310" width="30" height="60" as="geometry"/>
                 </mxCell>
-
-                <mxCell id="API_Client" value="Banking API /&#10;Payment Gateway" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+                <mxCell id="API_Client" value="Banking API /&#10;Payment Gateway" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;fillColor=#d5e8d4;strokeColor=#82b366;" parent="1" vertex="1">
                     <mxGeometry x="344" y="40" width="140" height="80" as="geometry"/>
                 </mxCell>
-
-                <mxCell id="Sanctions" value="Sanctions List Providers&#10;(OFAC, EU, UN)" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+                <mxCell id="Sanctions" value="Sanctions List Providers&#10;(OFAC, EU, UN)" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;fillColor=#ffe6cc;strokeColor=#d79b00;" parent="1" vertex="1">
                     <mxGeometry x="640" y="290" width="140" height="80" as="geometry"/>
                 </mxCell>
-
-                <mxCell id="DB" value="Database Server&#10;(PostgreSQL/SQLite)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+                <mxCell id="DB" value="Database Server&#10;(PostgreSQL/SQLite)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#e1d5e7;strokeColor=#9673a6;" parent="1" vertex="1">
                     <mxGeometry x="364" y="540" width="100" height="80" as="geometry"/>
                 </mxCell>
-
-                <!-- Interactions -->
-                <!-- User -> System -->
-                <mxCell id="rel1" value="Views Dashboard,&#10;Reviews Alerts" style="endArrow=classic;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="User" target="System">
+                <mxCell id="rel1" value="Views Dashboard,&#10;Reviews Alerts" style="endArrow=classic;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="User" target="System" edge="1">
                     <mxGeometry width="50" height="50" relative="1" as="geometry">
                         <mxPoint x="120" y="340" as="sourcePoint"/>
                         <mxPoint x="310" y="340" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-
-                <!-- API -> System -->
-                <mxCell id="rel2" value="Sends Transaction Requests" style="endArrow=classic;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" edge="1" parent="1" source="API_Client" target="System">
-                    <mxGeometry width="50" height="50" relative="1" as="geometry">
-                         <mxPoint x="414" y="130" as="sourcePoint"/>
+                <mxCell id="rel2" value="Sends Transaction Requests" style="endArrow=classic;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" parent="1" source="API_Client" target="System" edge="1">
+                    <mxGeometry y="-54" width="50" height="50" relative="1" as="geometry">
+                        <mxPoint x="414" y="130" as="sourcePoint"/>
                         <mxPoint x="414" y="230" as="targetPoint"/>
+                        <mxPoint as="offset"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="rel2b" value="Receives Risk Score" style="endArrow=classic;html=1;exitX=0.75;exitY=0.1;exitDx=0;exitDy=0;entryX=0.75;entryY=0.9;entryDx=0;entryDy=0;dashed=1;" edge="1" parent="1" source="System" target="API_Client">
+                <mxCell id="rel2b" value="Receives Risk Score" style="endArrow=classic;html=1;exitX=0.75;exitY=0.1;exitDx=0;exitDy=0;entryX=0.75;entryY=0.9;entryDx=0;entryDy=0;dashed=1;" parent="1" source="System" target="API_Client" edge="1">
                     <mxGeometry width="50" height="50" relative="1" as="geometry">
-                         <mxPoint x="444" y="240" as="sourcePoint"/>
+                        <mxPoint x="444" y="240" as="sourcePoint"/>
                         <mxPoint x="444" y="140" as="targetPoint"/>
                         <Array as="points">
-                             <mxPoint x="460" y="230"/>
-                             <mxPoint x="460" y="150"/>
+                            <mxPoint x="460" y="230"/>
+                            <mxPoint x="500" y="200"/>
+                            <mxPoint x="460" y="150"/>
                         </Array>
                     </mxGeometry>
                 </mxCell>
-
-
-                <!-- System -> Sanctions -->
-                <mxCell id="rel3" value="Downloads/Updates Lists" style="endArrow=classic;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" edge="1" parent="1" source="System" target="Sanctions">
-                     <mxGeometry width="50" height="50" relative="1" as="geometry">
-                         <mxPoint x="520" y="330" as="sourcePoint"/>
+                <mxCell id="rel3" value="Downloads/Updates Lists" style="endArrow=classic;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" parent="1" source="System" target="Sanctions" edge="1">
+                    <mxGeometry width="50" height="50" relative="1" as="geometry">
+                        <mxPoint x="520" y="330" as="sourcePoint"/>
                         <mxPoint x="630" y="330" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-
-                <!-- System -> DB -->
-                <mxCell id="rel4" value="Stores Transactions &amp; Logs" style="endArrow=classic;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" edge="1" parent="1" source="System" target="DB">
-                     <mxGeometry width="50" height="50" relative="1" as="geometry">
-                         <mxPoint x="414" y="450" as="sourcePoint"/>
+                <mxCell id="rel4" value="Stores Transactions &amp; Logs" style="endArrow=classic;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" parent="1" source="System" target="DB" edge="1">
+                    <mxGeometry width="50" height="50" relative="1" as="geometry">
+                        <mxPoint x="414" y="450" as="sourcePoint"/>
                         <mxPoint x="414" y="530" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-
             </root>
         </mxGraphModel>
     </diagram>

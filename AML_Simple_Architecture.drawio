@@ -1,0 +1,125 @@
+<mxfile host="65bd71144e">
+    <diagram id="aml-simple-arch" name="AML Solution Architecture">
+        <mxGraphModel dx="955" dy="742" grid="0" gridSize="10" guides="0" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="620" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="title" value="4.3 Solution Architecture" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=18;fontStyle=1;" parent="1" vertex="1">
+                    <mxGeometry x="30" y="20" width="380" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="actor_client" value="Client" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFE6CC;strokeColor=#d79b00;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="40" y="160" width="90" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="actor_analyst" value="Analyst" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFE6CC;strokeColor=#d79b00;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="40" y="380" width="90" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="box_web" value="Web Interface" style="swimlane;startSize=24;fillColor=none;strokeColor=#0050ef;strokeWidth=2;fontSize=11;fontStyle=1;fontColor=#0050ef;align=left;spacingLeft=8;" parent="1" vertex="1">
+                    <mxGeometry x="175" y="120" width="200" height="360" as="geometry"/>
+                </mxCell>
+                <mxCell id="w_dash" value="Dashboard" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" parent="box_web" vertex="1">
+                    <mxGeometry x="30" y="50" width="140" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="w_submit" value="Submit Transaction" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" parent="box_web" vertex="1">
+                    <mxGeometry x="30" y="130" width="140" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="w_alerts" value="Alert Queue" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" parent="box_web" vertex="1">
+                    <mxGeometry x="30" y="210" width="140" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="w_reports" value="Reports &amp; Exports" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" parent="box_web" vertex="1">
+                    <mxGeometry x="30" y="290" width="140" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="box_api" value="API / Backend" style="swimlane;startSize=24;fillColor=none;strokeColor=#d80073;strokeWidth=2;fontSize=11;fontStyle=1;fontColor=#d80073;align=left;spacingLeft=8;" parent="1" vertex="1">
+                    <mxGeometry x="430" y="120" width="590" height="360" as="geometry"/>
+                </mxCell>
+                <mxCell id="b_api" value="FastAPI Server" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;fontStyle=1;" parent="box_api" vertex="1">
+                    <mxGeometry x="30" y="140" width="130" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="b_ml" value="ML Fraud Engine&#10;Isolation Forest + LightGBM&#10;+ Rule-Based Checks" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" parent="box_api" vertex="1">
+                    <mxGeometry x="210" y="60" width="170" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="b_sanc" value="Sanctions Screener&#10;OFAC · UN · EU" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" parent="box_api" vertex="1">
+                    <mxGeometry x="210" y="210" width="170" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="b_db" value="Database&#10;Transactions · Alerts&#10;Feedback" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#647687;fontColor=#ffffff;strokeColor=#314354;fontSize=11;" parent="box_api" vertex="1">
+                    <mxGeometry x="420" y="60" width="140" height="65" as="geometry"/>
+                </mxCell>
+                <mxCell id="b_models" value="ML Models Store&#10;(.pkl files)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#647687;fontColor=#ffffff;strokeColor=#314354;fontSize=11;" parent="box_api" vertex="1">
+                    <mxGeometry x="420" y="215" width="140" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="e5" value="Analysis Request" style="exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=10;" parent="box_api" source="b_api" target="b_ml" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e6" value="Screen Names" style="exitX=1;exitY=0.7;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=10;" parent="box_api" source="b_api" target="b_sanc" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e7" value="Store Results" style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=10;" parent="box_api" source="b_ml" target="b_db" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e8" value="Store Results" style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=1;entryDx=0;entryDy=0;fontSize=10;" parent="box_api" source="b_sanc" target="b_db" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="430" y="237"/>
+                            <mxPoint x="450" y="237"/>
+                            <mxPoint x="450" y="125"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e9" value="Load Models" style="exitX=1;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0;entryDx=0;entryDy=0;fontSize=10;dashed=1;" parent="box_api" source="b_ml" target="b_models" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="410" y="130"/>
+                            <mxPoint x="420" y="215"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e1" value="Uses" style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=10;" parent="1" source="actor_client" target="w_submit" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="145" y="195"/>
+                            <mxPoint x="145" y="270"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e2" value="Uses" style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=10;" parent="1" source="actor_analyst" target="w_alerts" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="145" y="415"/>
+                            <mxPoint x="145" y="350"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e3" value="POST /screen" style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=10;" parent="1" source="w_submit" target="b_api" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e4" value="GET /alerts, /stats" style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.7;entryDx=0;entryDy=0;fontSize=10;" parent="1" source="w_alerts" target="b_api" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="400" y="350"/>
+                            <mxPoint x="400" y="185"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e10" value="Analysis Results" style="exitX=0;exitY=0.3;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;fontSize=10;strokeColor=#0050ef;fontColor=#0050ef;" parent="1" source="b_api" target="w_dash" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="400" y="162"/>
+                            <mxPoint x="400" y="190"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e11" value="Display Alerts" style="exitX=0;exitY=0.7;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;fontSize=10;strokeColor=#0050ef;fontColor=#0050ef;" parent="1" source="b_api" target="w_alerts" edge="1">
+                    <mxGeometry x="-0.0544" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="400" y="178"/>
+                            <mxPoint x="400" y="350"/>
+                        </Array>
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="caption" value="Figure 3 Solution Architecture" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=11;fontStyle=2;fontColor=#0050ef;" parent="1" vertex="1">
+                    <mxGeometry x="30" y="530" width="320" height="20" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

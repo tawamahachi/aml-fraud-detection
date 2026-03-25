@@ -1,0 +1,298 @@
+<mxfile host="app.diagrams.net">
+    <diagram id="aml-simple-flow" name="AML Process Flow Diagram">
+        <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="700" pageHeight="1900" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+
+                <!-- ========================================================= -->
+                <!-- ROW 1: Transaction Received (center)                      -->
+                <!-- x=265, y=30                                                -->
+                <!-- ========================================================= -->
+                <mxCell id="n1" value="Transaction Received" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5d5d5;strokeColor=#666666;fontSize=11;fontStyle=1;" parent="1" vertex="1">
+                    <mxGeometry x="245" y="30" width="190" height="40" as="geometry"/>
+                </mxCell>
+
+                <!-- ========================================================= -->
+                <!-- ROW 2: Feature Engineering (center)                       -->
+                <!-- x=265, y=110                                               -->
+                <!-- ========================================================= -->
+                <mxCell id="n2" value="Feature Engineering&#xa;(velocity, amount, risk flags)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5d5d5;strokeColor=#666666;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="235" y="110" width="210" height="50" as="geometry"/>
+                </mxCell>
+
+                <!-- Edge: n1 -> n2 -->
+                <mxCell id="e1" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="n1" target="n2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <!-- ========================================================= -->
+                <!-- ROW 3: Parallel — ML Detection (left) + Rule-Based (right)-->
+                <!-- left: x=60, y=210    right: x=420, y=210                  -->
+                <!-- ========================================================= -->
+                <mxCell id="n3" value="ML Fraud Detection&#xa;(Isolation Forest + LightGBM)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5d5d5;strokeColor=#666666;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="50" y="210" width="210" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="n4" value="Rule-Based Checks&#xa;(structuring, high-value, country)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5d5d5;strokeColor=#666666;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="420" y="210" width="210" height="50" as="geometry"/>
+                </mxCell>
+
+                <!-- Edge: n2 -> n3 (split left) -->
+                <mxCell id="e2a" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="n2" target="n3" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="340" y="185"/>
+                            <mxPoint x="155" y="185"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <!-- Edge: n2 -> n4 (split right) -->
+                <mxCell id="e2b" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="n2" target="n4" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="340" y="185"/>
+                            <mxPoint x="525" y="185"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- ========================================================= -->
+                <!-- ROW 4: Fraud Detected? diamond (center)                   -->
+                <!-- x=230, y=320                                               -->
+                <!-- ========================================================= -->
+                <mxCell id="n5" value="Fraud Detected?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="230" y="320" width="220" height="100" as="geometry"/>
+                </mxCell>
+
+                <!-- Edge: n3 -> n5 (merge left into diamond) -->
+                <mxCell id="e3a" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="n3" target="n5" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="155" y="295"/>
+                            <mxPoint x="340" y="295"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <!-- Edge: n4 -> n5 (merge right into diamond) -->
+                <mxCell id="e3b" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="n4" target="n5" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="525" y="295"/>
+                            <mxPoint x="340" y="295"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- ========================================================= -->
+                <!-- ROW 4 BRANCH RIGHT: No Fraud → Approve (far right)        -->
+                <!-- x=530, y=345                                               -->
+                <!-- ========================================================= -->
+                <mxCell id="n_no_fraud" value="No Fraud / Low Risk&#xa;→ Approve" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5d5d5;strokeColor=#666666;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="530" y="345" width="140" height="50" as="geometry"/>
+                </mxCell>
+
+                <!-- Edge: n5 -> n_no_fraud (No) — exits right side of diamond -->
+                <mxCell id="e_no_fraud" value="No" style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=10;" parent="1" source="n5" target="n_no_fraud" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <!-- ========================================================= -->
+                <!-- ROW 5: Sanctions Screening (center)                       -->
+                <!-- x=245, y=480                                               -->
+                <!-- ========================================================= -->
+                <mxCell id="n6" value="Sanctions Screening&#xa;(OFAC, UN, EU lists)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5d5d5;strokeColor=#666666;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="245" y="480" width="190" height="50" as="geometry"/>
+                </mxCell>
+
+                <!-- Edge: n5 -> n6 (Yes) — exits bottom of diamond -->
+                <mxCell id="e5" value="Yes" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=10;" parent="1" source="n5" target="n6" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <!-- ========================================================= -->
+                <!-- ROW 6: Sanctions Match? diamond (center)                  -->
+                <!-- x=230, y=590                                               -->
+                <!-- ========================================================= -->
+                <mxCell id="n7" value="Sanctions Match?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="230" y="590" width="220" height="100" as="geometry"/>
+                </mxCell>
+
+                <!-- Edge: n6 -> n7 -->
+                <mxCell id="e7" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="n6" target="n7" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <!-- ========================================================= -->
+                <!-- ROW 6 BRANCH RIGHT: Block (Sanctions Hit) (far right)     -->
+                <!-- x=530, y=615                                               -->
+                <!-- ========================================================= -->
+                <mxCell id="n_blocked" value="Block Transaction&#xa;(Sanctions Hit)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5d5d5;strokeColor=#666666;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="530" y="615" width="140" height="50" as="geometry"/>
+                </mxCell>
+
+                <!-- Edge: n7 -> n_blocked (Yes) — exits right side -->
+                <mxCell id="e8" value="Yes" style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=10;" parent="1" source="n7" target="n_blocked" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <!-- ========================================================= -->
+                <!-- ROW 7: Assign Overall Risk Level (center)                 -->
+                <!-- x=245, y=750                                               -->
+                <!-- ========================================================= -->
+                <mxCell id="n8" value="Assign Overall Risk Level&#xa;(CRITICAL / HIGH / MEDIUM / LOW)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5d5d5;strokeColor=#666666;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="230" y="750" width="220" height="50" as="geometry"/>
+                </mxCell>
+
+                <!-- Edge: n7 -> n8 (No) — exits bottom -->
+                <mxCell id="e9" value="No" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=10;" parent="1" source="n7" target="n8" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <!-- ========================================================= -->
+                <!-- ROW 8: Requires Review? diamond (center)                  -->
+                <!-- x=230, y=860                                               -->
+                <!-- ========================================================= -->
+                <mxCell id="n9" value="Requires Review?&#xa;(MEDIUM / HIGH / CRITICAL)" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="215" y="860" width="250" height="110" as="geometry"/>
+                </mxCell>
+
+                <!-- Edge: n8 -> n9 -->
+                <mxCell id="e10" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="n8" target="n9" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <!-- ========================================================= -->
+                <!-- ROW 9: Analyst Reviews Alert (center)                     -->
+                <!-- x=245, y=1030                                              -->
+                <!-- ========================================================= -->
+                <mxCell id="n10" value="Analyst Reviews Alert&#xa;(Dashboard / Alert Queue)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5d5d5;strokeColor=#666666;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="245" y="1030" width="190" height="50" as="geometry"/>
+                </mxCell>
+
+                <!-- Edge: n9 -> n10 (Yes) — exits bottom -->
+                <mxCell id="e11" value="Yes" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=10;" parent="1" source="n9" target="n10" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <!-- ========================================================= -->
+                <!-- ROW 10: Analyst Decision? diamond (center)                -->
+                <!-- x=230, y=1140                                              -->
+                <!-- ========================================================= -->
+                <mxCell id="n11" value="Analyst Decision?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="240" y="1140" width="200" height="90" as="geometry"/>
+                </mxCell>
+
+                <!-- Edge: n10 -> n11 -->
+                <mxCell id="e12" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="n10" target="n11" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <!-- ========================================================= -->
+                <!-- ROW 11: Block (left) + Approve (right)                    -->
+                <!-- left: x=60, y=1310    right: x=480, y=1310               -->
+                <!-- ========================================================= -->
+                <mxCell id="n12" value="Block Transaction&#xa;+ File SAR Report" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5d5d5;strokeColor=#666666;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="50" y="1310" width="160" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="n13" value="Approve Transaction" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5d5d5;strokeColor=#666666;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="470" y="1310" width="160" height="50" as="geometry"/>
+                </mxCell>
+
+                <!-- Edge: n11 -> n12 (Block) — exits left side -->
+                <mxCell id="e13" value="Block" style="exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=10;" parent="1" source="n11" target="n12" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="130" y="1185"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- Edge: n11 -> n13 (Approve) — exits right side -->
+                <mxCell id="e14" value="Approve" style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=10;" parent="1" source="n11" target="n13" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="550" y="1185"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- Edge: n9 -> n13 (No/LOW) — exits right, goes down far right lane -->
+                <mxCell id="e11b" value="No (LOW)" style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;fontSize=10;" parent="1" source="n9" target="n13" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="660" y="915"/>
+                            <mxPoint x="660" y="1335"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- ========================================================= -->
+                <!-- ROW 12: Save to Database + Return Response (center)       -->
+                <!-- x=245, y=1440                                              -->
+                <!-- ========================================================= -->
+                <mxCell id="n14" value="Save to Database&#xa;+ Return Response" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5d5d5;strokeColor=#666666;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="245" y="1440" width="190" height="50" as="geometry"/>
+                </mxCell>
+
+                <!-- Edge: n12 -> n14 (Block → Save) — goes down left, enters left -->
+                <mxCell id="e15" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="n12" target="n14" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="130" y="1465"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- Edge: n13 -> n14 (Approve → Save) — goes down right, enters right -->
+                <mxCell id="e16" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="n13" target="n14" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="550" y="1465"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- Edge: n_no_fraud -> n14 (No Fraud → Save) — runs along far-far right -->
+                <mxCell id="e6b" style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0;entryDx=0;entryDy=0;" parent="1" source="n_no_fraud" target="n14" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="690" y="370"/>
+                            <mxPoint x="690" y="1430"/>
+                            <mxPoint x="435" y="1430"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- Edge: n_blocked -> n14 (Sanctions Block → Save) — runs along far right offset -->
+                <mxCell id="e8b" style="exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=1;entryDx=0;entryDy=0;" parent="1" source="n_blocked" target="n14" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="690" y="640"/>
+                            <mxPoint x="690" y="1500"/>
+                            <mxPoint x="435" y="1500"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- ========================================================= -->
+                <!-- ROW 13: End (center)                                      -->
+                <!-- x=290, y=1550                                              -->
+                <!-- ========================================================= -->
+                <mxCell id="n15" value="End" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5d5d5;strokeColor=#666666;fontSize=11;fontStyle=1;" parent="1" vertex="1">
+                    <mxGeometry x="295" y="1560" width="90" height="40" as="geometry"/>
+                </mxCell>
+
+                <!-- Edge: n14 -> n15 -->
+                <mxCell id="e17" style="exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="n14" target="n15" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <!-- Caption -->
+                <mxCell id="caption" value="Figure: AML Fraud Detection System — Process Flow Diagram" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=10;fontStyle=2;fontColor=#333333;" parent="1" vertex="1">
+                    <mxGeometry x="60" y="1620" width="400" height="20" as="geometry"/>
+                </mxCell>
+
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>
