@@ -1,10 +1,13 @@
-from pydantic import BaseModel, Field
-from typing import Optional, List, Dict, Any, Literal
 from datetime import datetime
+from typing import Any, Dict, List, Literal, Optional
+
+from pydantic import BaseModel, Field
+
 
 # Request Models
 class TransactionRequest(BaseModel):
     """Request model for transaction screening"""
+
     transaction_id: str = Field(..., description="Unique transaction ID")
     customer_id: str = Field(..., description="Customer ID")
     amount: float = Field(..., gt=0, description="Transaction amount")
@@ -15,7 +18,7 @@ class TransactionRequest(BaseModel):
     sender_name: Optional[str] = Field(None, description="Sender name")
     receiver_name: Optional[str] = Field(None, description="Receiver name")
     timestamp: Optional[datetime] = Field(default_factory=datetime.utcnow)
-    
+
     class Config:
         json_schema_extra = {
             "example": {
@@ -27,13 +30,14 @@ class TransactionRequest(BaseModel):
                 "sender_country": "US",
                 "receiver_country": "UK",
                 "sender_name": "John Doe",
-                "receiver_name": "Jane Smith"
+                "receiver_name": "Jane Smith",
             }
         }
 
 
 class CustomerInfo(BaseModel):
     """Customer information"""
+
     customer_id: str
     account_age_days: int
     country: str
@@ -44,6 +48,7 @@ class CustomerInfo(BaseModel):
 # Response Models
 class FraudResult(BaseModel):
     """Fraud detection result"""
+
     is_fraud: bool
     confidence: float
     risk_level: str
@@ -54,6 +59,7 @@ class FraudResult(BaseModel):
 
 class SanctionsResult(BaseModel):
     """Sanctions screening result"""
+
     transaction_sanctioned: bool
     overall_confidence: float
     risk_level: str
@@ -64,19 +70,20 @@ class SanctionsResult(BaseModel):
 
 class ScreeningResponse(BaseModel):
     """Complete screening response"""
+
     transaction_id: str
     timestamp: str
     amount: float
-    
+
     # Overall assessment
     is_blocked: bool
     is_flagged: bool
     overall_risk_level: str
-    
+
     # Results
     fraud_result: FraudResult
     sanctions_result: SanctionsResult
-    
+
     # Actions
     actions: List[str]
 
@@ -85,7 +92,7 @@ class ScreeningResponse(BaseModel):
 
     # Fraud pattern analysis (LightGBM feature-driven)
     fraud_patterns: List[Dict[str, Any]] = []
-    
+
     # Processing info
     processing_time_ms: float
     processed_at: str
@@ -93,6 +100,7 @@ class ScreeningResponse(BaseModel):
 
 class AlertResponse(BaseModel):
     """Alert information"""
+
     alert_id: str
     transaction_id: str
     alert_type: str
@@ -103,20 +111,26 @@ class AlertResponse(BaseModel):
     priority: int
     created_at: datetime
     assigned_to: Optional[str] = None
-    
+
     class Config:
         from_attributes = True
 
 
 class ManualDecisionRequest(BaseModel):
     """Analyst decision for a flagged transaction"""
+
     decision: Literal["APPROVE", "BLOCK"]
-    reviewed_by: Optional[str] = Field(default="analyst", description="Reviewer username or identifier")
-    reason: Optional[str] = Field(default=None, description="Decision rationale for audit trail")
+    reviewed_by: Optional[str] = Field(
+        default="analyst", description="Reviewer username or identifier"
+    )
+    reason: Optional[str] = Field(
+        default=None, description="Decision rationale for audit trail"
+    )
 
 
 class ManualDecisionResponse(BaseModel):
     """Result of applying an analyst decision"""
+
     transaction_id: str
     decision: str
     is_flagged: bool
@@ -129,23 +143,142 @@ class ManualDecisionResponse(BaseModel):
 
 class DashboardStats(BaseModel):
     """Dashboard statistics"""
+
     total_transactions: int
-    flagged_transactions: int   # flagged but NOT blocked
+    flagged_transactions: int  # flagged but NOT blocked
     blocked_transactions: int
     approved_transactions: int  # neither flagged nor blocked
     open_alerts: int
     high_risk_alerts: int
-    
+
     transactions_today: int
-    fraud_rate_today: float     # overall fraud rate across all transactions
+    fraud_rate_today: float  # overall fraud rate across all transactions
     sanctions_matches_today: int
-    
+
     avg_processing_time_ms: float
 
 
 class HealthCheck(BaseModel):
     """Health check response"""
+
     status: str
     timestamp: str
     services: Dict[str, str]
     version: str
+
+
+# ─── Auth / IAM models ────────────────────────────────────────────────────────
+
+
+class UserLoginRequest(BaseModel):
+    """Credentials submitted to POST /auth/login"""
+
+    username: str = Field(..., min_length=1, description="Login username")
+    password: str = Field(..., min_length=1, description="Account password")
+
+    class Config:
+        json_schema_extra = {
+            "example": {"username": "superadmin", "password": "ChangeMe123!"}
+        }
+
+
+class TokenResponse(BaseModel):
+    """Returned by POST /auth/login on success"""
+
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int  # seconds until expiry
+    role: str
+    username: str
+    user_id: str
+    must_change_password: bool = False
+
+
+class CreateUserRequest(BaseModel):
+    """Body for POST /auth/users (SUPER_ADMIN only)"""
+
+    username: str = Field(..., min_length=3, max_length=64)
+    email: str = Field(..., description="Valid e-mail address")
+    password: str = Field(
+        ...,
+        min_length=8,
+        description="Initial password (user must change on first login)",
+    )
+    role: Literal["SUPER_ADMIN", "SENIOR_INVESTIGATOR", "ANALYST"] = Field(
+        default="ANALYST", description="RBAC role assigned to the new user"
+    )
+
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "username": "jane.investigator",
+                "email": "jane@aml-system.local",
+                "password": "Secure@Pass1",
+                "role": "SENIOR_INVESTIGATOR",
+            }
+        }
+
+
+class UpdateUserRequest(BaseModel):
+    """Body for PUT /auth/users/{user_id} (SUPER_ADMIN only) — all fields optional"""
+
+    email: Optional[str] = Field(None, description="New e-mail address")
+    role: Optional[Literal["SUPER_ADMIN", "SENIOR_INVESTIGATOR", "ANALYST"]] = None
+    is_active: Optional[bool] = Field(
+        None, description="Activate or deactivate the account"
+    )
+
+
+class UserResponse(BaseModel):
+    """Public user profile — password hash is NEVER included"""
+
+    user_id: str
+    username: str
+    email: str
+    role: str
+    is_active: bool
+    must_change_password: bool
+    created_by: Optional[str] = None
+    last_login_at: Optional[datetime] = None
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class ChangePasswordRequest(BaseModel):
+    """Body for PUT /auth/me/password"""
+
+    current_password: str = Field(
+        ..., min_length=1, description="Current password for verification"
+    )
+    new_password: str = Field(
+        ..., min_length=8, description="New password (min 8 characters)"
+    )
+
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "current_password": "ChangeMe123!",
+                "new_password": "MyNewSecure@Pass99",
+            }
+        }
+
+
+class AuditLogResponse(BaseModel):
+    """Single audit-log entry returned by GET /auth/audit-logs"""
+
+    log_id: str
+    actor_user_id: str
+    actor_username: str
+    actor_role: str
+    action: str
+    target_type: Optional[str] = None
+    target_id: Optional[str] = None
+    details: Optional[Dict[str, Any]] = None
+    ip_address: Optional[str] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True

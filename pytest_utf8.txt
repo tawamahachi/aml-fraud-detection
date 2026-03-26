@@ -1,0 +1,19 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-7.4.3, pluggy-1.6.0 -- C:\Users\tawan\AppData\Local\Programs\Python\Python312\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\tawan\Desktop\hi400\aml-fraud-detection
+plugins: anyio-3.7.1, cov-4.1.0, requests-mock-1.12.1
+collecting ... collected 0 items
+
+
+---------- coverage: platform win32, python 3.12.10-final-0 ----------
+Name                                              Stmts   Miss  Cover
+---------------------------------------------------------------------
+src\sanctions_screening\__init__.py                   0      0   100%
+src\sanctions_screening\integrated_screening.py     228    228     0%
+src\sanctions_screening\sanctions_api_client.py     566    448    21%
+src\sanctions_screening\sanctions_matcher.py        167    167     0%
+---------------------------------------------------------------------
+TOTAL                                               961    843    12%
+
+=========================== no tests ran in 11.83s ============================

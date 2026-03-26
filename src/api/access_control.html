@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AML_SENTINEL // ACCESS CONTROL</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <!-- Auth guard — must be first; will redirect non-SUPER_ADMIN immediately -->
+    <script src="/static/auth.js"></script>
+    <style>
+        :root {
+            --bg-void:       #06090f;
+            --bg-surface:    #0c1219;
+            --bg-card:       #111923;
+            --bg-elevated:   #182231;
+            --bg-input:      #0e1620;
+
+            --border-dim:    #1c2a3a;
+            --border-subtle: #243347;
+            --border-active: #2dd4bf;
+
+            --cyan:          #2dd4bf;
+            --cyan-dim:      #1a8a7a;
+            --cyan-glow:     rgba(45,212,191,0.15);
+            --cyan-glow-bright: rgba(45,212,191,0.35);
+
+            --magenta:       #e879f9;
+            --magenta-dim:   rgba(232,121,249,0.12);
+            --red:           #f43f5e;
+            --red-dim:       rgba(244,63,94,0.15);
+            --orange:        #fb923c;
+            --orange-dim:    rgba(251,146,60,0.12);
+            --yellow:        #facc15;
+            --yellow-dim:    rgba(250,204,21,0.10);
+            --green:         #34d399;
+            --green-dim:     rgba(52,211,153,0.12);
+            --blue:          #60a5fa;
+            --blue-dim:      rgba(96,165,250,0.12);
+
+            --text-primary:  #e2e8f0;
+            --text-secondary:#94a3b8;
+            --text-muted:    #64748b;
+            --text-ghost:    #475569;
+
+            --font-mono: 'IBM Plex Mono', 'Consolas', monospace;
+            --font-sans: 'Space Grotesk', system-ui, sans-serif;
+
+            --radius-sm: 4px;
+            --radius-md: 6px;
+            --radius-lg: 10px;
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html { font-size: 14px; }
+
+        body {
+            font-family: var(--font-mono);
+            background: var(--bg-void);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── Scanline ── */
+        .scanline {
+            position: fixed; inset: 0;
+            pointer-events: none; z-index: 9999;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px);
+        }
+
+        /* ── Grid bg ── */
+        .grid-bg {
+            position: fixed; inset: 0;
+            background-image:
+                linear-gradient(rgba(45,212,191,0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(45,212,191,0.025) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none; z-index: 0;
+        }
+
+        /* ── TOPBAR ── */
+        .topbar {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 28px; height: 54px;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-dim);
+            position: sticky; top: 0; z-index: 200;
+            backdrop-filter: blur(12px);
+        }
+
+        .topbar-left { display: flex; align-items: center; gap: 16px; }
+
+        .back-btn {
+            display: flex; align-items: center; gap: 6px;
+            font-family: var(--font-mono); font-size: 0.72rem;
+            color: var(--text-muted); background: none;
+            border: 1px solid var(--border-dim); border-radius: var(--radius-sm);
+            padding: 5px 10px; cursor: pointer; transition: all 0.15s;
+            text-decoration: none; letter-spacing: 0.05em;
+        }
+        .back-btn:hover { color: var(--cyan); border-color: var(--cyan-dim); }
+
+        .brand-tag {
+            display: flex; align-items: center; gap: 10px;
+        }
+        .brand-icon {
+            width: 32px; height: 32px;
+            background: linear-gradient(135deg, var(--red), #b91c1c);
+            border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.9rem;
+            box-shadow: 0 0 14px rgba(244,63,94,0.3);
+        }
+        .brand-name {
+            font-family: var(--font-sans); font-size: 1rem; font-weight: 700;
+            color: var(--text-primary); letter-spacing: -0.01em;
+        }
+        .brand-name span { color: var(--red); }
+        .brand-sub {
+            font-size: 0.6rem; color: var(--text-muted);
+            letter-spacing: 0.14em; text-transform: uppercase; margin-top: 1px;
+        }
+
+        .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+        .user-badge {
+            display: flex; align-items: center; gap: 8px;
+            background: var(--bg-elevated); border: 1px solid var(--border-dim);
+            border-radius: var(--radius-sm); padding: 5px 12px;
+            font-size: 0.75rem;
+        }
+        .user-badge .dot {
+            width: 6px; height: 6px; border-radius: 50%;
+            background: var(--red); box-shadow: 0 0 8px var(--red);
+            animation: blink 2s ease-in-out infinite;
+        }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+        .logout-btn {
+            font-family: var(--font-mono); font-size: 0.7rem;
+            padding: 5px 12px; background: none;
+            border: 1px solid var(--red-dim); border-radius: var(--radius-sm);
+            color: var(--red); cursor: pointer; transition: all 0.15s;
+            letter-spacing: 0.06em; text-transform: uppercase;
+        }
+        .logout-btn:hover { background: var(--red-dim); border-color: var(--red); }
+
+        /* ── PAGE SHELL ── */
+        .page-shell {
+            position: relative; z-index: 1;
+            max-width: 1400px; margin: 0 auto;
+            padding: 28px 28px 60px;
+            display: flex; flex-direction: column; gap: 24px;
+        }
+
+        /* ── Page header ── */
+        .page-header {
+            display: flex; align-items: flex-start; justify-content: space-between;
+            flex-wrap: wrap; gap: 16px;
+        }
+        .page-title {
+            font-family: var(--font-sans); font-size: 1.5rem; font-weight: 700;
+            color: var(--text-primary); letter-spacing: -0.02em;
+        }
+        .page-title span { color: var(--red); }
+        .page-subtitle {
+            font-size: 0.72rem; color: var(--text-muted);
+            letter-spacing: 0.08em; text-transform: uppercase;
+            margin-top: 4px;
+        }
+
+        /* ── Stats Bar ── */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+        }
+
+        .stat-card {
+            background: var(--bg-card); border: 1px solid var(--border-dim);
+            border-radius: var(--radius-md); padding: 16px 18px;
+            position: relative; overflow: hidden; transition: border-color 0.2s;
+        }
+        .stat-card:hover { border-color: var(--border-subtle); }
+        .stat-card::after {
+            content: ''; position: absolute;
+            bottom: 0; left: 0; right: 0; height: 2px;
+        }
+        .stat-card.cyan::after  { background: var(--cyan);    box-shadow: 0 0 10px var(--cyan-glow); }
+        .stat-card.red::after   { background: var(--red);     box-shadow: 0 0 10px var(--red-dim); }
+        .stat-card.magenta::after { background: var(--magenta); box-shadow: 0 0 10px var(--magenta-dim); }
+        .stat-card.orange::after { background: var(--orange);  box-shadow: 0 0 10px var(--orange-dim); }
+        .stat-card.blue::after  { background: var(--blue);    box-shadow: 0 0 10px var(--blue-dim); }
+
+        .stat-label { font-size: 0.62rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 6px; }
+        .stat-value { font-family: var(--font-sans); font-size: 1.8rem; font-weight: 700; color: var(--text-primary); line-height: 1; }
+        .stat-sub   { font-size: 0.62rem; color: var(--text-ghost); margin-top: 5px; }
+
+        /* ── Tab Nav ── */
+        .tab-nav {
+            display: flex; gap: 2px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-dim);
+            border-radius: var(--radius-md);
+            padding: 4px;
+        }
+        .tab-btn {
+            display: flex; align-items: center; gap: 6px;
+            font-family: var(--font-mono); font-size: 0.72rem;
+            padding: 8px 16px; border: none; border-radius: var(--radius-sm);
+            background: none; color: var(--text-muted);
+            cursor: pointer; transition: all 0.15s;
+            letter-spacing: 0.06em; text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .tab-btn:hover { color: var(--text-secondary); background: var(--bg-elevated); }
+        .tab-btn.active { color: var(--cyan); background: var(--bg-card); border: 1px solid var(--border-subtle); }
+        .tab-btn .badge {
+            background: var(--red); color: #fff;
+            font-size: 0.55rem; padding: 1px 5px; border-radius: 8px;
+            font-weight: 700;
+        }
+
+        /* ── Tab Views ── */
+        .tab-view { display: none; flex-direction: column; gap: 16px; }
+        .tab-view.active { display: flex; }
+
+        /* ── Panel ── */
+        .panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-dim);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+        }
+        .panel-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 18px;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-dim);
+        }
+        .panel-title {
+            font-size: 0.75rem; font-weight: 600;
+            color: var(--cyan); text-transform: uppercase; letter-spacing: 1px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .panel-actions { display: flex; gap: 8px; align-items: center; }
+
+        /* ── Pill Buttons ── */
+        .pill-btn {
+            font-family: var(--font-mono); font-size: 0.65rem;
+            padding: 5px 12px; border: 1px solid var(--border-subtle);
+            background: none; color: var(--text-secondary);
+            border-radius: var(--radius-sm); cursor: pointer;
+            transition: all 0.15s; letter-spacing: 0.05em; text-transform: uppercase;
+        }
+        .pill-btn:hover  { border-color: var(--cyan); color: var(--cyan); }
+        .pill-btn.active { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-glow); }
+        .pill-btn.primary { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-glow); }
+        .pill-btn.danger  { border-color: var(--red); color: var(--red); }
+        .pill-btn.danger:hover { background: var(--red-dim); }
+        .pill-btn.success { border-color: var(--green); color: var(--green); }
+        .pill-btn.success:hover { background: var(--green-dim); }
+
+        /* ── Search / Filter row ── */
+        .toolbar {
+            display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+            padding: 12px 18px; border-bottom: 1px solid var(--border-dim);
+        }
+        .search-input {
+            font-family: var(--font-mono); font-size: 0.78rem;
+            background: var(--bg-input); border: 1px solid var(--border-dim);
+            color: var(--text-primary); padding: 7px 12px;
+            border-radius: var(--radius-sm); width: 220px;
+            transition: border-color 0.2s;
+        }
+        .search-input:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px var(--cyan-glow); }
+        .search-input::placeholder { color: var(--text-ghost); }
+
+        .filter-select {
+            font-family: var(--font-mono); font-size: 0.72rem;
+            background: var(--bg-input); border: 1px solid var(--border-dim);
+            color: var(--text-secondary); padding: 7px 10px;
+            border-radius: var(--radius-sm); cursor: pointer;
+        }
+        .filter-select:focus { outline: none; border-color: var(--cyan); }
+
+        /* ── User Table ── */
+        .user-table { width: 100%; border-collapse: collapse; }
+        .user-table th {
+            font-size: 0.62rem; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 1px;
+            padding: 10px 16px; text-align: left;
+            border-bottom: 1px solid var(--border-dim);
+            background: var(--bg-surface);
+            white-space: nowrap;
+        }
+        .user-table td {
+            padding: 11px 16px; border-bottom: 1px solid var(--border-dim);
+            font-size: 0.78rem; vertical-align: middle;
+        }
+        .user-row { transition: background 0.12s; }
+        .user-row:hover { background: var(--bg-elevated); }
+        .user-row:last-child td { border-bottom: none; }
+
+        /* Role badge */
+        .role-badge {
+            display: inline-flex; align-items: center; gap: 5px;
+            font-size: 0.6rem; font-weight: 700; letter-spacing: 0.1em;
+            text-transform: uppercase; padding: 3px 9px; border-radius: 3px;
+            white-space: nowrap;
+        }
+        .role-badge.super-admin  { background: rgba(244,63,94,0.15);  color: var(--red);     border: 1px solid rgba(244,63,94,0.3); }
+        .role-badge.senior-inv   { background: rgba(232,121,249,0.12); color: var(--magenta); border: 1px solid rgba(232,121,249,0.3); }
+        .role-badge.analyst      { background: var(--blue-dim);        color: var(--blue);    border: 1px solid rgba(96,165,250,0.3); }
+
+        /* Status dot */
+        .status-dot {
+            display: inline-flex; align-items: center; gap: 5px;
+            font-size: 0.68rem;
+        }
+        .status-dot::before {
+            content: ''; width: 7px; height: 7px; border-radius: 50%;
+        }
+        .status-dot.active::before  { background: var(--green); box-shadow: 0 0 6px var(--green); }
+        .status-dot.inactive::before { background: var(--text-ghost); }
+        .status-dot.active  { color: var(--green); }
+        .status-dot.inactive { color: var(--text-ghost); }
+
+        /* Action buttons in table */
+        .tbl-actions { display: flex; gap: 6px; align-items: center; }
+        .icon-btn {
+            width: 28px; height: 28px;
+            display: flex; align-items: center; justify-content: center;
+            background: none; border: 1px solid var(--border-dim);
+            border-radius: var(--radius-sm); cursor: pointer; color: var(--text-muted);
+            transition: all 0.15s; font-size: 0.8rem;
+        }
+        .icon-btn:hover         { border-color: var(--cyan);   color: var(--cyan);  background: var(--cyan-glow); }
+        .icon-btn.danger:hover  { border-color: var(--red);    color: var(--red);   background: var(--red-dim); }
+        .icon-btn.success:hover { border-color: var(--green);  color: var(--green); background: var(--green-dim); }
+
+        /* ── Create/Edit form ── */
+        .form-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+            padding: 22px;
+        }
+        .form-grid.single-col { grid-template-columns: 1fr; }
+
+        .field { display: flex; flex-direction: column; gap: 6px; }
+        .field.full { grid-column: 1 / -1; }
+
+        .field label {
+            font-size: 0.62rem; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.1em;
+        }
+        .field-input {
+            font-family: var(--font-mono); font-size: 0.82rem;
+            background: var(--bg-input); border: 1px solid var(--border-dim);
+            color: var(--text-primary); padding: 9px 12px;
+            border-radius: var(--radius-sm); transition: border-color 0.2s;
+        }
+        .field-input:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px var(--cyan-glow); }
+        .field-input::placeholder { color: var(--text-ghost); }
+        .field-input:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .field-hint { font-size: 0.62rem; color: var(--text-ghost); line-height: 1.4; }
+
+        .form-footer {
+            display: flex; align-items: center; justify-content: flex-end;
+            gap: 10px; padding: 0 22px 22px;
+        }
+
+        /* ── Form submit button ── */
+        .btn-submit {
+            font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600;
+            padding: 9px 22px; border: none; border-radius: var(--radius-sm);
+            background: linear-gradient(135deg, var(--cyan-dim), var(--cyan));
+            color: #06090f; cursor: pointer; letter-spacing: 0.06em;
+            transition: opacity 0.2s, box-shadow 0.2s, transform 0.1s;
+        }
+        .btn-submit:hover:not(:disabled) { opacity: 0.9; box-shadow: 0 4px 18px var(--cyan-glow-bright); }
+        .btn-submit:active:not(:disabled) { transform: scale(0.98); }
+        .btn-submit:disabled { opacity: 0.35; cursor: not-allowed; }
+        .btn-submit.danger {
+            background: linear-gradient(135deg, #b91c1c, var(--red));
+            color: #fff;
+        }
+
+        .btn-cancel {
+            font-family: var(--font-mono); font-size: 0.72rem;
+            padding: 9px 18px; border: 1px solid var(--border-subtle);
+            background: none; color: var(--text-muted); border-radius: var(--radius-sm);
+            cursor: pointer; transition: all 0.15s; letter-spacing: 0.06em;
+        }
+        .btn-cancel:hover { border-color: var(--text-muted); color: var(--text-primary); }
+
+        /* ── Alert boxes ── */
+        .alert-box {
+            display: none; align-items: flex-start; gap: 8px;
+            padding: 10px 14px; border-radius: var(--radius-sm);
+            font-size: 0.75rem; line-height: 1.5;
+            margin: 0 22px 4px;
+        }
+        .alert-box.error   { background: var(--red-dim);    border: 1px solid var(--red);   color: #fca5a5; display: flex; }
+        .alert-box.success { background: var(--green-dim);  border: 1px solid var(--green); color: #6ee7b7; display: flex; }
+        .alert-box.info    { background: var(--cyan-glow);  border: 1px solid var(--cyan);  color: var(--cyan); display: flex; }
+        .alert-box.warning { background: var(--yellow-dim); border: 1px solid var(--yellow); color: var(--yellow); display: flex; }
+
+        /* ── Role selector cards ── */
+        .role-selector { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .role-card {
+            border: 2px solid var(--border-dim);
+            border-radius: var(--radius-md);
+            padding: 14px 12px;
+            cursor: pointer; transition: all 0.15s;
+            text-align: center;
+        }
+        .role-card:hover { border-color: var(--border-subtle); background: var(--bg-elevated); }
+        .role-card.selected.super-admin  { border-color: var(--red);     background: rgba(244,63,94,0.08); }
+        .role-card.selected.senior-inv   { border-color: var(--magenta); background: var(--magenta-dim); }
+        .role-card.selected.analyst      { border-color: var(--blue);    background: var(--blue-dim); }
+        .role-card .rc-icon { font-size: 1.4rem; margin-bottom: 6px; }
+        .role-card .rc-name { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+        .role-card .rc-desc { font-size: 0.58rem; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
+        .role-card.selected .rc-name { color: inherit; }
+
+        /* ── Password input wrapper ── */
+        .pw-wrap { position: relative; }
+        .pw-wrap .field-input { padding-right: 36px; }
+        .pw-toggle {
+            position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+            background: none; border: none; cursor: pointer;
+            color: var(--text-muted); font-size: 0.85rem; padding: 0;
+            transition: color 0.2s;
+        }
+        .pw-toggle:hover { color: var(--cyan); }
+
+        /* ── Password strength ── */
+        .strength-wrap { height: 3px; background: var(--border-dim); border-radius: 2px; overflow: hidden; margin-top: 4px; }
+        .strength-fill { height: 100%; border-radius: 2px; width: 0%; transition: width 0.3s, background 0.3s; }
+        .strength-lbl  { font-size: 0.58rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; height: 0.9rem; margin-top: 2px; }
+
+        /* ── Audit log table ── */
+        .log-table { width: 100%; border-collapse: collapse; }
+        .log-table th {
+            font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase;
+            letter-spacing: 1px; padding: 9px 14px; text-align: left;
+            background: var(--bg-surface); border-bottom: 1px solid var(--border-dim);
+            white-space: nowrap;
+        }
+        .log-table td {
+            padding: 9px 14px; border-bottom: 1px solid var(--border-dim);
+            font-size: 0.73rem; vertical-align: middle;
+        }
+        .log-row { transition: background 0.1s; }
+        .log-row:hover { background: var(--bg-elevated); }
+        .log-row:last-child td { border-bottom: none; }
+
+        /* Action verb chips */
+        .action-chip {
+            display: inline-block; font-size: 0.6rem; font-weight: 700;
+            letter-spacing: 0.1em; padding: 2px 8px; border-radius: 3px;
+            text-transform: uppercase; white-space: nowrap;
+        }
+        .action-chip.LOGIN            { background: rgba(52,211,153,0.12); color: var(--green);   }
+        .action-chip.LOGOUT           { background: rgba(100,116,139,0.15); color: var(--text-muted); }
+        .action-chip.LOGIN_FAILED     { background: var(--red-dim);          color: var(--red);    }
+        .action-chip.USER_CREATED     { background: var(--cyan-glow);        color: var(--cyan);   }
+        .action-chip.USER_UPDATED     { background: rgba(251,146,60,0.12);   color: var(--orange); }
+        .action-chip.USER_DEACTIVATED { background: var(--red-dim);          color: var(--red);    }
+        .action-chip.PASSWORD_CHANGED { background: rgba(96,165,250,0.12);   color: var(--blue);   }
+        .action-chip.TRANSACTION_APPROVED { background: var(--green-dim);    color: var(--green);  }
+        .action-chip.TRANSACTION_BLOCKED  { background: var(--red-dim);      color: var(--red);    }
+        .action-chip.THRESHOLD_CHANGED    { background: var(--magenta-dim);  color: var(--magenta);}
+        .action-chip.DEFAULT          { background: var(--bg-elevated);       color: var(--text-muted); }
+
+        /* ── My Account section ── */
+        .account-grid {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 20px; padding: 22px;
+        }
+        .profile-card {
+            background: var(--bg-elevated); border: 1px solid var(--border-dim);
+            border-radius: var(--radius-md); padding: 20px;
+        }
+        .profile-card h3 {
+            font-size: 0.7rem; color: var(--cyan); text-transform: uppercase;
+            letter-spacing: 1px; margin-bottom: 16px;
+            padding-bottom: 10px; border-bottom: 1px solid var(--border-dim);
+        }
+        .profile-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px 0; border-bottom: 1px solid var(--border-dim);
+            font-size: 0.75rem;
+        }
+        .profile-row:last-child { border-bottom: none; }
+        .profile-row .key   { color: var(--text-muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; }
+        .profile-row .val   { color: var(--text-primary); font-weight: 500; }
+
+        /* ── Modal overlay ── */
+        .modal-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(6,9,15,0.88); backdrop-filter: blur(10px);
+            z-index: 500; align-items: center; justify-content: center;
+        }
+        .modal-overlay.visible { display: flex; }
+
+        .modal-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 0 60px var(--cyan-glow), 0 24px 48px rgba(0,0,0,0.6);
+            width: 520px; max-width: calc(100vw - 32px);
+            border-radius: var(--radius-lg); overflow: hidden;
+            animation: modal-in 0.25s ease both;
+        }
+        .modal-box.danger-modal {
+            border-color: rgba(244,63,94,0.4);
+            box-shadow: 0 0 60px rgba(244,63,94,0.15), 0 24px 48px rgba(0,0,0,0.6);
+        }
+        @keyframes modal-in {
+            from { opacity: 0; transform: translateY(16px) scale(0.97); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .modal-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 16px 22px; background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-dim);
+        }
+        .modal-title { font-family: var(--font-sans); font-size: 0.95rem; font-weight: 700; color: var(--cyan); }
+        .modal-title.danger { color: var(--red); }
+        .modal-close {
+            background: none; border: 1px solid var(--border-subtle);
+            color: var(--text-muted); font-family: var(--font-mono); font-size: 0.68rem;
+            padding: 3px 10px; cursor: pointer; border-radius: 3px;
+            transition: all 0.15s;
+        }
+        .modal-close:hover { border-color: var(--red); color: var(--red); }
+        .modal-body { padding: 20px 22px; }
+        .modal-footer {
+            display: flex; align-items: center; justify-content: flex-end;
+            gap: 10px; padding: 0 22px 20px;
+        }
+
+        /* ── Spinner ── */
+        .spinner {
+            display: inline-block; width: 13px; height: 13px;
+            border: 2px solid rgba(6,9,15,0.4); border-top-color: #06090f;
+            border-radius: 50%; animation: spin 0.7s linear infinite;
+            vertical-align: middle; margin-right: 5px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Empty state ── */
+        .empty-state {
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; padding: 48px 24px; gap: 10px;
+            color: var(--text-ghost); font-size: 0.78rem; letter-spacing: 0.06em;
+        }
+        .empty-state .empty-icon { font-size: 2rem; opacity: 0.4; }
+
+        /* ── Toast ── */
+        .toast-wrap {
+            position: fixed; bottom: 24px; right: 24px;
+            z-index: 600; display: flex; flex-direction: column; gap: 8px;
+        }
+        .toast {
+            font-family: var(--font-mono); font-size: 0.72rem;
+            padding: 10px 16px; border-radius: var(--radius-sm);
+            background: var(--bg-elevated); border: 1px solid var(--cyan-dim);
+            color: var(--cyan); box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            animation: toastIn 0.25s ease; min-width: 260px;
+        }
+        .toast.error   { border-color: var(--red);   color: var(--red); }
+        .toast.success { border-color: var(--green);  color: var(--green); }
+        .toast.warning { border-color: var(--yellow); color: var(--yellow); }
+        @keyframes toastIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+        /* ── Pagination ── */
+        .pagination {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 16px; border-top: 1px solid var(--border-dim);
+            font-size: 0.68rem; color: var(--text-muted);
+        }
+
+        /* ── Custom scrollbar ── */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: var(--bg-void); }
+        ::-webkit-scrollbar-thumb { background: var(--border-dim); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--border-subtle); }
+
+        /* ── Confirm deactivate body text ── */
+        .confirm-body { font-size: 0.82rem; color: var(--text-secondary); line-height: 1.7; }
+        .confirm-body strong { color: var(--text-primary); }
+        .confirm-warn { margin-top: 14px; padding: 10px 14px; background: var(--red-dim); border: 1px solid var(--red); border-radius: var(--radius-sm); font-size: 0.72rem; color: #fca5a5; line-height: 1.5; }
+
+        /* ── Section divider ── */
+        .section-divider { border: none; border-top: 1px solid var(--border-dim); margin: 4px 0; }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .stats-bar { grid-template-columns: repeat(3, 1fr); }
+            .form-grid { grid-template-columns: 1fr; }
+            .account-grid { grid-template-columns: 1fr; }
+            .role-selector { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            .stats-bar { grid-template-columns: 1fr 1fr; }
+            .tab-btn span.tab-label { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="scanline"></div>
+
+<!-- ═══════════ TOPBAR ═══════════ -->
+<header class="topbar">
+    <div class="topbar-left">
+        <a href="/" class="back-btn">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+            Dashboard
+        </a>
+        <div class="brand-tag">
+            <div class="brand-icon">🔐</div>
+            <div>
+                <div class="brand-name">AML <span>Sentinel</span></div>
+                <div class="brand-sub">Access Control Console</div>
+            </div>
+        </div>
+    </div>
+    <div class="topbar-right">
+        <div class="user-badge">
+            <div class="dot"></div>
+            <span id="topbar-username">—</span>
+            <span style="color:var(--red);font-size:0.6rem;letter-spacing:0.1em;margin-left:2px;">SUPER ADMIN</span>
+        </div>
+        <button class="logout-btn" onclick="handleLogout()">Logout</button>
+    </div>
+</header>
+
+<!-- ═══════════ PAGE SHELL ═══════════ -->
+<div class="page-shell">
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div>
+            <div class="page-title">Access <span>Control</span></div>
+            <div class="page-subtitle">Identity & Role Management · Audit Monitoring · Account Security</div>
+        </div>
+        <button class="btn-submit" onclick="switchTab('create')" style="align-self:flex-end;">
+            + New User
+        </button>
+    </div>
+
+    <!-- Stats Bar -->
+    <div class="stats-bar">
+        <div class="stat-card cyan">
+            <div class="stat-label">Total Users</div>
+            <div class="stat-value" id="stat-total">—</div>
+            <div class="stat-sub">All accounts</div>
+        </div>
+        <div class="stat-card red">
+            <div class="stat-label">Super Admins</div>
+            <div class="stat-value" id="stat-admins" style="color:var(--red)">—</div>
+            <div class="stat-sub">Full access</div>
+        </div>
+        <div class="stat-card magenta">
+            <div class="stat-label">Sr. Investigators</div>
+            <div class="stat-value" id="stat-investigators" style="color:var(--magenta)">—</div>
+            <div class="stat-sub">PII & decisions</div>
+        </div>
+        <div class="stat-card blue">
+            <div class="stat-label">Analysts</div>
+            <div class="stat-value" id="stat-analysts" style="color:var(--blue)">—</div>
+            <div class="stat-sub">Read & monitor</div>
+        </div>
+        <div class="stat-card orange">
+            <div class="stat-label">Inactive</div>
+            <div class="stat-value" id="stat-inactive" style="color:var(--orange)">—</div>
+            <div class="stat-sub">Deactivated</div>
+        </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="tab-nav">
+        <button class="tab-btn active" id="tab-btn-users"   onclick="switchTab('users')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span class="tab-label">User Management</span>
+        </button>
+        <button class="tab-btn" id="tab-btn-create" onclick="switchTab('create')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+            <span class="tab-label">Create User</span>
+        </button>
+        <button class="tab-btn" id="tab-btn-audit" onclick="switchTab('audit')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span class="tab-label">Audit Logs</span>
+            <span class="badge" id="audit-badge" style="display:none;">!</span>
+        </button>
+        <button class="tab-btn" id="tab-btn-account" onclick="switchTab('account')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20v-2a8 8 0 0 1 16 0v2"/></svg>
+            <span class="tab-label">My Account</span>
+        </button>
+    </div>
+
+    <!-- ═══════════════════════════════
+         TAB: USER MANAGEMENT
+         ═══════════════════════════════ -->
+    <div class="tab-view active" id="tab-users">
+        <div class="panel">
+            <div class="panel-head">
+                <span class="panel-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    System Users
+                </span>
+                <div class="panel-actions">
+                    <button class="pill-btn" id="show-inactive-btn" onclick="toggleInactive()">Show Inactive</button>
+                    <button class="pill-btn primary" onclick="loadUsers()">↻ Refresh</button>
+                </div>
+            </div>
+            <div class="toolbar">
+                <input type="text" class="search-input" id="user-search" placeholder="Search username or email…" oninput="renderUsersTable()">
+                <select class="filter-select" id="role-filter" onchange="renderUsersTable()">
+                    <option value="">All Roles</option>
+                    <option value="SUPER_ADMIN">Super Admin</option>
+                    <option value="SENIOR_INVESTIGATOR">Senior Investigator</option>
+                    <option value="ANALYST">Analyst</option>
+                </select>
+                <select class="filter-select" id="status-filter" onchange="renderUsersTable()">
+                    <option value="">All Status</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                </select>
+                <span id="user-count" style="font-size:0.68rem;color:var(--text-muted);margin-left:auto;">Loading…</span>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="user-table" id="users-table">
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Last Login</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-tbody">
+                        <tr><td colspan="7"><div class="empty-state"><div class="empty-icon">⚙</div>Loading users…</div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════
+         TAB: CREATE USER
+         ═══════════════════════════════ -->
+    <div class="tab-view" id="tab-create">
+        <div class="panel">
+            <div class="panel-head">
+                <span class="panel-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                    Create New User Account
+                </span>
+            </div>
+
+            <div class="alert-box" id="create-error"></div>
+            <div class="alert-box" id="create-success"></div>
+
+            <form id="create-form" onsubmit="submitCreateUser(event)" autocomplete="off" novalidate>
+                <!-- Role selector -->
+                <div style="padding:20px 22px 4px;">
+                    <div style="font-size:0.62rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px;">Select Role *</div>
+                    <div class="role-selector" id="role-selector">
+                        <div class="role-card analyst selected" data-role="ANALYST" onclick="selectRole(this)">
+                            <div class="rc-icon">🔎</div>
+                            <div class="rc-name" style="color:var(--blue)">Analyst</div>
+                            <div class="rc-desc">View alerts, monitor transactions, masked PII only. Cannot approve or block.</div>
+                        </div>
+                        <div class="role-card senior-inv" data-role="SENIOR_INVESTIGATOR" onclick="selectRole(this)">
+                            <div class="rc-icon">🕵️</div>
+                            <div class="rc-name" style="color:var(--magenta)">Senior Investigator</div>
+                            <div class="rc-desc">Full PII access, approve/block transactions, file SARs. Cannot manage users.</div>
+                        </div>
+                        <div class="role-card super-admin" data-role="SUPER_ADMIN" onclick="selectRole(this)">
+                            <div class="rc-icon">🔐</div>
+                            <div class="rc-name" style="color:var(--red)">Super Admin</div>
+                            <div class="rc-desc">Complete system access including user management and ML threshold control.</div>
+                        </div>
+                    </div>
+                    <input type="hidden" id="selected-role" value="ANALYST" />
+                </div>
+
+                <div class="form-grid" style="padding-top:16px;">
+                    <div class="field">
+                        <label for="new-username">Username *</label>
+                        <input type="text" class="field-input" id="new-username" placeholder="e.g. john.analyst" autocomplete="off" spellcheck="false" required />
+                        <span class="field-hint">3–64 characters, letters, numbers, dots and underscores only</span>
+                    </div>
+                    <div class="field">
+                        <label for="new-email">Email Address *</label>
+                        <input type="email" class="field-input" id="new-email" placeholder="analyst@aml-system.local" autocomplete="off" required />
+                    </div>
+                    <div class="field">
+                        <label for="new-password">Temporary Password *</label>
+                        <div class="pw-wrap">
+                            <input type="password" class="field-input" id="new-password" placeholder="Min. 8 characters" autocomplete="new-password" required />
+                            <button type="button" class="pw-toggle" onclick="togglePw('new-password', this)">👁</button>
+                        </div>
+                        <div class="strength-wrap"><div class="strength-fill" id="create-strength-bar"></div></div>
+                        <div class="strength-lbl" id="create-strength-lbl"></div>
+                        <span class="field-hint">User will be forced to change this on first login.</span>
+                    </div>
+                    <div class="field">
+                        <label for="new-password-confirm">Confirm Password *</label>
+                        <div class="pw-wrap">
+                            <input type="password" class="field-input" id="new-password-confirm" placeholder="Repeat password" autocomplete="new-password" required />
+                            <button type="button" class="pw-toggle" onclick="togglePw('new-password-confirm', this)">👁</button>
+                        </div>
+                        <div class="field-hint" id="pw-match-hint" style="display:none;color:var(--green);">✔ Passwords match</div>
+                    </div>
+                </div>
+
+                <div class="form-footer">
+                    <button type="button" class="btn-cancel" onclick="resetCreateForm()">Reset</button>
+                    <button type="submit" class="btn-submit" id="create-submit-btn">Create Account →</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Access level summary card -->
+        <div class="panel">
+            <div class="panel-head">
+                <span class="panel-title">Role Permissions Reference</span>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="user-table">
+                    <thead>
+                        <tr>
+                            <th>Permission</th>
+                            <th style="color:var(--blue)">Analyst</th>
+                            <th style="color:var(--magenta)">Senior Investigator</th>
+                            <th style="color:var(--red)">Super Admin</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="user-row"><td>View dashboard &amp; stats</td>    <td>✅</td><td>✅</td><td>✅</td></tr>
+                        <tr class="user-row"><td>View alerts</td>                   <td>✅ Masked</td><td>✅ Full</td><td>✅ Full</td></tr>
+                        <tr class="user-row"><td>View transactions</td>             <td>✅ Masked PII</td><td>✅ Unmasked PII</td><td>✅ Unmasked PII</td></tr>
+                        <tr class="user-row"><td>Approve / Block transactions</td>  <td>❌</td><td>✅</td><td>✅</td></tr>
+                        <tr class="user-row"><td>Submit new transactions</td>       <td>❌</td><td>✅</td><td>✅</td></tr>
+                        <tr class="user-row"><td>View watchlists</td>               <td>✅</td><td>✅</td><td>✅</td></tr>
+                        <tr class="user-row"><td>User management</td>               <td>❌</td><td>❌</td><td>✅</td></tr>
+                        <tr class="user-row"><td>Adjust ML thresholds</td>          <td>❌</td><td>❌</td><td>✅</td></tr>
+                        <tr class="user-row"><td>View audit logs</td>               <td>❌</td><td>❌</td><td>✅</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════
+         TAB: AUDIT LOGS
+         ═══════════════════════════════ -->
+    <div class="tab-view" id="tab-audit">
+        <div class="panel">
+            <div class="panel-head">
+                <span class="panel-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>
+                    System Audit Trail
+                </span>
+                <div class="panel-actions">
+                    <span id="log-count" style="font-size:0.68rem;color:var(--text-muted);">—</span>
+                    <button class="pill-btn primary" onclick="loadAuditLogs()">↻ Refresh</button>
+                    <button class="pill-btn" onclick="exportAuditLogs()">↓ Export CSV</button>
+                </div>
+            </div>
+            <div class="toolbar">
+                <input type="text" class="search-input" id="log-actor-filter" placeholder="Filter by actor…" oninput="loadAuditLogs()" style="width:180px;">
+                <select class="filter-select" id="log-action-filter" onchange="loadAuditLogs()">
+                    <option value="">All Actions</option>
+                    <option value="LOGIN">LOGIN</option>
+                    <option value="LOGIN_FAILED">LOGIN FAILED</option>
+                    <option value="LOGOUT">LOGOUT</option>
+                    <option value="USER_CREATED">USER CREATED</option>
+                    <option value="USER_UPDATED">USER UPDATED</option>
+                    <option value="USER_DEACTIVATED">USER DEACTIVATED</option>
+                    <option value="PASSWORD_CHANGED">PASSWORD CHANGED</option>
+                    <option value="TRANSACTION_APPROVED">TRANSACTION APPROVED</option>
+                    <option value="TRANSACTION_BLOCKED">TRANSACTION BLOCKED</option>
+                    <option value="THRESHOLD_CHANGED">THRESHOLD CHANGED</option>
+                </select>
+                <select class="filter-select" id="log-target-filter" onchange="loadAuditLogs()">
+                    <option value="">All Targets</option>
+                    <option value="User">User</option>
+                    <option value="Transaction">Transaction</option>
+                    <option value="Alert">Alert</option>
+                </select>
+                <select class="filter-select" id="log-limit" onchange="loadAuditLogs()">
+                    <option value="50">50 entries</option>
+                    <option value="100" selected>100 entries</option>
+                    <option value="250">250 entries</option>
+                    <option value="500">500 entries</option>
+                </select>
+            </div>
+            <div style="overflow-x:auto;max-height:600px;overflow-y:auto;">
+                <table class="log-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Actor</th>
+                            <th>Role</th>
+                            <th>Action</th>
+                            <th>Target</th>
+                            <th>IP Address</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody id="log-tbody">
+                        <tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📋</div>Loading audit logs…</div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="pagination" id="log-pagination">
+                <span id="log-showing">—</span>
+                <div style="display:flex;gap:8px;">
+                    <button class="pill-btn" id="log-prev-btn" onclick="auditLogPrev()" disabled>← Prev</button>
+                    <button class="pill-btn" id="log-next-btn" onclick="auditLogNext()">Next →</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════
+         TAB: MY ACCOUNT
+         ═══════════════════════════════ -->
+    <div class="tab-view" id="tab-account">
+        <div class="panel">
+            <div class="panel-head">
+                <span class="panel-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20v-2a8 8 0 0 1 16 0v2"/></svg>
+                    My Account
+                </span>
+            </div>
+            <div class="account-grid">
+
+                <!-- Profile Info -->
+                <div class="profile-card">
+                    <h3>Profile Information</h3>
+                    <div class="profile-row"><span class="key">User ID</span>    <span class="val" id="my-user-id" style="font-size:0.68rem;color:var(--text-muted);">—</span></div>
+                    <div class="profile-row"><span class="key">Username</span>   <span class="val" id="my-username">—</span></div>
+                    <div class="profile-row"><span class="key">Email</span>      <span class="val" id="my-email">—</span></div>
+                    <div class="profile-row"><span class="key">Role</span>       <span class="val" id="my-role">—</span></div>
+                    <div class="profile-row"><span class="key">Status</span>     <span class="val"><span class="status-dot active">Active</span></span></div>
+                    <div class="profile-row"><span class="key">Last Login</span> <span class="val" id="my-last-login">—</span></div>
+                    <div class="profile-row"><span class="key">Member Since</span><span class="val" id="my-created">—</span></div>
+                </div>
+
+                <!-- Change Password -->
+                <div class="profile-card">
+                    <h3>Change Password</h3>
+                    <div class="alert-box" id="pw-change-error"></div>
+                    <div class="alert-box" id="pw-change-success"></div>
+                    <form id="pw-change-form" onsubmit="submitPasswordChange(event)" autocomplete="off" novalidate style="display:flex;flex-direction:column;gap:14px;margin-top:4px;">
+                        <div class="field">
+                            <label for="current-pw">Current Password</label>
+                            <div class="pw-wrap">
+                                <input type="password" class="field-input" id="current-pw" placeholder="Your current password" autocomplete="current-password" required />
+                                <button type="button" class="pw-toggle" onclick="togglePw('current-pw', this)">👁</button>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="new-pw">New Password</label>
+                            <div class="pw-wrap">
+                                <input type="password" class="field-input" id="new-pw" placeholder="Min. 8 characters" autocomplete="new-password" required oninput="updatePwStrength(this, 'pw-strength-bar', 'pw-strength-lbl')" />
+                                <button type="button" class="pw-toggle" onclick="togglePw('new-pw', this)">👁</button>
+                            </div>
+                            <div class="strength-wrap"><div class="strength-fill" id="pw-strength-bar"></div></div>
+                            <div class="strength-lbl" id="pw-strength-lbl"></div>
+                        </div>
+                        <div class="field">
+                            <label for="confirm-pw">Confirm New Password</label>
+                            <div class="pw-wrap">
+                                <input type="password" class="field-input" id="confirm-pw" placeholder="Repeat new password" autocomplete="new-password" required />
+                                <button type="button" class="pw-toggle" onclick="togglePw('confirm-pw', this)">👁</button>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-submit" id="pw-submit-btn" style="align-self:flex-end;">Update Password →</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div><!-- /.page-shell -->
+
+<!-- ═══════════════════════════════
+     MODAL: EDIT USER
+     ═══════════════════════════════ -->
+<div class="modal-overlay" id="edit-modal">
+    <div class="modal-box">
+        <div class="modal-head">
+            <span class="modal-title" id="edit-modal-title">Edit User</span>
+            <button class="modal-close" onclick="closeModal('edit-modal')">[ESC]</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert-box" id="edit-error"></div>
+            <input type="hidden" id="edit-user-id" />
+            <form id="edit-form" onsubmit="submitEditUser(event)" autocomplete="off" novalidate>
+                <div style="display:flex;flex-direction:column;gap:16px;">
+                    <div class="field">
+                        <label>Username (read-only)</label>
+                        <input type="text" class="field-input" id="edit-username" disabled />
+                    </div>
+                    <div class="field">
+                        <label for="edit-email">Email Address</label>
+                        <input type="email" class="field-input" id="edit-email" placeholder="user@aml-system.local" />
+                    </div>
+                    <div class="field">
+                        <label>Role</label>
+                        <select class="field-input filter-select" id="edit-role" style="width:100%;font-size:0.82rem;padding:9px 12px;">
+                            <option value="ANALYST">Analyst</option>
+                            <option value="SENIOR_INVESTIGATOR">Senior Investigator</option>
+                            <option value="SUPER_ADMIN">Super Admin</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Account Status</label>
+                        <div style="display:flex;gap:10px;margin-top:2px;">
+                            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.78rem;text-transform:none;letter-spacing:0;color:var(--text-secondary);">
+                                <input type="radio" name="edit-status" id="edit-status-active" value="true" />
+                                <span style="color:var(--green);">Active</span>
+                            </label>
+                            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.78rem;text-transform:none;letter-spacing:0;color:var(--text-secondary);">
+                                <input type="radio" name="edit-status" id="edit-status-inactive" value="false" />
+                                <span style="color:var(--text-muted);">Inactive</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-cancel" onclick="closeModal('edit-modal')">Cancel</button>
+            <button class="btn-submit" id="edit-submit-btn" onclick="submitEditUser(event)">Save Changes →</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════
+     MODAL: DEACTIVATE CONFIRM
+     ═══════════════════════════════ -->
+<div class="modal-overlay" id="deactivate-modal">
+    <div class="modal-box danger-modal">
+        <div class="modal-head">
+            <span class="modal-title danger">Deactivate Account</span>
+            <button class="modal-close" onclick="closeModal('deactivate-modal')">[ESC]</button>
+        </div>
+        <div class="modal-body">
+            <div class="confirm-body">
+                You are about to deactivate the account for
+                <strong id="deactivate-username-display">this user</strong>.
+            </div>
+            <div class="confirm-warn">
+                ⚠ The user will be immediately unable to log in. Their data and audit trail are preserved.
+                This action can be reversed by reactivating via the Edit function.
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-cancel" onclick="closeModal('deactivate-modal')">Cancel</button>
+            <button class="btn-submit danger" id="deactivate-confirm-btn" onclick="confirmDeactivate()">Deactivate Account</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════
+     MODAL: LOG DETAIL
+     ═══════════════════════════════ -->
+<div class="modal-overlay" id="log-detail-modal">
+    <div class="modal-box" style="width:600px;">
+        <div class="modal-head">
+            <span class="modal-title">Audit Log Entry</span>
+            <button class="modal-close" onclick="closeModal('log-detail-modal')">[ESC]</button>
+        </div>
+        <div class="modal-body" id="log-detail-body" style="font-family:var(--font-mono);font-size:0.78rem;"></div>
+        <div class="modal-footer">
+            <button class="btn-cancel" onclick="closeModal('log-detail-modal')">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<!-- ═══════════════════════════════
+     JAVASCRIPT ENGINE
+     ═══════════════════════════════ -->
+<script>
+(function () {
+"use strict";
+
+// ── SUPER_ADMIN guard ──────────────────────────────────────────────────────
+// auth.js already handles unauthenticated users.
+// Here we also enforce the SUPER_ADMIN role specifically.
+(function _roleGuard() {
+    const user = window.AMLAuth && window.AMLAuth.getCurrentUser();
+    if (!user || user.role !== 'SUPER_ADMIN') {
+        // Replace page content with an access denied message, then redirect
+        document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:monospace;color:#f43f5e;font-size:1rem;text-align:center;background:#06090f;">' +
+            '<div><div style="font-size:2.5rem;margin-bottom:16px;">🔒</div>' +
+            '<div style="letter-spacing:0.1em;">ACCESS DENIED — SUPER ADMIN ONLY</div>' +
+            '<div style="font-size:0.7rem;color:#64748b;margin-top:10px;">Redirecting…</div></div></div>';
+        setTimeout(function () { window.location.replace('/'); }, 2200);
+    }
+})();
+
+// ── State ──────────────────────────────────────────────────────────────────
+let allUsers      = [];     // full list from API (includes inactive when toggled)
+let showInactive  = false;
+let pendingDeactivateId = null;
+
+let auditLogs     = [];
+let auditOffset   = 0;
+
+const API = '/auth';
+
+// ── Boot ──────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function () {
+    const me = window.AMLAuth && window.AMLAuth.getCurrentUser();
+    if (me) {
+        document.getElementById('topbar-username').textContent = me.username;
+    }
+    loadMyProfile();
+    loadUsers();
+    loadAuditLogs();
+});
+
+// ── Tab switching ──────────────────────────────────────────────────────────
+function switchTab(name) {
+    document.querySelectorAll('.tab-view').forEach(function (v) { v.classList.remove('active'); });
+    document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+    document.getElementById('tab-' + name).classList.add('active');
+    document.getElementById('tab-btn-' + name).classList.add('active');
+    if (name === 'audit') loadAuditLogs();
+    if (name === 'account') loadMyProfile();
+}
+window.switchTab = switchTab;
+
+// ── Toast ─────────────────────────────────────────────────────────────────
+function toast(msg, type) {
+    type = type || 'info';
+    var wrap = document.getElementById('toast-wrap');
+    var t = document.createElement('div');
+    t.className = 'toast ' + (type === 'error' ? 'error' : type === 'success' ? 'success' : type === 'warning' ? 'warning' : '');
+    var icons = { info: 'ℹ', success: '✔', error: '✖', warning: '⚠' };
+    t.innerHTML = '<span style="margin-right:6px;">' + (icons[type] || 'ℹ') + '</span>' + _esc(msg);
+    wrap.appendChild(t);
+    setTimeout(function () {
+        t.style.opacity = '0'; t.style.transition = 'opacity 0.3s';
+        setTimeout(function () { t.remove(); }, 320);
+    }, 3500);
+}
+
+function showAlert(id, msg, type) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.className = 'alert-box ' + type;
+    el.innerHTML = '<span style="flex-shrink:0;">' + (type === 'error' ? '✖' : type === 'success' ? '✔' : '⚠') + '</span><span>' + _esc(msg) + '</span>';
+}
+function hideAlert(id) {
+    var el = document.getElementById(id);
+    if (el) { el.className = 'alert-box'; el.style.display = 'none'; }
+}
+
+function _esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Modal helpers ─────────────────────────────────────────────────────────
+function openModal(id) { document.getElementById(id).classList.add('visible'); }
+function closeModal(id) { document.getElementById(id).classList.remove('visible'); }
+window.closeModal = closeModal;
+
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-overlay.visible').forEach(function (m) {
+            m.classList.remove('visible');
+        });
+    }
+});
+document.querySelectorAll('.modal-overlay').forEach(function (m) {
+    m.addEventListener('click', function (e) {
+        if (e.target === m) m.classList.remove('visible');
+    });
+});
+
+// ── Loading states ────────────────────────────────────────────────────────
+function setLoading(btnId, loading, defaultText) {
+    var btn = document.getElementById(btnId);
+    if (!btn) return;
+    if (loading) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span>Processing…';
+    } else {
+        btn.disabled = false;
+        btn.innerHTML = defaultText;
+    }
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// USERS
+// ══════════════════════════════════════════════════════════════════════════
+
+async function loadUsers() {
+    try {
+        var url = API + '/users?include_inactive=' + showInactive;
+        var res = await fetch(url);
+        if (!res.ok) { var d = await res.json(); throw new Error(d.detail || 'Failed to load users'); }
+        allUsers = await res.json();
+        renderUsersTable();
+        updateStats();
+    } catch (e) {
+        toast(e.message || 'Could not load users', 'error');
+        document.getElementById('users-tbody').innerHTML =
+            '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">⚠</div>' + _esc(e.message) + '</div></td></tr>';
+    }
+}
+window.loadUsers = loadUsers;
+
+function updateStats() {
+    // Always load including inactive for stats
+    fetch(API + '/users?include_inactive=true').then(function (r) { return r.json(); }).then(function (users) {
+        var total       = users.length;
+        var admins      = users.filter(function (u) { return u.role === 'SUPER_ADMIN'; }).length;
+        var investigators= users.filter(function (u) { return u.role === 'SENIOR_INVESTIGATOR'; }).length;
+        var analysts    = users.filter(function (u) { return u.role === 'ANALYST'; }).length;
+        var inactive    = users.filter(function (u) { return !u.is_active; }).length;
+        document.getElementById('stat-total').textContent       = total;
+        document.getElementById('stat-admins').textContent      = admins;
+        document.getElementById('stat-investigators').textContent= investigators;
+        document.getElementById('stat-analysts').textContent    = analysts;
+        document.getElementById('stat-inactive').textContent    = inactive;
+    }).catch(function () {});
+}
+
+function getFilteredUsers() {
+    var search = document.getElementById('user-search').value.toLowerCase();
+    var roleF  = document.getElementById('role-filter').value;
+    var statF  = document.getElementById('status-filter').value;
+    return allUsers.filter(function (u) {
+        if (search && !u.username.toLowerCase().includes(search) && !u.email.toLowerCase().includes(search)) return false;
+        if (roleF && u.role !== roleF) return false;
+        if (statF === 'active'   && !u.is_active) return false;
+        if (statF === 'inactive' && u.is_active)  return false;
+        return true;
+    });
+}
+
+function renderUsersTable() {
+    var list = getFilteredUsers();
+    var tbody = document.getElementById('users-tbody');
+    document.getElementById('user-count').textContent = list.length + ' user' + (list.length !== 1 ? 's' : '');
+
+    var me = window.AMLAuth && window.AMLAuth.getCurrentUser();
+    var myId = me ? me.user_id : null;
+
+    if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">👤</div>No users match your filters.</div></td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = list.map(function (u) {
+        var roleCls = u.role === 'SUPER_ADMIN' ? 'super-admin' : u.role === 'SENIOR_INVESTIGATOR' ? 'senior-inv' : 'analyst';
+        var roleLabel = u.role === 'SUPER_ADMIN' ? 'Super Admin' : u.role === 'SENIOR_INVESTIGATOR' ? 'Sr. Investigator' : 'Analyst';
+        var statusCls = u.is_active ? 'active' : 'inactive';
+        var statusLabel = u.is_active ? 'Active' : 'Inactive';
+        var lastLogin = u.last_login_at ? _relativeTime(u.last_login_at) : '<span style="color:var(--text-ghost)">Never</span>';
+        var created   = u.created_at ? _formatDate(u.created_at) : '—';
+        var isSelf    = u.user_id === myId;
+        var selfBadge = isSelf ? '<span style="font-size:0.55rem;background:var(--cyan-glow);color:var(--cyan);border:1px solid var(--cyan-dim);padding:1px 5px;border-radius:2px;margin-left:6px;">YOU</span>' : '';
+        var mustChange= u.must_change_password ? '<span style="font-size:0.55rem;background:var(--yellow-dim);color:var(--yellow);border:1px solid var(--yellow);padding:1px 5px;border-radius:2px;margin-left:4px;" title="User must change password on next login">⚠ PW</span>' : '';
+
+        // Actions
+        var editBtn   = '<button class="icon-btn" title="Edit user" onclick="openEditModal(' + JSON.stringify(u).replace(/"/g,"'") + ')">✏</button>';
+        var deactBtn  = u.is_active && !isSelf
+            ? '<button class="icon-btn danger" title="Deactivate account" onclick="openDeactivateModal(\'' + _esc(u.user_id) + '\',\'' + _esc(u.username) + '\')">🚫</button>'
+            : u.is_active && isSelf
+            ? '<button class="icon-btn" title="Cannot deactivate own account" disabled style="opacity:0.3;cursor:not-allowed;">🚫</button>'
+            : '<button class="icon-btn success" title="Reactivate account" onclick="reactivateUser(\'' + _esc(u.user_id) + '\',\'' + _esc(u.username) + '\')">✅</button>';
+
+        return '<tr class="user-row">' +
+            '<td><span style="font-weight:600;color:var(--text-primary);">' + _esc(u.username) + '</span>' + selfBadge + mustChange + '</td>' +
+            '<td style="color:var(--text-secondary);">' + _esc(u.email) + '</td>' +
+            '<td><span class="role-badge ' + roleCls + '">' + roleLabel + '</span></td>' +
+            '<td><span class="status-dot ' + statusCls + '">' + statusLabel + '</span></td>' +
+            '<td style="color:var(--text-muted);">' + lastLogin + '</td>' +
+            '<td style="color:var(--text-muted);">' + created + '</td>' +
+            '<td><div class="tbl-actions">' + editBtn + deactBtn + '</div></td>' +
+            '</tr>';
+    }).join('');
+}
+window.renderUsersTable = renderUsersTable;
+
+function toggleInactive() {
+    showInactive = !showInactive;
+    var btn = document.getElementById('show-inactive-btn');
+    btn.textContent = showInactive ? 'Hide Inactive' : 'Show Inactive';
+    btn.classList.toggle('active', showInactive);
+    loadUsers();
+}
+window.toggleInactive = toggleInactive;
+
+// ── Edit Modal ────────────────────────────────────────────────────────────
+function openEditModal(u) {
+    // u might come as a string from inline onclick; parse if needed
+    if (typeof u === 'string') {
+        try { u = JSON.parse(u.replace(/'/g, '"')); } catch(e) {}
+    }
+    document.getElementById('edit-user-id').value   = u.user_id;
+    document.getElementById('edit-username').value  = u.username;
+    document.getElementById('edit-email').value     = u.email;
+    document.getElementById('edit-role').value      = u.role;
+    document.getElementById('edit-status-active').checked   = u.is_active;
+    document.getElementById('edit-status-inactive').checked = !u.is_active;
+    document.getElementById('edit-modal-title').textContent = 'Edit: ' + u.username;
+    hideAlert('edit-error');
+    setLoading('edit-submit-btn', false, 'Save Changes →');
+    openModal('edit-modal');
+}
+window.openEditModal = openEditModal;
+
+async function submitEditUser(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    hideAlert('edit-error');
+    var userId  = document.getElementById('edit-user-id').value;
+    var email   = document.getElementById('edit-email').value.trim();
+    var role    = document.getElementById('edit-role').value;
+    var active  = document.getElementById('edit-status-active').checked;
+
+    if (!email) { showAlert('edit-error', 'Email cannot be empty.', 'error'); return; }
+
+    setLoading('edit-submit-btn', true, 'Save Changes →');
+    try {
+        var payload = { email: email, role: role, is_active: active };
+        var res = await fetch(API + '/users/' + encodeURIComponent(userId), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        var data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Failed to update user');
+        toast('User ' + data.username + ' updated successfully.', 'success');
+        closeModal('edit-modal');
+        loadUsers();
+    } catch (err) {
+        showAlert('edit-error', err.message, 'error');
+        setLoading('edit-submit-btn', false, 'Save Changes →');
+    }
+}
+window.submitEditUser = submitEditUser;
+
+// ── Deactivate Modal ──────────────────────────────────────────────────────
+function openDeactivateModal(userId, username) {
+    pendingDeactivateId = userId;
+    document.getElementById('deactivate-username-display').textContent = username;
+    setLoading('deactivate-confirm-btn', false, 'Deactivate Account');
+    openModal('deactivate-modal');
+}
+window.openDeactivateModal = openDeactivateModal;
+
+async function confirmDeactivate() {
+    if (!pendingDeactivateId) return;
+    setLoading('deactivate-confirm-btn', true, 'Deactivate Account');
+    try {
+        var res = await fetch(API + '/users/' + encodeURIComponent(pendingDeactivateId), { method: 'DELETE' });
+        var data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Failed to deactivate');
+        toast(data.message || 'User deactivated.', 'warning');
+        closeModal('deactivate-modal');
+        pendingDeactivateId = null;
+        loadUsers();
+    } catch (err) {
+        toast(err.message, 'error');
+        setLoading('deactivate-confirm-btn', false, 'Deactivate Account');
+    }
+}
+window.confirmDeactivate = confirmDeactivate;
+
+// ── Reactivate ────────────────────────────────────────────────────────────
+async function reactivateUser(userId, username) {
+    if (!confirm('Reactivate account for ' + username + '?')) return;
+    try {
+        var res = await fetch(API + '/users/' + encodeURIComponent(userId), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ is_active: true })
+        });
+        var data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Failed to reactivate');
+        toast('Account for ' + data.username + ' has been reactivated.', 'success');
+        loadUsers();
+    } catch (err) {
+        toast(err.message, 'error');
+    }
+}
+window.reactivateUser = reactivateUser;
+
+// ══════════════════════════════════════════════════════════════════════════
+// CREATE USER
+// ══════════════════════════════════════════════════════════════════════════
+
+function selectRole(card) {
+    document.querySelectorAll('.role-card').forEach(function (c) {
+        c.classList.remove('selected');
+    });
+    card.classList.add('selected');
+    document.getElementById('selected-role').value = card.dataset.role;
+}
+window.selectRole = selectRole;
+
+function resetCreateForm() {
+    document.getElementById('create-form').reset();
+    document.getElementById('selected-role').value = 'ANALYST';
+    document.querySelectorAll('.role-card').forEach(function (c) { c.classList.remove('selected'); });
+    document.querySelector('.role-card.analyst').classList.add('selected');
+    document.getElementById('create-strength-bar').style.width = '0%';
+    document.getElementById('create-strength-lbl').textContent = '';
+    document.getElementById('pw-match-hint').style.display = 'none';
+    hideAlert('create-error');
+    hideAlert('create-success');
+    setLoading('create-submit-btn', false, 'Create Account →');
+}
+window.resetCreateForm = resetCreateForm;
+
+// Password strength
+document.getElementById('new-password').addEventListener('input', function () {
+    updatePwStrength(this, 'create-strength-bar', 'create-strength-lbl');
+});
+document.getElementById('new-password-confirm').addEventListener('input', function () {
+    var p1 = document.getElementById('new-password').value;
+    var p2 = this.value;
+    var hint = document.getElementById('pw-match-hint');
+    if (p2.length === 0) { hint.style.display = 'none'; return; }
+    if (p1 === p2) {
+        hint.style.display = 'block';
+        hint.style.color = 'var(--green)';
+        hint.textContent = '✔ Passwords match';
+    } else {
+        hint.style.display = 'block';
+        hint.style.color = 'var(--red)';
+        hint.textContent = '✖ Passwords do not match';
+    }
+});
+
+async function submitCreateUser(e) {
+    e.preventDefault();
+    hideAlert('create-error');
+    hideAlert('create-success');
+
+    var username = document.getElementById('new-username').value.trim();
+    var email    = document.getElementById('new-email').value.trim();
+    var password = document.getElementById('new-password').value;
+    var confirm  = document.getElementById('new-password-confirm').value;
+    var role     = document.getElementById('selected-role').value;
+
+    if (!username || !email || !password) {
+        showAlert('create-error', 'All fields are required.', 'error'); return;
+    }
+    if (username.length < 3) {
+        showAlert('create-error', 'Username must be at least 3 characters.', 'error'); return;
+    }
+    if (password.length < 8) {
+        showAlert('create-error', 'Password must be at least 8 characters.', 'error'); return;
+    }
+    if (password !== confirm) {
+        showAlert('create-error', 'Passwords do not match.', 'error'); return;
+    }
+    if (_scorePassword(password) < 2) {
+        showAlert('create-error', 'Password is too weak. Use uppercase letters, numbers, and symbols.', 'error'); return;
+    }
+
+    setLoading('create-submit-btn', true, 'Create Account →');
+    try {
+        var res = await fetch(API + '/users', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: username, email: email, password: password, role: role })
+        });
+        var data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Failed to create user');
+        showAlert('create-success', 'Account created for "' + data.username + '" with role ' + data.role + '. They must change their password on first login.', 'success');
+        toast('User ' + data.username + ' created.', 'success');
+        loadUsers();
+        updateStats();
+        // Clear form fields but keep alert visible
+        document.getElementById('new-username').value = '';
+        document.getElementById('new-email').value    = '';
+        document.getElementById('new-password').value = '';
+        document.getElementById('new-password-confirm').value = '';
+        document.getElementById('create-strength-bar').style.width = '0%';
+        document.getElementById('create-strength-lbl').textContent = '';
+        document.getElementById('pw-match-hint').style.display = 'none';
+        setLoading('create-submit-btn', false, 'Create Account →');
+    } catch (err) {
+        showAlert('create-error', err.message, 'error');
+        setLoading('create-submit-btn', false, 'Create Account →');
+    }
+}
+window.submitCreateUser = submitCreateUser;
+
+// ══════════════════════════════════════════════════════════════════════════
+// AUDIT LOGS
+// ══════════════════════════════════════════════════════════════════════════
+
+async function loadAuditLogs() {
+    var action  = document.getElementById('log-action-filter').value;
+    var actor   = document.getElementById('log-actor-filter').value.trim();
+    var target  = document.getElementById('log-target-filter').value;
+    var limit   = parseInt(document.getElementById('log-limit').value, 10) || 100;
+    var offset  = auditOffset;
+
+    var params  = new URLSearchParams({ limit: limit, offset: offset });
+    if (action) params.set('action', action);
+    if (actor)  params.set('actor_username', actor);
+    if (target) params.set('target_type', target);
+
+    var tbody = document.getElementById('log-tbody');
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">⏳</div>Loading…</div></td></tr>';
+
+    try {
+        var res = await fetch(API + '/audit-logs?' + params.toString());
+        if (!res.ok) { var d = await res.json(); throw new Error(d.detail || 'Failed to load logs'); }
+        auditLogs = await res.json();
+        renderAuditLogs(auditLogs, limit, offset);
+    } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">⚠</div>' + _esc(e.message) + '</div></td></tr>';
+        toast(e.message, 'error');
+    }
+}
+window.loadAuditLogs = loadAuditLogs;
+
+function renderAuditLogs(logs, limit, offset) {
+    var tbody = document.getElementById('log-tbody');
+    document.getElementById('log-count').textContent = logs.length + ' entries';
+
+    if (logs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📋</div>No audit log entries found.</div></td></tr>';
+        document.getElementById('log-showing').textContent = '0 entries';
+        document.getElementById('log-prev-btn').disabled = true;
+        document.getElementById('log-next-btn').disabled = true;
+        return;
+    }
+
+    tbody.innerHTML = logs.map(function (log, idx) {
+        var actionCls = log.action.replace(/ /g, '_');
+        var ts = _formatDateTime(log.created_at);
+        var roleColor = { SUPER_ADMIN: 'var(--red)', SENIOR_INVESTIGATOR: 'var(--magenta)', ANALYST: 'var(--blue)', UNKNOWN: 'var(--text-ghost)' }[log.actor_role] || 'var(--text-muted)';
+        var targetCell = log.target_type
+            ? '<span style="color:var(--text-secondary);">' + _esc(log.target_type) + '</span>' +
+              (log.target_id ? '<br><span style="font-size:0.62rem;color:var(--text-ghost);">' + _esc(log.target_id.substring(0,18)) + (log.target_id.length > 18 ? '…' : '') + '</span>' : '')
+            : '<span style="color:var(--text-ghost);">—</span>';
+        var hasDetails = log.details && Object.keys(log.details).length > 0;
+        var detailBtn = hasDetails
+            ? '<button class="icon-btn" title="View details" onclick="showLogDetail(' + idx + ')">🔍</button>'
+            : '<span style="color:var(--text-ghost);font-size:0.65rem;">—</span>';
+
+        return '<tr class="log-row">' +
+            '<td style="font-size:0.7rem;color:var(--text-muted);white-space:nowrap;">' + ts + '</td>' +
+            '<td style="font-weight:500;">' + _esc(log.actor_username) + '</td>' +
+            '<td><span style="font-size:0.62rem;color:' + roleColor + ';letter-spacing:0.06em;">' + _esc(log.actor_role) + '</span></td>' +
+            '<td><span class="action-chip ' + actionCls + '">' + _esc(log.action.replace(/_/g,' ')) + '</span></td>' +
+            '<td>' + targetCell + '</td>' +
+            '<td style="font-family:var(--font-mono);font-size:0.68rem;color:var(--text-ghost);">' + _esc(log.ip_address || '—') + '</td>' +
+            '<td>' + detailBtn + '</td>' +
+            '</tr>';
+    }).join('');
+
+    var start = offset + 1;
+    var end   = offset + logs.length;
+    document.getElementById('log-showing').textContent = 'Showing ' + start + '–' + end;
+    document.getElementById('log-prev-btn').disabled = offset <= 0;
+    document.getElementById('log-next-btn').disabled = logs.length < limit;
+}
+
+function showLogDetail(idx) {
+    var log = auditLogs[idx];
+    if (!log) return;
+    var detailStr = log.details ? JSON.stringify(log.details, null, 2) : '{}';
+    var html = '<div style="display:flex;flex-direction:column;gap:12px;">' +
+        '<div style="display:grid;grid-template-columns:120px 1fr;gap:8px;font-size:0.75rem;">' +
+        '<span style="color:var(--text-muted);">Log ID</span><span>' + _esc(log.log_id) + '</span>' +
+        '<span style="color:var(--text-muted);">Actor</span><span>' + _esc(log.actor_username) + ' (' + _esc(log.actor_role) + ')</span>' +
+        '<span style="color:var(--text-muted);">Action</span><span><span class="action-chip ' + log.action + '">' + _esc(log.action) + '</span></span>' +
+        '<span style="color:var(--text-muted);">Target</span><span>' + _esc((log.target_type || '') + (log.target_id ? ' / ' + log.target_id : '')) + '</span>' +
+        '<span style="color:var(--text-muted);">IP Address</span><span>' + _esc(log.ip_address || '—') + '</span>' +
+        '<span style="color:var(--text-muted);">Timestamp</span><span>' + _esc(_formatDateTime(log.created_at)) + '</span>' +
+        '</div>' +
+        '<div>' +
+        '<div style="font-size:0.62rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;">Details Payload</div>' +
+        '<pre style="background:var(--bg-void);border:1px solid var(--border-dim);border-radius:4px;padding:12px;font-size:0.68rem;overflow-x:auto;color:var(--text-secondary);white-space:pre-wrap;word-break:break-word;">' + _esc(detailStr) + '</pre>' +
+        '</div>' +
+        '</div>';
+    document.getElementById('log-detail-body').innerHTML = html;
+    openModal('log-detail-modal');
+}
+window.showLogDetail = showLogDetail;
+
+function auditLogPrev() {
+    var limit = parseInt(document.getElementById('log-limit').value, 10) || 100;
+    auditOffset = Math.max(0, auditOffset - limit);
+    loadAuditLogs();
+}
+function auditLogNext() {
+    var limit = parseInt(document.getElementById('log-limit').value, 10) || 100;
+    auditOffset += limit;
+    loadAuditLogs();
+}
+window.auditLogPrev = auditLogPrev;
+window.auditLogNext = auditLogNext;
+
+function exportAuditLogs() {
+    if (!auditLogs || auditLogs.length === 0) { toast('No log data to export.', 'warning'); return; }
+    var headers = ['Timestamp','Actor','Role','Action','Target Type','Target ID','IP Address','Details'];
+    var rows = auditLogs.map(function (l) {
+        return [
+            l.created_at, l.actor_username, l.actor_role, l.action,
+            l.target_type || '', l.target_id || '',
+            l.ip_address || '',
+            l.details ? JSON.stringify(l.details) : ''
+        ];
+    });
+    var csv = headers.join(',') + '\n' + rows.map(function (r) {
+        return r.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(',');
+    }).join('\n');
+    var blob = new Blob([csv], { type: 'text/csv' });
+    var url  = URL.createObjectURL(blob);
+    var a    = document.createElement('a');
+    a.href = url; a.download = 'AML_Audit_Log_' + new Date().toISOString().split('T')[0] + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast('Audit log exported (' + auditLogs.length + ' entries).', 'success');
+}
+window.exportAuditLogs = exportAuditLogs;
+
+// ══════════════════════════════════════════════════════════════════════════
+// MY ACCOUNT
+// ══════════════════════════════════════════════════════════════════════════
+
+async function loadMyProfile() {
+    try {
+        var res = await fetch(API + '/me');
+        if (!res.ok) return;
+        var u = await res.json();
+        document.getElementById('my-user-id').textContent    = u.user_id;
+        document.getElementById('my-username').textContent   = u.username;
+        document.getElementById('my-email').textContent      = u.email;
+        document.getElementById('my-role').innerHTML         = '<span class="role-badge ' + (u.role === 'SUPER_ADMIN' ? 'super-admin' : u.role === 'SENIOR_INVESTIGATOR' ? 'senior-inv' : 'analyst') + '">' + (u.role === 'SUPER_ADMIN' ? 'Super Admin' : u.role === 'SENIOR_INVESTIGATOR' ? 'Sr. Investigator' : 'Analyst') + '</span>';
+        document.getElementById('my-last-login').textContent = u.last_login_at ? _formatDateTime(u.last_login_at) : 'First session';
+        document.getElementById('my-created').textContent    = u.created_at ? _formatDate(u.created_at) : '—';
+    } catch (e) {}
+}
+
+async function submitPasswordChange(e) {
+    e.preventDefault();
+    hideAlert('pw-change-error');
+    hideAlert('pw-change-success');
+
+    var currentPw = document.getElementById('current-pw').value;
+    var newPw     = document.getElementById('new-pw').value;
+    var confirmPw = document.getElementById('confirm-pw').value;
+
+    if (!currentPw || !newPw || !confirmPw) {
+        showAlert('pw-change-error', 'All fields are required.', 'error'); return;
+    }
+    if (newPw.length < 8) {
+        showAlert('pw-change-error', 'New password must be at least 8 characters.', 'error'); return;
+    }
+    if (newPw !== confirmPw) {
+        showAlert('pw-change-error', 'New passwords do not match.', 'error'); return;
+    }
+    if (currentPw === newPw) {
+        showAlert('pw-change-error', 'New password must be different from your current password.', 'error'); return;
+    }
+    if (_scorePassword(newPw) < 2) {
+        showAlert('pw-change-error', 'New password is too weak. Use uppercase, numbers, and symbols.', 'error'); return;
+    }
+
+    setLoading('pw-submit-btn', true, 'Update Password →');
+    try {
+        var res = await fetch(API + '/me/password', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ current_password: currentPw, new_password: newPw })
+        });
+        var data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Failed to update password');
+        showAlert('pw-change-success', 'Password updated successfully. Your next login will use the new password.', 'success');
+        toast('Password changed successfully.', 'success');
+        document.getElementById('pw-change-form').reset();
+        document.getElementById('pw-strength-bar').style.width = '0%';
+        document.getElementById('pw-strength-lbl').textContent = '';
+        setLoading('pw-submit-btn', false, 'Update Password →');
+    } catch (err) {
+        showAlert('pw-change-error', err.message, 'error');
+        setLoading('pw-submit-btn', false, 'Update Password →');
+    }
+}
+window.submitPasswordChange = submitPasswordChange;
+
+// ══════════════════════════════════════════════════════════════════════════
+// LOGOUT
+// ══════════════════════════════════════════════════════════════════════════
+
+function handleLogout() {
+    if (window.AMLAuth) window.AMLAuth.logout();
+}
+window.handleLogout = handleLogout;
+
+// ══════════════════════════════════════════════════════════════════════════
+// UTILITY HELPERS
+// ══════════════════════════════════════════════════════════════════════════
+
+function togglePw(inputId, btn) {
+    var inp = document.getElementById(inputId);
+    if (!inp) return;
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+    btn.textContent = inp.type === 'password' ? '👁' : '🙈';
+}
+window.togglePw = togglePw;
+
+function updatePwStrength(input, barId, lblId) {
+    var score = _scorePassword(input.value);
+    var bar = document.getElementById(barId);
+    var lbl = document.getElementById(lblId);
+    var configs = [
+        { width: '0%',   color: 'transparent',  label: '' },
+        { width: '25%',  color: '#f43f5e',       label: 'Weak' },
+        { width: '50%',  color: '#fb923c',       label: 'Fair' },
+        { width: '75%',  color: '#facc15',       label: 'Good' },
+        { width: '100%', color: '#34d399',       label: 'Strong' }
+    ];
+    var cfg = configs[Math.min(score, 4)];
+    if (bar) { bar.style.width = cfg.width; bar.style.background = cfg.color; }
+    if (lbl) { lbl.textContent = cfg.label; lbl.style.color = cfg.color; }
+}
+window.updatePwStrength = updatePwStrength;
+
+function _scorePassword(pw) {
+    if (!pw) return 0;
+    var score = 0;
+    if (pw.length >= 8)  score++;
+    if (pw.length >= 12) score++;
+    if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+    if (/[0-9]/.test(pw)) score++;
+    if (/[^A-Za-z0-9]/.test(pw)) score++;
+    return Math.min(score, 4);
+}
+
+function _formatDate(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    return d.toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: '2-digit' });
+}
+
+function _formatDateTime(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    return d.toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: '2-digit' }) +
+           ' ' + d.toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit' });
+}
+
+function _relativeTime(iso) {
+    if (!iso) return '—';
+    var diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+    if (diff < 60)   return '<span style="color:var(--green);">Just now</span>';
+    if (diff < 3600) return Math.floor(diff/60) + 'm ago';
+    if (diff < 86400) return Math.floor(diff/3600) + 'h ago';
+    if (diff < 604800) return Math.floor(diff/86400) + 'd ago';
+    return _formatDate(iso);
+}
+
+})(); // end IIFE
+</script>
+</body>
+</html>

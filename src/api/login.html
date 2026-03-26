@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AML_SENTINEL // SECURE LOGIN</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-void:       #06090f;
+            --bg-surface:    #0c1219;
+            --bg-card:       #111923;
+            --bg-elevated:   #182231;
+            --bg-input:      #0e1620;
+
+            --border-dim:    #1c2a3a;
+            --border-subtle: #243347;
+            --border-active: #2dd4bf;
+
+            --cyan:          #2dd4bf;
+            --cyan-dim:      #1a8a7a;
+            --cyan-glow:     rgba(45, 212, 191, 0.15);
+            --cyan-glow-bright: rgba(45, 212, 191, 0.35);
+
+            --magenta:       #e879f9;
+            --red:           #f43f5e;
+            --red-dim:       rgba(244, 63, 94, 0.18);
+            --orange:        #fb923c;
+            --yellow:        #facc15;
+            --green:         #34d399;
+
+            --text-primary:  #e2e8f0;
+            --text-secondary:#94a3b8;
+            --text-muted:    #64748b;
+
+            --font-mono: 'IBM Plex Mono', 'Consolas', monospace;
+            --font-sans: 'Space Grotesk', system-ui, sans-serif;
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            height: 100%;
+            font-family: var(--font-mono);
+            background: var(--bg-void);
+            color: var(--text-primary);
+            overflow: hidden;
+        }
+
+        /* ── Animated grid background ── */
+        .grid-bg {
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(45, 212, 191, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(45, 212, 191, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Scanlines ── */
+        .scanline {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9999;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0,0,0,0.08) 2px,
+                rgba(0,0,0,0.08) 4px
+            );
+        }
+
+        /* ── Radial glow ── */
+        .radial-glow {
+            position: fixed;
+            width: 700px;
+            height: 700px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(45,212,191,0.06) 0%, transparent 70%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Layout ── */
+        .page-wrap {
+            position: relative;
+            z-index: 1;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        /* ── Card ── */
+        .login-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 440px;
+            padding: 2.5rem 2.5rem 2rem;
+            box-shadow:
+                0 0 0 1px rgba(45,212,191,0.05),
+                0 24px 64px rgba(0,0,0,0.6),
+                0 0 40px rgba(45,212,191,0.04);
+            animation: card-in 0.4s ease both;
+        }
+
+        @keyframes card-in {
+            from { opacity: 0; transform: translateY(16px) scale(0.98); }
+            to   { opacity: 1; transform: translateY(0)  scale(1); }
+        }
+
+        /* ── Logo / header ── */
+        .logo-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--cyan-dim), var(--cyan));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            box-shadow: 0 0 16px var(--cyan-glow);
+            flex-shrink: 0;
+        }
+
+        .logo-text {
+            font-family: var(--font-sans);
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.02em;
+        }
+
+        .logo-sub {
+            font-size: 0.65rem;
+            color: var(--cyan);
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            margin-top: 1px;
+        }
+
+        .card-title {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            margin-bottom: 1.8rem;
+            padding-bottom: 1.2rem;
+            border-bottom: 1px solid var(--border-dim);
+        }
+
+        /* ── Form elements ── */
+        .field {
+            margin-bottom: 1.25rem;
+        }
+
+        .field label {
+            display: block;
+            font-size: 0.65rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 0.45rem;
+        }
+
+        .input-wrap {
+            position: relative;
+        }
+
+        .input-wrap .input-icon {
+            position: absolute;
+            left: 0.85rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            pointer-events: none;
+            transition: color 0.2s;
+        }
+
+        .input-wrap input {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-dim);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            padding: 0.7rem 2.6rem 0.7rem 2.4rem;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-wrap input::placeholder {
+            color: var(--text-muted);
+            opacity: 0.6;
+        }
+
+        .input-wrap input:focus {
+            border-color: var(--border-active);
+            box-shadow: 0 0 0 3px var(--cyan-glow);
+        }
+
+        /* password toggle button */
+        .toggle-pw {
+            position: absolute;
+            right: 0.85rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            padding: 0;
+            line-height: 1;
+            transition: color 0.2s;
+        }
+        .toggle-pw:hover { color: var(--cyan); }
+
+        /* ── Submit button ── */
+        .btn-primary {
+            width: 100%;
+            padding: 0.8rem;
+            background: linear-gradient(135deg, var(--cyan-dim) 0%, var(--cyan) 100%);
+            border: none;
+            border-radius: 6px;
+            color: #06090f;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            cursor: pointer;
+            transition: opacity 0.2s, box-shadow 0.2s, transform 0.1s;
+            margin-top: 0.5rem;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            opacity: 0.92;
+            box-shadow: 0 4px 20px var(--cyan-glow-bright);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* ── Error / info banner ── */
+        .alert-box {
+            border-radius: 6px;
+            padding: 0.65rem 0.9rem;
+            font-size: 0.75rem;
+            line-height: 1.5;
+            margin-bottom: 1.1rem;
+            display: none;
+        }
+
+        .alert-box.error {
+            background: var(--red-dim);
+            border: 1px solid var(--red);
+            color: #fca5a5;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .alert-box.success {
+            background: rgba(52,211,153,0.1);
+            border: 1px solid var(--green);
+            color: #6ee7b7;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .alert-box.info {
+            background: rgba(45,212,191,0.08);
+            border: 1px solid var(--border-active);
+            color: var(--cyan);
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        /* ── Loading spinner ── */
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(6,9,15,0.4);
+            border-top-color: #06090f;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ── Footer ── */
+        .card-footer {
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-dim);
+            text-align: center;
+            font-size: 0.62rem;
+            color: var(--text-muted);
+            letter-spacing: 0.04em;
+            line-height: 1.6;
+        }
+
+        .card-footer span {
+            color: var(--cyan);
+        }
+
+        /* ── Change password panel (hidden by default) ── */
+        #change-pw-panel {
+            display: none;
+        }
+
+        #change-pw-panel.active {
+            display: block;
+        }
+
+        #login-panel.hidden {
+            display: none;
+        }
+
+        .panel-back {
+            background: none;
+            border: none;
+            color: var(--cyan);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            cursor: pointer;
+            padding: 0;
+            letter-spacing: 0.06em;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: opacity 0.2s;
+        }
+        .panel-back:hover { opacity: 0.7; }
+
+        /* ── Password strength meter ── */
+        .strength-bar-wrap {
+            height: 3px;
+            background: var(--border-dim);
+            border-radius: 2px;
+            margin-top: 0.5rem;
+            overflow: hidden;
+        }
+
+        .strength-bar {
+            height: 100%;
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.3s ease, background 0.3s ease;
+        }
+
+        .strength-label {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            height: 0.9rem;
+        }
+
+        /* ── System status badge ── */
+        .status-row {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-bottom: 1.4rem;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 6px var(--green);
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50%       { opacity: 0.4; }
+        }
+
+        .status-text {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        /* ── ZW flag / region indicator ── */
+        .region-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            background: rgba(45,212,191,0.06);
+            border: 1px solid var(--border-dim);
+            border-radius: 4px;
+            padding: 0.2rem 0.55rem;
+            font-size: 0.6rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-left: auto;
+        }
+
+        /* ── Particles canvas ── */
+        #particles-canvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.35;
+        }
+    </style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="scanline"></div>
+<div class="radial-glow"></div>
+<canvas id="particles-canvas"></canvas>
+
+<div class="page-wrap">
+    <div class="login-card">
+
+        <!-- Logo -->
+        <div class="logo-row">
+            <div class="logo-icon">🛡</div>
+            <div>
+                <div class="logo-text">AML Sentinel</div>
+                <div class="logo-sub">Secure Access Portal</div>
+            </div>
+            <div class="region-tag">🇿🇼 ZW</div>
+        </div>
+
+        <div class="card-title">Identity Verification Required</div>
+
+        <!-- System status -->
+        <div class="status-row">
+            <div class="status-dot" id="status-dot"></div>
+            <div class="status-text" id="status-text">System Operational</div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════
+             LOGIN PANEL
+             ══════════════════════════════════════════════════════ -->
+        <div id="login-panel">
+            <div class="alert-box" id="login-error" role="alert"></div>
+            <div class="alert-box info" id="login-info" style="display:none">
+                <span>ℹ</span>
+                <span id="login-info-text"></span>
+            </div>
+
+            <form id="login-form" autocomplete="on" novalidate>
+                <div class="field">
+                    <label for="username">Username</label>
+                    <div class="input-wrap">
+                        <span class="input-icon">◈</span>
+                        <input
+                            type="text"
+                            id="username"
+                            name="username"
+                            placeholder="Enter username"
+                            autocomplete="username"
+                            required
+                            spellcheck="false"
+                        />
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="password">Password</label>
+                    <div class="input-wrap">
+                        <span class="input-icon">◆</span>
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Enter password"
+                            autocomplete="current-password"
+                            required
+                        />
+                        <button type="button" class="toggle-pw" id="toggle-pw" aria-label="Toggle password visibility" tabindex="-1">
+                            👁
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary" id="login-btn">
+                    AUTHENTICATE →
+                </button>
+            </form>
+        </div><!-- /#login-panel -->
+
+        <!-- ══════════════════════════════════════════════════════
+             CHANGE PASSWORD PANEL
+             ══════════════════════════════════════════════════════ -->
+        <div id="change-pw-panel">
+            <button class="panel-back" id="back-to-login">← Back to Login</button>
+
+            <div class="alert-box" id="cpw-error" role="alert"></div>
+            <div class="alert-box success" id="cpw-success" role="status" style="display:none">
+                <span>✔</span>
+                <span id="cpw-success-text">Password updated successfully.</span>
+            </div>
+
+            <div class="alert-box info" style="display:flex; margin-bottom:1.2rem">
+                <span>⚠</span>
+                <span>You are using a temporary password. Please set a new one before continuing.</span>
+            </div>
+
+            <form id="cpw-form" autocomplete="off" novalidate>
+                <!-- Hidden current-password field for autocomplete managers -->
+                <input type="text"     name="cpw-username" autocomplete="username" style="display:none">
+                <input type="password" name="current-password-hidden" autocomplete="current-password" style="display:none">
+
+                <div class="field">
+                    <label for="cpw-current">Current Password</label>
+                    <div class="input-wrap">
+                        <span class="input-icon">◆</span>
+                        <input type="password" id="cpw-current" placeholder="Current password" autocomplete="off" required />
+                        <button type="button" class="toggle-pw" data-target="cpw-current" tabindex="-1">👁</button>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="cpw-new">New Password</label>
+                    <div class="input-wrap">
+                        <span class="input-icon">◈</span>
+                        <input type="password" id="cpw-new" placeholder="Min. 8 characters" autocomplete="new-password" required />
+                        <button type="button" class="toggle-pw" data-target="cpw-new" tabindex="-1">👁</button>
+                    </div>
+                    <div class="strength-bar-wrap"><div class="strength-bar" id="strength-bar"></div></div>
+                    <div class="strength-label" id="strength-label"></div>
+                </div>
+
+                <div class="field">
+                    <label for="cpw-confirm">Confirm New Password</label>
+                    <div class="input-wrap">
+                        <span class="input-icon">◈</span>
+                        <input type="password" id="cpw-confirm" placeholder="Repeat new password" autocomplete="new-password" required />
+                        <button type="button" class="toggle-pw" data-target="cpw-confirm" tabindex="-1">👁</button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary" id="cpw-btn">
+                    UPDATE PASSWORD →
+                </button>
+            </form>
+        </div><!-- /#change-pw-panel -->
+
+        <!-- Footer -->
+        <div class="card-footer">
+            AML Sentinel &nbsp;·&nbsp; <span>Zimbabwe Financial Intelligence Unit</span><br>
+            Unauthorised access is a criminal offence under the Money Laundering &amp; Proceeds of Crime Act [Chapter 9:24]
+        </div>
+
+    </div><!-- /.login-card -->
+</div><!-- /.page-wrap -->
+
+<script>
+(function () {
+    "use strict";
+
+    // ── Constants ──────────────────────────────────────────────────────────
+    const TOKEN_KEY   = "aml_access_token";
+    const USER_KEY    = "aml_current_user";
+    const DASHBOARD   = "/";
+
+    // ── DOM refs ───────────────────────────────────────────────────────────
+    const loginPanel   = document.getElementById("login-panel");
+    const cpwPanel     = document.getElementById("change-pw-panel");
+
+    const loginForm    = document.getElementById("login-form");
+    const loginBtn     = document.getElementById("login-btn");
+    const loginError   = document.getElementById("login-error");
+    const loginInfo    = document.getElementById("login-info");
+    const loginInfoTxt = document.getElementById("login-info-text");
+
+    const cpwForm      = document.getElementById("cpw-form");
+    const cpwBtn       = document.getElementById("cpw-btn");
+    const cpwError     = document.getElementById("cpw-error");
+    const cpwSuccess   = document.getElementById("cpw-success");
+    const cpwSuccessTxt= document.getElementById("cpw-success-text");
+
+    const togglePwBtn  = document.getElementById("toggle-pw");
+    const strengthBar  = document.getElementById("strength-bar");
+    const strengthLabel= document.getElementById("strength-label");
+    const backBtn      = document.getElementById("back-to-login");
+
+    // Temporary store for the token/user BEFORE we commit it to sessionStorage
+    // (we need it to call /auth/me/password without full login commit yet)
+    let _pendingToken = null;
+    let _pendingUser  = null;
+
+    // ── Redirect if already authenticated ─────────────────────────────────
+    const existingToken = sessionStorage.getItem(TOKEN_KEY);
+    if (existingToken) {
+        const raw = sessionStorage.getItem(USER_KEY);
+        if (raw) {
+            try {
+                const u = JSON.parse(raw);
+                if (u.expires_at && Date.now() < u.expires_at - 30000) {
+                    // Active session — go straight to dashboard
+                    window.location.replace(DASHBOARD);
+                }
+            } catch {}
+        }
+    }
+
+    // ── Check URL params for informational messages ─────────────────────
+    (function _readParams() {
+        const params = new URLSearchParams(window.location.search);
+        const reason = params.get("reason");
+        const messages = {
+            logged_out:      "You have been logged out successfully.",
+            session_expired: "Your session has expired. Please log in again.",
+            unauthorized:    "You must be logged in to access that page.",
+            no_session:      "No active session found. Please log in.",
+        };
+        if (reason && messages[reason]) {
+            loginInfoTxt.textContent = messages[reason];
+            loginInfo.style.display = "flex";
+        }
+        // If hash is #change-password, show that panel (deep-link from banner)
+        if (window.location.hash === "#change-password" && _pendingUser) {
+            _showChangePw();
+        }
+    })();
+
+    // ── Alert helpers ──────────────────────────────────────────────────────
+    function showError(el, msg) {
+        el.className = "alert-box error";
+        el.innerHTML = '<span style="flex-shrink:0">✖</span><span>' + _esc(msg) + '</span>';
+        el.style.display = "flex";
+    }
+
+    function clearError(el) {
+        el.style.display = "none";
+        el.textContent   = "";
+    }
+
+    function _esc(s) {
+        return String(s)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+    }
+
+    // ── Panel toggles ──────────────────────────────────────────────────────
+    function _showChangePw() {
+        loginPanel.classList.add("hidden");
+        cpwPanel.classList.add("active");
+    }
+
+    function _showLogin() {
+        cpwPanel.classList.remove("active");
+        loginPanel.classList.remove("hidden");
+        clearError(cpwError);
+        cpwSuccess.style.display = "none";
+    }
+
+    backBtn.addEventListener("click", _showLogin);
+
+    // ── Password visibility toggles ────────────────────────────────────────
+    togglePwBtn.addEventListener("click", function () {
+        const inp = document.getElementById("password");
+        inp.type = inp.type === "password" ? "text" : "password";
+        togglePwBtn.textContent = inp.type === "password" ? "👁" : "🙈";
+    });
+
+    document.querySelectorAll(".toggle-pw[data-target]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            const inp = document.getElementById(btn.dataset.target);
+            if (!inp) return;
+            inp.type = inp.type === "password" ? "text" : "password";
+            btn.textContent = inp.type === "password" ? "👁" : "🙈";
+        });
+    });
+
+    // ── Password strength meter ────────────────────────────────────────────
+    document.getElementById("cpw-new").addEventListener("input", function () {
+        const val = this.value;
+        const score = _scorePassword(val);
+        const configs = [
+            { min: 0,  max: 1,  width:  "0%",   color: "transparent", label: ""         },
+            { min: 1,  max: 2,  width: "25%",   color: "#f43f5e",     label: "Weak"     },
+            { min: 2,  max: 3,  width: "50%",   color: "#fb923c",     label: "Fair"     },
+            { min: 3,  max: 4,  width: "75%",   color: "#facc15",     label: "Good"     },
+            { min: 4,  max: 5,  width: "100%",  color: "#34d399",     label: "Strong"   },
+        ];
+        const cfg = configs.find(c => score >= c.min && score < c.max) || configs[4];
+        strengthBar.style.width    = cfg.width;
+        strengthBar.style.background = cfg.color;
+        strengthLabel.textContent  = cfg.label;
+        strengthLabel.style.color  = cfg.color;
+    });
+
+    function _scorePassword(pw) {
+        if (!pw) return 0;
+        let score = 0;
+        if (pw.length >= 8)  score++;
+        if (pw.length >= 12) score++;
+        if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+        if (/[0-9]/.test(pw))  score++;
+        if (/[^A-Za-z0-9]/.test(pw)) score++;
+        return Math.min(score, 4);
+    }
+
+    // ── Set button loading state ───────────────────────────────────────────
+    function _setLoading(btn, loading, defaultText) {
+        if (loading) {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>VERIFYING…';
+        } else {
+            btn.disabled = false;
+            btn.innerHTML = defaultText;
+        }
+    }
+
+    // ── LOGIN FORM SUBMIT ──────────────────────────────────────────────────
+    loginForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        clearError(loginError);
+        loginInfo.style.display = "none";
+
+        const username = document.getElementById("username").value.trim();
+        const password = document.getElementById("password").value;
+
+        if (!username || !password) {
+            showError(loginError, "Username and password are required.");
+            return;
+        }
+
+        _setLoading(loginBtn, true, "AUTHENTICATE →");
+
+        try {
+            const res = await fetch("/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, password }),
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                showError(loginError, data.detail || "Authentication failed. Check your credentials.");
+                _setLoading(loginBtn, false, "AUTHENTICATE →");
+                return;
+            }
+
+            // Successful login
+            if (data.must_change_password) {
+                // Store temporarily — do NOT commit to sessionStorage yet
+                _pendingToken = data.access_token;
+                _pendingUser  = data;
+                _setLoading(loginBtn, false, "AUTHENTICATE →");
+                _showChangePw();
+            } else {
+                // Commit session and redirect
+                _commitSession(data);
+                _redirectAfterLogin();
+            }
+
+        } catch (err) {
+            showError(loginError, "Network error. Unable to reach the authentication server.");
+            _setLoading(loginBtn, false, "AUTHENTICATE →");
+        }
+    });
+
+    // ── CHANGE PASSWORD FORM SUBMIT ────────────────────────────────────────
+    cpwForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        clearError(cpwError);
+        cpwSuccess.style.display = "none";
+
+        const currentPw = document.getElementById("cpw-current").value;
+        const newPw     = document.getElementById("cpw-new").value;
+        const confirmPw = document.getElementById("cpw-confirm").value;
+
+        if (!currentPw || !newPw || !confirmPw) {
+            showError(cpwError, "All fields are required.");
+            return;
+        }
+
+        if (newPw.length < 8) {
+            showError(cpwError, "New password must be at least 8 characters.");
+            return;
+        }
+
+        if (newPw !== confirmPw) {
+            showError(cpwError, "New passwords do not match.");
+            return;
+        }
+
+        if (_scorePassword(newPw) < 2) {
+            showError(cpwError, "Password is too weak. Use uppercase, numbers, and symbols.");
+            return;
+        }
+
+        _setLoading(cpwBtn, true, "UPDATE PASSWORD →");
+
+        try {
+            const headers = {
+                "Content-Type": "application/json",
+            };
+
+            // Use pending token if we just logged in, else fall back to stored one
+            const token = _pendingToken || sessionStorage.getItem(TOKEN_KEY);
+            if (token) {
+                headers["Authorization"] = "Bearer " + token;
+            }
+
+            const res = await fetch("/auth/me/password", {
+                method:  "PUT",
+                headers,
+                body: JSON.stringify({
+                    current_password: currentPw,
+                    new_password:     newPw,
+                }),
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                showError(cpwError, data.detail || "Failed to update password.");
+                _setLoading(cpwBtn, false, "UPDATE PASSWORD →");
+                return;
+            }
+
+            // Show success, then redirect
+            cpwSuccess.style.display = "flex";
+            cpwSuccessTxt.textContent = "Password updated! Redirecting to dashboard…";
+            cpwBtn.disabled = true;
+
+            // Commit session (if we had a pending login) and redirect
+            if (_pendingUser) {
+                // Update must_change_password flag locally
+                _pendingUser.must_change_password = false;
+                _commitSession(_pendingUser);
+            }
+
+            setTimeout(_redirectAfterLogin, 1800);
+
+        } catch (err) {
+            showError(cpwError, "Network error. Unable to update password.");
+            _setLoading(cpwBtn, false, "UPDATE PASSWORD →");
+        }
+    });
+
+    // ── Session helpers ────────────────────────────────────────────────────
+    function _commitSession(tokenResponse) {
+        sessionStorage.setItem(TOKEN_KEY, tokenResponse.access_token);
+        sessionStorage.setItem(USER_KEY, JSON.stringify({
+            username:            tokenResponse.username,
+            user_id:             tokenResponse.user_id,
+            role:                tokenResponse.role,
+            must_change_password: tokenResponse.must_change_password,
+            expires_at:          Date.now() + tokenResponse.expires_in * 1000,
+        }));
+    }
+
+    function _redirectAfterLogin() {
+        const params = new URLSearchParams(window.location.search);
+        const next   = params.get("next");
+        // Only allow same-origin redirects
+        if (next && next.startsWith("/") && !next.startsWith("//")) {
+            window.location.replace(next);
+        } else {
+            window.location.replace(DASHBOARD);
+        }
+    }
+
+    // ── Health-check status dot ────────────────────────────────────────────
+    (async function _checkHealth() {
+        const dot  = document.getElementById("status-dot");
+        const text = document.getElementById("status-text");
+        try {
+            const res = await fetch("/health");
+            if (res.ok) {
+                const d = await res.json();
+                if (d.status === "healthy") {
+                    dot.style.background   = "#34d399";
+                    dot.style.boxShadow    = "0 0 6px #34d399";
+                    text.textContent       = "All Systems Operational";
+                } else {
+                    dot.style.background   = "#facc15";
+                    dot.style.boxShadow    = "0 0 6px #facc15";
+                    text.textContent       = "System Degraded";
+                }
+            } else {
+                throw new Error();
+            }
+        } catch {
+            dot.style.background   = "#f43f5e";
+            dot.style.boxShadow    = "0 0 6px #f43f5e";
+            dot.style.animation    = "none";
+            text.textContent       = "System Unavailable";
+        }
+    })();
+
+    // ── Particle background ────────────────────────────────────────────────
+    (function _particles() {
+        const canvas = document.getElementById("particles-canvas");
+        const ctx    = canvas.getContext("2d");
+        let W, H, particles = [];
+
+        function resize() {
+            W = canvas.width  = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+        }
+
+        function Particle() {
+            this.x  = Math.random() * W;
+            this.y  = Math.random() * H;
+            this.vx = (Math.random() - 0.5) * 0.3;
+            this.vy = (Math.random() - 0.5) * 0.3;
+            this.r  = Math.random() * 1.5 + 0.3;
+            this.a  = Math.random() * 0.5 + 0.1;
+        }
+
+        Particle.prototype.update = function () {
+            this.x += this.vx;
+            this.y += this.vy;
+            if (this.x < 0) this.x = W;
+            if (this.x > W) this.x = 0;
+            if (this.y < 0) this.y = H;
+            if (this.y > H) this.y = 0;
+        };
+
+        function init() {
+            resize();
+            particles = [];
+            const count = Math.min(80, Math.floor((W * H) / 14000));
+            for (let i = 0; i < count; i++) particles.push(new Particle());
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, W, H);
+            // Draw connections
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 130) {
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.strokeStyle = `rgba(45,212,191,${0.12 * (1 - dist / 130)})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.stroke();
+                    }
+                }
+            }
+            // Draw dots
+            particles.forEach(function (p) {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(45,212,191,${p.a})`;
+                ctx.fill();
+                p.update();
+            });
+
+            requestAnimationFrame(draw);
+        }
+
+        window.addEventListener("resize", init);
+        init();
+        draw();
+    })();
+
+})(); // end IIFE
+</script>
+</body>
+</html>
