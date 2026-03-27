@@ -12,14 +12,20 @@ class SanctionsDataGenerator:
             'Ahmed', 'Ali', 'Mohammad', 'Hassan', 'Omar', 'Abdul', 'Yusuf',
             'Ivan', 'Vladimir', 'Dmitri', 'Sergei', 'Boris', 'Viktor',
             'Kim', 'Park', 'Lee', 'Chen', 'Wang', 'Zhang', 'Liu',
-            'Carlos', 'Juan', 'Jose', 'Luis', 'Miguel', 'Antonio'
+            'Carlos', 'Juan', 'Jose', 'Luis', 'Miguel', 'Antonio',
+            # Zimbabwean Names
+            'Tendai', 'Rutendo', 'Chipo', 'Tatenda', 'Nyasha', 'Farai', 'Tawanda',
+            'Simbarashe', 'Rudo', 'Kumbirai', 'Munya', 'Tinashe', 'Garikai', 'Tafadzwa'
         ]
         
         self.last_names = [
             'Al-Rashid', 'Al-Mansour', 'Al-Said', 'Hussein', 'Khan', 'Rahman',
             'Petrov', 'Ivanov', 'Kozlov', 'Volkov', 'Sokolov', 'Popov',
             'Jong-un', 'Jong-il', 'Sung', 'Li', 'Wei', 'Ming',
-            'Garcia', 'Rodriguez', 'Martinez', 'Hernandez', 'Lopez'
+            'Garcia', 'Rodriguez', 'Martinez', 'Hernandez', 'Lopez',
+            # Zimbabwean Names
+            'Moyo', 'Ncube', 'Ndlovu', 'Sibanda', 'Dube', 'Tshuma', 'Nyathi', 'Nkomo',
+            'Phiri', 'Mutasa', 'Chigumba', 'Mapfumo', 'Chiwenga', 'Mnangagwa', 'Mugabe'
         ]
         
         self.entity_types = ['Individual', 'Entity', 'Vessel', 'Aircraft']
@@ -27,10 +33,12 @@ class SanctionsDataGenerator:
         self.sanction_lists = [
             'OPENSANCTIONS', 'OFAC_SDN', 'UN_SECURITY_COUNCIL', 'EU_CONSOLIDATED',
             'UK_HMT', 'CH_SECO', 'INTERPOL_RED', 'AU_DFAT', 'CA_OSFI',
-            'ZW_SANCTIONS', 'SADC_WATCHLIST', 'AU_PEP', 'COMESA_WATCHLIST'
+            'ZW_SANCTIONS', 'SADC_WATCHLIST', 'AU_PEP', 'COMESA_WATCHLIST',
+            # Local Zimbabwean Watchlists
+            'RBZ_FIU_WATCHLIST', 'ZRP_WANTED_LIST', 'ZACC_INVESTIGATION'
         ]
         
-        self.countries = ['IR', 'KP', 'SY', 'RU', 'BY', 'VE', 'CU', 'IQ', 'AF']
+        self.countries = ['IR', 'KP', 'SY', 'RU', 'BY', 'VE', 'CU', 'IQ', 'AF', 'ZW']
         
         self.programs = [
             'Counter Terrorism',
@@ -63,7 +71,7 @@ class SanctionsDataGenerator:
             'nationality': random.choice(self.countries),
             'passport_number': f"{random.choice(self.countries)}{random.randint(100000, 999999)}",
             'national_id': f"{random.randint(10000000, 99999999)}",
-            'address': f"{random.randint(1, 999)} Main St, {random.choice(['Tehran', 'Pyongyang', 'Damascus', 'Moscow', 'Caracas'])}",
+            'address': f"{random.randint(1, 999)} Main St, {random.choice(['Tehran', 'Pyongyang', 'Damascus', 'Moscow', 'Caracas', 'Harare', 'Bulawayo', 'Mutare', 'Gweru'])}",
             'list_name': random.choice(self.sanction_lists),
             'program': random.choice(self.programs),
             'remarks': 'Sanctioned for ' + random.choice(self.programs).lower(),
@@ -75,7 +83,7 @@ class SanctionsDataGenerator:
         entity_prefixes = ['National', 'State', 'Central', 'Federal', 'Military', 'Defense']
         entity_types = ['Bank', 'Oil Company', 'Trading Corp', 'Industries', 'Holdings', 'Enterprises']
         
-        name = f"{random.choice(entity_prefixes)} {random.choice(entity_types)} of {random.choice(['Iran', 'North Korea', 'Syria', 'Russia'])}"
+        name = f"{random.choice(entity_prefixes)} {random.choice(entity_types)} of {random.choice(['Iran', 'North Korea', 'Syria', 'Russia', 'Zimbabwe'])}"
         
         return {
             'entity_id': f'ENT{random.randint(10000, 99999)}',
