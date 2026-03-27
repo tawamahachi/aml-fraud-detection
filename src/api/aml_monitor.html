@@ -2098,13 +2098,13 @@
                             <span class="panel-title">Active Alerts</span>
                             <div class="panel-actions">
                                 <button
-                                    class="pill-btn active"
+                                    class="pill-btn"
                                     onclick="filterAlerts('all')"
                                 >
                                     All
                                 </button>
                                 <button
-                                    class="pill-btn"
+                                    class="pill-btn active"
                                     onclick="filterAlerts('OPEN')"
                                 >
                                     Open
@@ -2682,7 +2682,7 @@
             let refreshTimer = null;
             let transactionCounter = 0;
             let chartInstances = {};
-            let currentAlertFilter = "all";
+            let currentAlertFilter = "OPEN";
 
             const API = "/api/v1";
 
@@ -3403,6 +3403,11 @@
             // ── Alerts Rendering ──
             function filterAlerts(status) {
                 currentAlertFilter = status;
+                if (window.event && window.event.target && window.event.target.tagName === 'BUTTON') {
+                    const btns = document.querySelectorAll('#tab-alerts .pill-btn');
+                    btns.forEach(b => b.classList.remove('active'));
+                    window.event.target.classList.add('active');
+                }
                 renderAlerts();
             }
 
