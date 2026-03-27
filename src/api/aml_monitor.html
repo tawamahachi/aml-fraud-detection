@@ -3387,9 +3387,11 @@
                 <div class="detail-actions">
                     <button class="action-btn primary" onclick="exportSelectedTxn()">Export Report</button>
                     ${
-                        t.is_flagged || t.is_blocked
-                            ? '<button class="action-btn success" onclick="submitDecision(\'APPROVE\')">Approve</button><button class="action-btn danger" onclick="submitDecision(\'BLOCK\')">Block</button>'
-                            : ""
+                        t.manual_decision
+                            ? `<span style="color:var(--cyan); font-size:12px; margin-right:auto; padding: 8px 0; font-weight: 500;">Actioned by ${t.manual_decision.reviewed_by} (${t.manual_decision.decision})</span>`
+                            : t.is_flagged || t.is_blocked
+                              ? '<button class="action-btn success" onclick="submitDecision(\'APPROVE\')">Approve</button><button class="action-btn danger" onclick="submitDecision(\'BLOCK\')">Block</button>'
+                              : ""
                     }
                     <button class="action-btn" onclick="openFullDetail()">Full View</button>
                 </div>
@@ -4633,18 +4635,46 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                         decision === "BLOCK" ? "warning" : "info",
                     );
 
+                    const decisionUpdate = {
+                        is_flagged: payload.is_flagged,
+                        is_blocked: payload.is_blocked,
+                        manual_decision: {
+                            decision: payload.decision || decision,
+                            reviewed_by:
+                                payload.reviewed_by ||
+                                (reviewedBy || "analyst").trim() ||
+                                "analyst",
+                            reason: (reason || "").trim() || null,
+                            reviewed_at: new Date().toISOString(),
+                        },
+                    };
+
+                    const applyDecisionUpdate = (txn) =>
+                        txn && txn.transaction_id === selectedTxn.transaction_id
+                            ? {
+                                  ...txn,
+                                  ...decisionUpdate,
+                              }
+                            : txn;
+
                     await Promise.all([
                         loadStats(),
                         loadTransactions(),
                         loadAlerts(),
                     ]);
+
+                    transactions = transactions.map((txn) =>
+                        applyDecisionUpdate(txn),
+                    );
                     renderFeed();
                     renderAlerts();
                     renderReport();
 
-                    const updated = transactions.find(
-                        (t) => t.transaction_id === selectedTxn.transaction_id,
-                    );
+                    const updated =
+                        transactions.find(
+                            (t) =>
+                                t.transaction_id === selectedTxn.transaction_id,
+                        ) || applyDecisionUpdate(selectedTxn);
                     if (updated) {
                         selectedTxn = updated;
                         renderDetail(updated);
