@@ -223,11 +223,11 @@ class HybridFraudDetector:
             })
 
         # 3. High value (use USD-equivalent so the condition matches the displayed figure)
-        if usd >= 5000 and 'STRUCTURING' not in [p['code'] for p in patterns]:
+        if usd >= 10000 and 'STRUCTURING' not in [p['code'] for p in patterns]:
             patterns.append({
                 'code': 'HIGH_VALUE',
                 'label': 'High-Value Transaction',
-                'detail': f'Amount (${usd:,.0f}) exceeds the $5,000 elevated-risk threshold.',
+                'detail': f'Amount (${usd:,.0f}) exceeds the $10,000 elevated-risk threshold.',
                 'severity': 'MEDIUM'
             })
 

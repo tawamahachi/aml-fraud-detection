@@ -399,17 +399,17 @@
                 </div>
             </div>
 
-            <!-- Transaction type -->
             <div class="field">
                 <label>Transaction Type <span class="req">*</span></label>
-                <select id="transaction_type" required>
+                <select id="transaction_type" required onchange="onTxnTypeChange(this.value)">
                     <option value="ecocash_transfer">EcoCash Transfer</option>
                     <option value="zipit_transfer">ZIPIT Transfer</option>
-                    <option value="rtgs_transfer">RTGS Transfer</option>
+                    <option value="zig_transfer">ZiG Transfer </option>
                     <option value="nostro_usd">Nostro USD</option>
                     <option value="wire_transfer">Wire Transfer</option>
                     <option value="card_payment">Card Payment</option>
                 </select>
+                <div id="currency-lock-hint" style="font-size:0.62rem;color:var(--cyan-dim);margin-top:4px;display:none;"></div>
             </div>
 
             <hr class="divider">
@@ -527,6 +527,40 @@
         const hex = () => Math.random().toString(16).slice(2, 10).toUpperCase();
         document.getElementById('transaction_id').value = `TXN-${hex()}`;
     }
+
+    // ── Currency lock based on transaction type ───────────────────────────────
+    function onTxnTypeChange(type) {
+        const currencyEl = document.getElementById('currency');
+        const hintEl = document.getElementById('currency-lock-hint');
+
+        if (type === 'zig_transfer') {
+            // ZiG Transfer always uses ZWL (Zimbabwe Gold / ZiG currency)
+            currencyEl.value = 'ZWL';
+            currencyEl.disabled = true;
+            hintEl.textContent = '⚠ ZiG Transfer currency is locked to ZWL (Zimbabwe Gold)';
+            hintEl.style.display = 'block';
+        } else if (type === 'nostro_usd') {
+            // Nostro USD always uses USD
+            currencyEl.value = 'USD';
+            currencyEl.disabled = true;
+            hintEl.textContent = '⚠ Nostro USD currency is locked to USD';
+            hintEl.style.display = 'block';
+        } else {
+            // All other types: user can freely choose
+            currencyEl.disabled = false;
+            hintEl.style.display = 'none';
+        }
+    }
+
+    // Also add ZIG as an option for completeness
+    document.addEventListener('DOMContentLoaded', () => {
+        const currSel = document.getElementById('currency');
+        if (!Array.from(currSel.options).some(o => o.value === 'ZIG')) {
+            const opt = document.createElement('option');
+            opt.value = 'ZIG'; opt.textContent = 'ZIG (Zimbabwe Gold)';
+            currSel.insertBefore(opt, currSel.querySelector('option[value="ZWL"]').nextSibling);
+        }
+    });
 
     // Auto-generate on page load
     autoId();

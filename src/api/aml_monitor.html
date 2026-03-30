@@ -2869,7 +2869,7 @@
                 const types = [
                     "ecocash_transfer",
                     "zipit_transfer",
-                    "rtgs_transfer",
+                    "zig_transfer",
                     "nostro_usd",
                     "wire_transfer",
                     "card_payment",
@@ -2896,10 +2896,20 @@
                     const fraudConf = isSus
                         ? 55 + Math.random() * 45
                         : Math.random() * 45;
-                    const isZWL = Math.random() < 0.6;
-                    const base = Math.random() * 50000 + 100;
-                    const amount = isZWL ? base * 28 : base;
-                    const currency = isZWL ? "ZWL" : "USD";
+                    const txnType = types[Math.floor(Math.random() * types.length)];
+                    // Enforce currency rules: zig_transfer → ZWL, nostro_usd → USD
+                    let currency, amount;
+                    if (txnType === 'zig_transfer') {
+                        currency = 'ZWL';
+                        amount = (Math.random() * 50000 + 100) * 28;
+                    } else if (txnType === 'nostro_usd') {
+                        currency = 'USD';
+                        amount = Math.random() * 50000 + 100;
+                    } else {
+                        const isZWL = Math.random() < 0.6;
+                        currency = isZWL ? 'ZWL' : 'USD';
+                        amount = isZWL ? (Math.random() * 50000 + 100) * 28 : Math.random() * 50000 + 100;
+                    }
 
                     let risk;
                     if (fraudConf >= 80) risk = "CRITICAL";
@@ -2922,8 +2932,7 @@
                         receiver_name: rn,
                         sender_country: sc,
                         receiver_country: rc,
-                        transaction_type:
-                            types[Math.floor(Math.random() * types.length)],
+                        transaction_type: txnType,
                         risk_level: risk,
                         overall_risk_level: risk,
                         is_blocked: isBlocked,
@@ -2954,7 +2963,7 @@
                                 exps.push(
                                     "💰 The amount is very high and exceeds the elevated-risk threshold.",
                                 );
-                            else if (amount > 5000)
+                            else if (amount > 10000)
                                 exps.push(
                                     "💰 The amount is moderate and within normal compliance ranges.",
                                 );

@@ -128,7 +128,7 @@ class IntegratedAMLSystem:
         # Step 2: Sanctions Screening (only if fraud detected or high value)
         run_sanctions_check = (
             fraud_result['is_fraud'] or 
-            usd_equiv > 5000 or
+            usd_equiv > 10000 or
             transaction['receiver_country'] in ['IR', 'KP', 'SY', 'CU', 'VE']
         )
         
@@ -278,7 +278,7 @@ class IntegratedAMLSystem:
             explanations.append(f"💰 The amount ({amt_display}) is very high and exceeds the US$20,000 elevated-risk threshold, which requires additional scrutiny.")
         elif usd_equiv > 15000:
             explanations.append(f"💰 The amount ({amt_display}) is above the US$15,000 monitoring threshold, which warrants closer attention.")
-        elif usd_equiv > 5000:
+        elif usd_equiv > 10000:
             explanations.append(f"💰 The amount ({amt_display}) is moderate and within the range that triggers standard compliance checks.")
         else:
             explanations.append(f"💰 The amount ({amt_display}) is relatively small and within normal transaction ranges.")

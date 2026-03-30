@@ -37,14 +37,20 @@ except ImportError:
 class LiveTransactionDemo:
     """Live demonstration with continuous transaction generation"""
 
-    def __init__(self, api_base="http://localhost:8000", delay=2.0):
+    def __init__(self, api_base="http://localhost:8000", delay=2.0,
+                 username="superadmin", password="ChangeMe123!"):
         """
         Args:
             api_base: Base URL for the API
             delay: Delay between transactions (seconds)
+            username: API username for authentication
+            password: API password for authentication
         """
         self.api_base = api_base
         self.delay = delay
+        self.username = username
+        self.password = password
+        self._auth_token: str | None = None  # JWT Bearer token
         # Use timestamp to make transaction IDs unique across restarts
         import time
         self.transaction_counter = int(time.time() * 1000) % 100000000  # Use millisecond timestamp
@@ -72,7 +78,7 @@ class LiveTransactionDemo:
         self.low_risk_countries = ['ZA', 'BW', 'MZ', 'GB', 'US', 'CN', 'DE', 'AU', 'SG', 'AE']
 
         # Transaction types (Zimbabwean payment methods)
-        self.transaction_types = ['ecocash_transfer', 'zipit_transfer', 'rtgs_transfer',
+        self.transaction_types = ['ecocash_transfer', 'zipit_transfer', 'zig_transfer',
                                    'nostro_usd', 'wire_transfer', 'card_payment']
 
     def _generate_customer_pool(self, n=100) -> List[Dict]:
@@ -201,13 +207,31 @@ class LiveTransactionDemo:
             'customer_id': customer['customer_id'],
             'amount': amount,
             'currency': currency,
-            'transaction_type': random.choice(self.transaction_types),
+            'transaction_type': self._pick_transaction_type_for(currency),
             'sender_country': customer['country'],
             'receiver_country': receiver_country,
             'sender_name': customer['name'],
             'receiver_name': self._name_for_country(receiver_country),
             'timestamp': datetime.now().isoformat()
         }
+
+    def _pick_transaction_type_for(self, currency: str) -> str:
+        """
+        Return a transaction type that is valid for the given currency.
+
+        Business rules
+        --------------
+        * zig_transfer  → currency MUST be ZIG/ZWL
+        * nostro_usd    → currency MUST be USD
+        * ecocash_transfer, zipit_transfer, wire_transfer, card_payment → either currency
+        """
+        if currency in ('ZWL', 'ZIG'):
+            # ZiG transactions can be ZiG types or general types (but NOT nostro_usd)
+            allowed = ['zig_transfer', 'ecocash_transfer', 'zipit_transfer', 'wire_transfer', 'card_payment']
+        else:  # USD
+            # USD transactions can be NOSTRO or general types (but NOT zig_transfer)
+            allowed = ['nostro_usd', 'ecocash_transfer', 'wire_transfer', 'card_payment']
+        return random.choice(allowed)
 
     def _generate_structuring_transaction(self, customer: Dict) -> Dict:
         """Generate structuring attempt (just below reporting threshold)"""
@@ -240,7 +264,7 @@ class LiveTransactionDemo:
             'customer_id': customer['customer_id'],
             'amount': amount,
             'currency': currency,
-            'transaction_type': 'nostro_usd' if currency == 'USD' else 'rtgs_transfer',
+            'transaction_type': 'nostro_usd' if currency == 'USD' else 'zig_transfer',
             'sender_country': customer['country'],
             'receiver_country': random.choice(self.low_risk_countries + ['AE', 'MU', 'ZA']),
             'sender_name': customer['name'],
@@ -292,18 +316,58 @@ class LiveTransactionDemo:
         except:
             return False
 
+    def authenticate(self) -> bool:
+        """Login and store JWT token. Returns True on success."""
+        try:
+            response = requests.post(
+                f"{self.api_base}/auth/login",
+                json={"username": self.username, "password": self.password},
+                timeout=10,
+            )
+            if response.status_code == 200:
+                data = response.json()
+                self._auth_token = data.get("access_token")
+                role = data.get("role", "?")
+                print(f"{Fore.GREEN}✅ Authenticated as '{self.username}' (role: {role}){Style.RESET_ALL}")
+                return True
+            else:
+                print(f"{Fore.RED}❌ Authentication failed ({response.status_code}): {response.text}{Style.RESET_ALL}")
+                return False
+        except Exception as e:
+            print(f"{Fore.RED}❌ Authentication error: {e}{Style.RESET_ALL}")
+            return False
+
+    def _auth_headers(self) -> dict:
+        """Return Authorization header dict with current Bearer token."""
+        if self._auth_token:
+            return {"Authorization": f"Bearer {self._auth_token}"}
+        return {}
+
     def screen_transaction(self, transaction: Dict) -> Dict:
-        """Send transaction for screening"""
+        """Send transaction for screening (with automatic token refresh on 401)."""
         try:
             response = requests.post(
                 f"{self.api_base}/api/v1/screen",
                 json=transaction,
-                timeout=30
+                headers=self._auth_headers(),
+                timeout=30,
             )
+
+            # Token expired — re-authenticate once and retry
+            if response.status_code == 401:
+                print(f"{Fore.YELLOW}  🔄 Token expired, re-authenticating...{Style.RESET_ALL}")
+                if self.authenticate():
+                    response = requests.post(
+                        f"{self.api_base}/api/v1/screen",
+                        json=transaction,
+                        headers=self._auth_headers(),
+                        timeout=30,
+                    )
 
             if response.status_code == 200:
                 return response.json()
             else:
+                print(f"{Fore.RED}  ⚠ Screen API returned {response.status_code}: {response.text[:200]}{Style.RESET_ALL}")
                 return None
         except Exception as e:
             print(f"{Fore.RED}Error screening transaction: {e}{Style.RESET_ALL}")
@@ -437,6 +501,13 @@ class LiveTransactionDemo:
             return
 
         print(f"{Fore.GREEN}✅ Connected to API server{Style.RESET_ALL}")
+
+        # Authenticate before sending any screening requests
+        print(f"{Fore.YELLOW}⏳ Authenticating with API...{Style.RESET_ALL}")
+        if not self.authenticate():
+            print(f"{Fore.RED}❌ Could not authenticate. Check username/password in .env{Style.RESET_ALL}")
+            return
+
         print(f"\n{Fore.CYAN}Starting live transaction generation...{Style.RESET_ALL}")
         print(f"{Fore.WHITE}Press Ctrl+C to stop{Style.RESET_ALL}\n")
 
@@ -494,6 +565,12 @@ class LiveTransactionDemo:
 
         print(f"{Fore.GREEN}✅ Connected to API server{Style.RESET_ALL}")
 
+        # Authenticate before sending any screening requests
+        print(f"{Fore.YELLOW}⏳ Authenticating with API...{Style.RESET_ALL}")
+        if not self.authenticate():
+            print(f"{Fore.RED}❌ Could not authenticate. Check username/password in .env{Style.RESET_ALL}")
+            return
+
         scenarios = [
             ('normal', '✅ Legitimate Transaction'),
             ('structuring', '⚠️ Structuring Attempt (Just Below $10k)'),
@@ -525,6 +602,30 @@ class LiveTransactionDemo:
         print(f"{Fore.CYAN}{'='*80}{Style.RESET_ALL}\n")
 
 
+def _load_demo_credentials() -> tuple[str, str]:
+    """Read API credentials from .env file (falls back to defaults)."""
+    import os
+    from pathlib import Path
+
+    # Try to load .env from the project root
+    env_path = Path(__file__).parent / ".env"
+    username = "superadmin"
+    password = "ChangeMe123!"
+
+    if env_path.exists():
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line.startswith("SUPER_ADMIN_USERNAME="):
+                username = line.split("=", 1)[1].strip()
+            elif line.startswith("SUPER_ADMIN_PASSWORD="):
+                password = line.split("=", 1)[1].strip()
+
+    # Environment variables override .env
+    username = os.getenv("SUPER_ADMIN_USERNAME", username)
+    password = os.getenv("SUPER_ADMIN_PASSWORD", password)
+    return username, password
+
+
 def main():
     """Main entry point"""
     print("""
@@ -539,6 +640,8 @@ def main():
 
     if not HAS_COLOR:
         print("Note: Install 'colorama' for colored output: pip install colorama\n")
+
+    username, password = _load_demo_credentials()
 
     print("Select demo mode:")
     print("  1. Continuous Mode - Generate transactions continuously")
@@ -556,15 +659,15 @@ def main():
             delay = input("Delay between transactions in seconds [default: 2]: ").strip() or "2"
             delay = float(delay)
 
-            demo = LiveTransactionDemo(delay=delay)
+            demo = LiveTransactionDemo(delay=delay, username=username, password=password)
             demo.run_continuous_demo(num_transactions=num_txns)
 
         elif choice == "2":
-            demo = LiveTransactionDemo()
+            demo = LiveTransactionDemo(username=username, password=password)
             demo.run_scenario_demo()
 
         elif choice == "3":
-            demo = LiveTransactionDemo(delay=1.5)
+            demo = LiveTransactionDemo(delay=1.5, username=username, password=password)
             demo.run_continuous_demo(num_transactions=20, show_stats_every=5)
 
         else:

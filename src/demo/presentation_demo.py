@@ -64,13 +64,13 @@ class AMLPresentationDemo:
             
             "scenario_4_sanctioned_entity": {
                 "name": "🚫 BLOCKED — Sanctioned Entity",
-                "description": "Wire transfer to entity on sanctions list",
+                "description": "ZiG (RBZ) transfer to entity on sanctions list",
                 "transaction": {
                     "transaction_id": "DEMO_SANCTION_001",
                     "customer_id": "CUST000999",
                     "amount": 140000.00,
                     "currency": "ZWL",
-                    "transaction_type": "rtgs_transfer",
+                    "transaction_type": "zig_transfer",
                     "sender_country": "ZW",
                     "receiver_country": "IR",
                     "sender_name": "Kudakwashe Sibanda",
@@ -353,7 +353,7 @@ class AMLPresentationDemo:
         print("   ✓ ML-based fraud detection (Isolation Forest + LightGBM)")
         print("   ✓ Fuzzy name matching for sanctions screening")
         print("   ✓ ZWL & USD dual-currency support")
-        print("   ✓ EcoCash, ZIPIT & RTGS monitoring")
+        print("   ✓ EcoCash, ZIPIT & ZiG (RBZ) transfer monitoring")
         print("   ✓ RBZ Financial Intelligence Unit compliance")
         print("   ✓ Risk-based decision making")
         print("   ✓ Automated alert generation")
