@@ -1,6 +1,6 @@
 <mxfile host="65bd71144e">
     <diagram id="AML-Context" name="AML System Context">
-        <mxGraphModel dx="1073" dy="680" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+        <mxGraphModel dx="937" dy="1169" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
@@ -10,37 +10,37 @@
                 <mxCell id="User" value="Compliance Officer" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" parent="1" vertex="1">
                     <mxGeometry x="80" y="310" width="30" height="60" as="geometry"/>
                 </mxCell>
-                <mxCell id="API_Client" value="Banking API /&#10;Payment Gateway" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;fillColor=#d5e8d4;strokeColor=#82b366;" parent="1" vertex="1">
+                <mxCell id="API_Client" value="Banking API /&#xa;Payment Gateway" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;fillColor=#d5e8d4;strokeColor=#82b366;" parent="1" vertex="1">
                     <mxGeometry x="344" y="40" width="140" height="80" as="geometry"/>
                 </mxCell>
-                <mxCell id="Sanctions" value="Sanctions List Providers&#10;(OFAC, EU, UN)" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;fillColor=#ffe6cc;strokeColor=#d79b00;" parent="1" vertex="1">
+                <mxCell id="Sanctions" value="Sanctions List Providers&#xa;(OFAC, EU, UN)" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;fillColor=#ffe6cc;strokeColor=#d79b00;" parent="1" vertex="1">
                     <mxGeometry x="640" y="290" width="140" height="80" as="geometry"/>
                 </mxCell>
-                <mxCell id="DB" value="Database Server&#10;(PostgreSQL/SQLite)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#e1d5e7;strokeColor=#9673a6;" parent="1" vertex="1">
+                <mxCell id="DB" value="Database Server&#xa;(PostgreSQL/SQLite)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#e1d5e7;strokeColor=#9673a6;" parent="1" vertex="1">
                     <mxGeometry x="364" y="540" width="100" height="80" as="geometry"/>
                 </mxCell>
-                <mxCell id="rel1" value="Views Dashboard,&#10;Reviews Alerts" style="endArrow=classic;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="User" target="System" edge="1">
+                <mxCell id="rel1" value="Views Dashboard,&#xa;Reviews Alerts" style="endArrow=classic;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="User" target="System" edge="1">
                     <mxGeometry width="50" height="50" relative="1" as="geometry">
                         <mxPoint x="120" y="340" as="sourcePoint"/>
                         <mxPoint x="310" y="340" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
                 <mxCell id="rel2" value="Sends Transaction Requests" style="endArrow=classic;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" parent="1" source="API_Client" target="System" edge="1">
-                    <mxGeometry y="-54" width="50" height="50" relative="1" as="geometry">
+                    <mxGeometry x="-0.3333" y="-54" width="50" height="50" relative="1" as="geometry">
                         <mxPoint x="414" y="130" as="sourcePoint"/>
                         <mxPoint x="414" y="230" as="targetPoint"/>
                         <mxPoint as="offset"/>
                     </mxGeometry>
                 </mxCell>
                 <mxCell id="rel2b" value="Receives Risk Score" style="endArrow=classic;html=1;exitX=0.75;exitY=0.1;exitDx=0;exitDy=0;entryX=0.75;entryY=0.9;entryDx=0;entryDy=0;dashed=1;" parent="1" source="System" target="API_Client" edge="1">
-                    <mxGeometry width="50" height="50" relative="1" as="geometry">
+                    <mxGeometry x="-0.0288" y="-30" width="50" height="50" relative="1" as="geometry">
                         <mxPoint x="444" y="240" as="sourcePoint"/>
                         <mxPoint x="444" y="140" as="targetPoint"/>
                         <Array as="points">
                             <mxPoint x="460" y="230"/>
-                            <mxPoint x="500" y="200"/>
                             <mxPoint x="460" y="150"/>
                         </Array>
+                        <mxPoint as="offset"/>
                     </mxGeometry>
                 </mxCell>
                 <mxCell id="rel3" value="Downloads/Updates Lists" style="endArrow=classic;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" parent="1" source="System" target="Sanctions" edge="1">
@@ -53,6 +53,13 @@
                     <mxGeometry width="50" height="50" relative="1" as="geometry">
                         <mxPoint x="414" y="450" as="sourcePoint"/>
                         <mxPoint x="414" y="530" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="2" value="" style="edgeStyle=none;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1">
+                    <mxGeometry width="80" relative="1" as="geometry">
+                        <mxPoint x="480" as="sourcePoint"/>
+                        <mxPoint x="560" as="targetPoint"/>
+                        <Array as="points"/>
                     </mxGeometry>
                 </mxCell>
             </root>
