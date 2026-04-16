@@ -85,7 +85,7 @@ class HybridFraudDetector:
 
             # Temporarily inject a customer profile so amount_to_customer_avg_ratio
             # is computed from real history rather than defaulting to 1.
-            hist_amounts = [t['amount'] for t in transaction_history if t.get('amount')]
+            hist_amounts = [(t['amount'] / 28) if t.get('currency') == 'ZWL' else (t['amount']) for t in transaction_history if t.get('amount')]
             if hist_amounts:
                 import numpy as _np
                 cid = transaction['customer_id']

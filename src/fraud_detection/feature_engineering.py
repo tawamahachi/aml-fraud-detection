@@ -115,12 +115,13 @@ class FeatureEngineer:
         
         # 1. AMOUNT-BASED FEATURES
         print("   - Amount features...")
-        df['amount_log'] = np.log1p(df['amount'])
-        df['amount_rounded'] = (df['amount'] // 1000) * 1000  # Round to nearest $1000
         # Normalise to USD equivalent so ZWL amounts are compared on the same scale
         df['amount_usd'] = df.apply(lambda r: r['amount'] / 28 if r.get('currency') == 'ZWL' else r['amount'], axis=1)
-        df['is_high_value'] = (df['amount_usd'] > 10000).astype(int)
-        df['is_structured'] = ((df['amount_usd'] >= 9000) & (df['amount_usd'] < 10000)).astype(int)
+        df['amount'] = df['amount_usd']  # Normalise amount feature itself so models don't break on RAW ZWL scale
+        df['amount_log'] = np.log1p(df['amount'])
+        df['amount_rounded'] = (df['amount'] // 1000) * 1000  # Round to nearest $1000
+        df['is_high_value'] = (df['amount'] > 10000).astype(int)
+        df['is_structured'] = ((df['amount'] >= 9000) & (df['amount'] < 10000)).astype(int)
         
         # Customer-relative amount features
         df['amount_to_customer_avg_ratio'] = df.apply(
@@ -177,6 +178,10 @@ class FeatureEngineer:
         # Calculate time since last transaction for each customer
         df['time_since_last_txn'] = df.groupby('customer_id')['timestamp'].diff().dt.total_seconds() / 3600  # hours
         df['time_since_last_txn'] = df['time_since_last_txn'].fillna(24)  # Default to 24 hours for first transaction
+        
+        # Cap time_since_last_txn to prevent extreme values from simulated time gaps
+        # (e.g., when demo runs months after the history data)
+        df['time_since_last_txn'] = df['time_since_last_txn'].clip(upper=24 * 30)  # max 30 days
         
         # Count transactions in various windows
         df['txn_count_1h'] = 0

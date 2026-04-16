@@ -80,7 +80,8 @@ class LightGBMFraudClassifier:
     def fit(self, X: pd.DataFrame, y: np.ndarray, 
             feature_names: List[str] = None,
             handle_imbalance: bool = True,
-            validation_split: float = 0.2):
+            validation_split: float = 0.2,
+            sample_weight: Optional[np.ndarray] = None):
         """
         Train the LightGBM classifier
         
@@ -90,6 +91,7 @@ class LightGBMFraudClassifier:
             feature_names: List of feature names to use
             handle_imbalance: Whether to handle class imbalance
             validation_split: Fraction of data for validation
+            sample_weight: Optional sample weights overrides
         """
         print("="*70)
         print("TRAINING LIGHTGBM FRAUD CLASSIFIER")
@@ -129,10 +131,17 @@ class LightGBMFraudClassifier:
         print(f"   - Imbalance ratio: {self.training_stats['class_ratio']:.1f}:1")
         
         # Split into train and validation
-        X_train, X_val, y_train, y_val = train_test_split(
-            X_selected, y, test_size=validation_split, 
-            random_state=self.random_state, stratify=y
-        )
+        if sample_weight is not None:
+            X_train, X_val, y_train, y_val, sw_train, sw_val = train_test_split(
+                X_selected, y, sample_weight, test_size=validation_split, 
+                random_state=self.random_state, stratify=y
+            )
+        else:
+            X_train, X_val, y_train, y_val = train_test_split(
+                X_selected, y, test_size=validation_split, 
+                random_state=self.random_state, stratify=y
+            )
+            sw_train, sw_val = None, None
         
         print(f"\n✂️  Data split:")
         print(f"   - Training: {len(X_train):,} samples")
@@ -156,9 +165,13 @@ class LightGBMFraudClassifier:
         print(f"   - Number of estimators: {self.n_estimators}")
         print(f"   - Max depth: {self.max_depth}")
         
+        # Only use sample_weight if resampling was not performed
+        use_sw = sw_train if sample_weight is not None and len(X_train_resampled) == len(X_train) else None
+        
         self.model.fit(
             X_train_resampled, 
             y_train_resampled,
+            sample_weight=use_sw,
             eval_set=[(X_val, y_val)],
             eval_metric='auc',
             callbacks=[
