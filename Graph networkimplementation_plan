@@ -1,0 +1,265 @@
+# Neo4j Graph Network Fraud Detection Layer
+
+Add a Neo4j-powered transaction graph layer to the existing AML Sentinel system. This layer models accounts, transactions, and shared attributes as a graph, detects AML typology patterns (layering, smurfing, round-tripping), extracts graph features for the ML pipeline, and exposes new FastAPI endpoints.
+
+## User Review Required
+
+> [!IMPORTANT]
+> **Neo4j Dependency**: This plan assumes you have (or will install) Neo4j running locally at `bolt://localhost:7687`. The system is designed to **fail-open** — if Neo4j is unreachable, the `/api/v1/screen` endpoint continues to work with zeroed graph features. However, the 3 new graph endpoints will return 503s when Neo4j is down.
+
+> [!WARNING]
+> **LightGBM Retraining**: The prompt asks to inject graph features into the existing LightGBM feature vector. However, the existing LightGBM model was trained **without** graph features, so appending new features to the input vector would cause a **dimension mismatch crash**. 
+>
+> **Proposed approach**: Rather than breaking the trained model, we will:
+> 1. Calculate graph features and the `graph_risk_score` **independently**
+> 2. Apply the 0.3 penalty for `has_cycle=True` or `rapid_fan_in=True` to the **final composite risk score** (in `_combine_results`)
+> 3. Include graph features in the screening response for visibility
+> 4. Add a `graph_risk_score` that is blended into the overall risk assessment **post-model**
+>
+> This preserves the existing trained model while still leveraging graph intelligence. A future step would be to retrain LightGBM with graph features as inputs.
+
+> [!CAUTION]
+> **Database choice discrepancy**: The prompt mentions MongoDB, but your actual system uses **SQLAlchemy + SQLite** (with optional PostgreSQL). This plan will **not touch any existing database logic** and will add Neo4j as a parallel graph store only.
+
+---
+
+## Proposed Changes
+
+### Component 1: Neo4j Graph Database Integration
+
+#### [NEW] [graph_db.py](file:///c:/Users/tawan/Desktop/hi400/aml-fraud-detection/src/fraud_detection/graph_db.py)
+
+Neo4j connection module using the `neo4j` Python driver.
+
+- `Neo4jConnection` class — singleton-style driver management with connection pooling
+- `upsert_transaction(tx_data)` — creates/updates Account and SENT relationship nodes after screening
+- `upsert_device(account_id, device_id)` — links account to device node
+- `upsert_ip(account_id, ip_address)` — links account to IP node
+- `get_account_subgraph(account_id, depth=2)` — returns D3.js-compatible `{nodes, links}` within N hops
+- `get_graph_features(account_id)` — returns the full feature dict (delegates to `graph_features.py`)
+- `close()` — graceful driver shutdown on app exit
+- All queries use **parameterized Cypher** (no f-string injection)
+- Connection errors are caught and logged, returning `None` to enable fail-open
+
+---
+
+### Component 2: Graph Feature Extraction
+
+#### [NEW] [graph_features.py](file:///c:/Users/tawan/Desktop/hi400/aml-fraud-detection/src/fraud_detection/graph_features.py)
+
+Extracts 10 numeric features via individual Cypher queries, with **query-time logging** for the 50ms constraint.
+
+| Feature | Cypher Logic |
+|---|---|
+| `degree_in` | `MATCH (:Account)-[t:SENT]->(a:Account {id: $id}) RETURN count(t)` |
+| `degree_out` | `MATCH (a:Account {id: $id})-[t:SENT]->(:Account) RETURN count(t)` |
+| `unique_counterparties` | Union of distinct in/out accounts |
+| `shared_device_accounts` | Accounts sharing any device with target via `USES_DEVICE` |
+| `shared_ip_accounts` | Accounts sharing any IP with target via `USES_IP` |
+| `has_cycle` | `MATCH path=(a:Account {id: $id})-[:SENT*2..6]->(a) RETURN count(path) > 0` |
+| `max_chain_depth` | Longest `[:SENT*]` chain from account (capped at depth 10) |
+| `rapid_fan_in` | 5+ distinct senders within 1 hour |
+| `total_volume_24h` | Sum of SENT amounts in last 24 hours |
+| `graph_risk_score` | Composite 0.0–1.0 score derived from weighted combination of above |
+
+**Performance**: Each query is individually timed. If total extraction exceeds 50ms, a warning is logged. Neo4j indexes on `Account.id` ensure fast lookups.
+
+**Fail-open**: If Neo4j is unreachable, returns a zeroed feature dict so new/disconnected accounts don't break the pipeline.
+
+---
+
+### Component 3: AML Pattern Detector
+
+#### [NEW] [aml_patterns.py](file:///c:/Users/tawan/Desktop/hi400/aml-fraud-detection/src/fraud_detection/aml_patterns.py)
+
+`detect_patterns(account_id)` runs three Cypher pattern queries and returns triggered patterns with severity.
+
+| Pattern | Severity | Cypher |
+|---|---|---|
+| **Round-tripping** | `critical` | `MATCH path=(a {id:$id})-[:SENT*2..6]->(a) RETURN path LIMIT 5` |
+| **Smurfing (Fan-in)** | `high` | 5+ distinct senders within 1 hour |
+| **Layering Chain** | `high` | `MATCH path=(a {id:$id})-[:SENT*5..]->(b) RETURN length(path) DESC LIMIT 1` |
+
+Returns:
+```python
+[
+  {"pattern": "round_tripping", "severity": "critical", "details": {...}},
+  {"pattern": "smurfing", "severity": "high", "details": {"sender_count": 7}},
+  {"pattern": "layering_chain", "severity": "high", "details": {"chain_depth": 6, "end_account": "ACC-XXX"}}
+]
+```
+
+---
+
+### Component 4: ML Pipeline Integration
+
+#### [MODIFY] [integrated_screening.py](file:///c:/Users/tawan/Desktop/hi400/aml-fraud-detection/src/sanctions_screening/integrated_screening.py)
+
+Changes to `screen_transaction()`:
+
+1. **Before** fraud detection runs, attempt to fetch `get_graph_features(sender_account_id)` from Neo4j
+2. If Neo4j is unreachable → use zeroed defaults (fail-open)
+3. **After** ML scoring, apply penalty logic:
+   - If `has_cycle=True` or `rapid_fan_in=True` → add 0.3 to composite risk score
+   - Clamp final score to [0.0, 1.0]
+4. Include `graph_risk_score` in the risk level determination within `_combine_results()`
+5. **After** screening completes, call `upsert_transaction(tx_data)` in the background to update the graph
+
+Changes to `_combine_results()`:
+- Accept optional `graph_features` dict
+- Factor `graph_risk_score` into overall risk level (e.g., if `graph_risk_score >= 0.7` → elevate to at least `HIGH`)
+- Add `graph_features` and `graph_patterns` to the returned result dict
+
+#### [MODIFY] [main.py](file:///c:/Users/tawan/Desktop/hi400/aml-fraud-detection/src/api/main.py)
+
+Changes to `screen_transaction` endpoint:
+- After screening, call `upsert_transaction()` in a background task
+- Pass `graph_features` and `graph_patterns` through to the response
+
+Changes to `startup_event`:
+- Initialize the Neo4j connection (with try/except for fail-open)
+
+Changes to `ScreeningResponse` and helper logic:
+- Include `graph_risk_score` and `graph_patterns` in the response
+
+#### [MODIFY] [models.py](file:///c:/Users/tawan/Desktop/hi400/aml-fraud-detection/src/api/models.py)
+
+- Add `GraphFeatures` Pydantic model
+- Add `GraphPatternAlert` model
+- Add `graph_features: Optional[GraphFeatures]` to `ScreeningResponse`
+- Add response models for the 3 new graph endpoints
+
+---
+
+### Component 5: New FastAPI Endpoints
+
+#### [MODIFY] [main.py](file:///c:/Users/tawan/Desktop/hi400/aml-fraud-detection/src/api/main.py)
+
+Add 3 new endpoints:
+
+```
+GET /api/v1/graph/risk/{account_id}
+```
+→ Returns `graph_features` dict + triggered AML patterns for a specific account. Requires auth (any role).
+
+```
+GET /api/v1/graph/subgraph/{account_id}?depth=2
+```
+→ Returns D3.js-compatible `{nodes: [...], links: [...]}` for frontend visualization. Requires auth (any role).
+
+```
+GET /api/v1/graph/patterns?page=1&page_size=20
+```
+→ Scans all accounts with recent transactions and returns those with active pattern alerts, paginated. Requires investigator role.
+
+---
+
+### Component 6: Environment & Config
+
+#### [MODIFY] [.env.example](file:///c:/Users/tawan/Desktop/hi400/aml-fraud-detection/.env.example)
+
+Add Neo4j section:
+```env
+# Neo4j Graph Database
+NEO4J_URI=bolt://localhost:7687
+NEO4J_USER=neo4j
+NEO4J_PASSWORD=your_password
+NEO4J_DATABASE=neo4j
+```
+
+#### [MODIFY] [requirements.txt](file:///c:/Users/tawan/Desktop/hi400/aml-fraud-detection/requirements.txt)
+
+Add:
+```
+neo4j>=5.0.0
+```
+
+---
+
+### Component 7: Graph DB Initialization & Seed Data
+
+#### [NEW] [init_graph_db.py](file:///c:/Users/tawan/Desktop/hi400/aml-fraud-detection/init_graph_db.py)
+
+Standalone script that:
+
+1. **Connects** to Neo4j using env vars
+2. **Creates uniqueness constraints**:
+   - `Account.id`
+   - `Device.id`
+   - `IPAddress.value`
+3. **Creates indexes** for performance:
+   - `SENT.timestamp` (for time-window queries)
+4. **Seeds 50 synthetic transactions** across ~15 accounts, deliberately including:
+   - **1 cycle** (A→B→C→A) for round-tripping detection
+   - **1 smurfing pattern** (6 accounts sending to 1 target within 1 hour)
+   - **1 layering chain** (A→B→C→D→E→F, depth 5) for chain detection
+   - Multiple shared devices/IPs for shared-attribute detection
+5. **Verifies** by running each pattern query and printing results
+
+---
+
+## File Summary
+
+| # | File | Action | Purpose |
+|---|---|---|---|
+| 1 | `src/fraud_detection/graph_db.py` | NEW | Neo4j connection + upsert/query functions |
+| 2 | `src/fraud_detection/graph_features.py` | NEW | Feature extraction with Cypher queries |
+| 3 | `src/fraud_detection/aml_patterns.py` | NEW | Pattern detector for 3 AML typologies |
+| 4 | `src/sanctions_screening/integrated_screening.py` | MODIFY | Graph feature injection + risk penalty |
+| 5 | `src/api/main.py` | MODIFY | 3 new endpoints + graph startup/background tasks |
+| 6 | `src/api/models.py` | MODIFY | New Pydantic models for graph responses |
+| 7 | `init_graph_db.py` | NEW | Constraint setup + synthetic seed data |
+| 8 | `requirements.txt` | MODIFY | Add `neo4j>=5.0.0` |
+| 9 | `.env.example` | MODIFY | Add Neo4j connection vars |
+
+---
+
+## Implementation Order
+
+```mermaid
+graph TD
+    A["1. requirements.txt + .env.example"] --> B["2. graph_db.py — Neo4j connection"]
+    B --> C["3. graph_features.py — Feature extraction"]
+    B --> D["4. aml_patterns.py — Pattern detection"]
+    C --> E["5. init_graph_db.py — Seed data"]
+    D --> E
+    E --> F["6. models.py — Pydantic models"]
+    F --> G["7. integrated_screening.py — Pipeline integration"]
+    G --> H["8. main.py — Endpoints + startup"]
+    H --> I["9. Verification & testing"]
+```
+
+---
+
+## Open Questions
+
+> [!IMPORTANT]
+> **Do you have Neo4j installed locally?** If not, we can:
+> - a) Add Docker Compose config to spin up Neo4j automatically
+> - b) Use Neo4j Aura (cloud free tier)
+> - c) Just write the code and you install Neo4j before testing
+>
+> Which approach do you prefer?
+
+> [!IMPORTANT]
+> **Authentication on graph endpoints**: The existing system uses JWT-based RBAC. Should the new graph endpoints:
+> - a) Require at least `ANALYST` role (same as other endpoints) ← **recommended**
+> - b) Be accessible to any authenticated user
+> - c) Require `SENIOR_INVESTIGATOR` or above
+
+---
+
+## Verification Plan
+
+### Automated Tests
+1. Run `init_graph_db.py` — verify constraints created + 50 transactions seeded
+2. Run each pattern query against seed data — verify round-trip, smurfing, and layering chains are detected
+3. Hit `POST /api/v1/screen` with a test transaction — verify it still works (fail-open if Neo4j is down)
+4. Hit `GET /api/v1/graph/risk/{account_id}` — verify graph features + patterns returned
+5. Hit `GET /api/v1/graph/subgraph/{account_id}` — verify D3.js-compatible format
+6. Stop Neo4j → hit `/api/v1/screen` again — verify it still works with zeroed graph features (fail-open)
+
+### Manual Verification
+- Review Cypher queries for correctness and injection safety (all parameterized)
+- Review query timing logs to confirm <50ms target
+- Review that existing `/api/v1/screen` response format is backwards-compatible

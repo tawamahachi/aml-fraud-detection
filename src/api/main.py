@@ -34,6 +34,12 @@ from api.models import (
     CustomerInfo,
     DashboardStats,
     FraudResult,
+    GraphRiskResponse,
+    GraphSubgraphResponse,
+    GraphPatternListResponse,
+    GraphPatternPage,
+    GraphFeatures,
+    GraphPattern,
     HealthCheck,
     ManualDecisionRequest,
     ManualDecisionResponse,
@@ -42,6 +48,16 @@ from api.models import (
     TransactionRequest,
 )
 from sanctions_screening.integrated_screening import IntegratedAMLSystem
+
+# Graph DB layer — fail-open: imported lazily so the API boots without Neo4j
+try:
+    import fraud_detection.graph_db as graph_db
+    from fraud_detection.graph_features import get_graph_features
+    from fraud_detection.aml_patterns import detect_patterns
+    _GRAPH_AVAILABLE = True
+except ImportError:
+    _GRAPH_AVAILABLE = False
+    graph_db = None
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -104,9 +120,60 @@ def get_aml_system():
 
 @app.on_event("startup")
 async def startup_event():
-    """Initialize database on startup"""
+    """Initialize database and Neo4j graph connection on startup."""
     init_db()
-    print("✅ API Server Started")
+    print("[OK] Database initialized")
+
+    # Attempt Neo4j connection (non-blocking: API boots regardless)
+    if _GRAPH_AVAILABLE:
+        try:
+            connected = graph_db.is_connected()
+            status = "connected" if connected else "unreachable — graph features disabled (fail-open)"
+            print(f"[{'OK' if connected else 'WARN'}] Neo4j {status}")
+
+            # Auto-backfill existing transactions into Neo4j graph
+            if connected:
+                try:
+                    from api.database import SessionLocal
+                    db = SessionLocal()
+                    txns = db.query(Transaction).all()
+                    count = 0
+                    for t in txns:
+                        details = t.fraud_details or {}
+                        receiver_name = details.get("receiver_name", "UNKNOWN")
+                        receiver_id = (
+                            details.get("receiver_id")
+                            or (receiver_name.upper().replace(" ", "_") if receiver_name else "UNKNOWN")
+                        )
+                        graph_db.upsert_transaction({
+                            "sender_id":        t.customer_id or "UNKNOWN",
+                            "receiver_id":      receiver_id,
+                            "transaction_id":   t.transaction_id,
+                            "amount":           t.amount or 0,
+                            "currency":         t.currency or "USD",
+                            "timestamp":        t.timestamp.isoformat() if t.timestamp else "",
+                            "sender_country":   t.sender_country,
+                            "receiver_country": t.receiver_country,
+                        })
+                        count += 1
+                    db.close()
+                    print(f"[OK] Neo4j backfill: {count} transactions synced to graph")
+                except Exception as exc:
+                    print(f"[WARN] Neo4j auto-backfill failed: {exc}")
+        except Exception as exc:
+            print(f"[WARN] Neo4j startup check failed: {exc}")
+    else:
+        print("[INFO] neo4j driver not installed — graph features disabled")
+
+    print("[OK] API Server Started")
+
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    """Gracefully close Neo4j driver on app shutdown."""
+    if _GRAPH_AVAILABLE and graph_db:
+        graph_db.close()
+        print("[OK] Neo4j driver closed")
 
 
 @app.get("/login", response_class=HTMLResponse, include_in_schema=False)
@@ -717,6 +784,7 @@ async def get_recent_transactions(
         results.append(
             {
                 "transaction_id": t.transaction_id,
+                "customer_id": t.customer_id or "",
                 "timestamp": t.timestamp.isoformat() if t.timestamp else None,
                 "amount": t.amount,
                 "currency": t.currency,
@@ -1051,6 +1119,7 @@ def save_transaction_to_db(db: Session, request: TransactionRequest, result: dic
                 **result["fraud_details"],
                 "sender_name": request.sender_name,
                 "receiver_name": request.receiver_name,
+                "receiver_id": request.receiver_id,
                 "explanations": result.get("explanations", []),
                 "priority_tier": result.get("priority_tier", "LOW"),
                 "fraud_patterns": result.get("fraud_patterns", []),
@@ -1079,6 +1148,7 @@ def save_transaction_to_db(db: Session, request: TransactionRequest, result: dic
                     **result["fraud_details"],
                     "sender_name": request.sender_name,
                     "receiver_name": request.receiver_name,
+                    "receiver_id": request.receiver_id,
                     "explanations": result.get("explanations", []),
                     "priority_tier": result.get("priority_tier", "LOW"),
                     "fraud_patterns": result.get("fraud_patterns", []),
@@ -1091,6 +1161,28 @@ def save_transaction_to_db(db: Session, request: TransactionRequest, result: dic
     except Exception as e:
         print(f"Error saving transaction: {e}")
         db.rollback()
+
+    # ── Push to Neo4j graph (fail-open) ──
+    if _GRAPH_AVAILABLE and graph_db and graph_db.is_connected():
+        try:
+            # Prefer explicit receiver_id (from graph demo); fall back to name-hash
+            receiver_name = request.receiver_name or "UNKNOWN"
+            receiver_id = (
+                request.receiver_id
+                or receiver_name.upper().replace(" ", "_")
+            )
+            graph_db.upsert_transaction({
+                "sender_id":        request.customer_id,
+                "receiver_id":      receiver_id,
+                "transaction_id":   request.transaction_id,
+                "amount":           request.amount,
+                "currency":         request.currency,
+                "timestamp":        (request.timestamp or datetime.utcnow()).isoformat(),
+                "sender_country":   request.sender_country,
+                "receiver_country": request.receiver_country,
+            })
+        except Exception as e:
+            print(f"[WARN] Neo4j graph upsert failed (non-fatal): {e}")
 
 
 def create_alert(db: Session, transaction_id: str, result: dict):
@@ -1267,6 +1359,219 @@ async def serve_design_file(design_file: str):
         if path.exists():
             return path.read_text(encoding="utf-8")
     raise HTTPException(status_code=404, detail="Dashboard design not found")
+
+
+# =============================================================================
+# GRAPH NETWORK ENDPOINTS
+# =============================================================================
+
+@app.post(
+    "/api/v1/graph/backfill",
+    tags=["Graph Network"],
+    summary="Backfill Neo4j with existing SQLite transactions",
+)
+async def backfill_graph(
+    db: Session = Depends(get_db),
+    current_user=Depends(require_role(*Roles.ADMINS_ONLY)),
+):
+    """
+    One-time backfill: push all transactions from SQLite into Neo4j.
+    Creates Account nodes and SENT relationships for every transaction.
+    Requires SUPER_ADMIN role.
+    """
+    if not _GRAPH_AVAILABLE or not graph_db or not graph_db.is_connected():
+        raise HTTPException(status_code=503, detail="Neo4j is not available")
+
+    txns = db.query(Transaction).all()
+    pushed = 0
+    errors = 0
+    for t in txns:
+        try:
+            details = t.fraud_details or {}
+            receiver_name = details.get("receiver_name", "UNKNOWN")
+            receiver_id = receiver_name.upper().replace(" ", "_") if receiver_name else "UNKNOWN"
+            graph_db.upsert_transaction({
+                "sender_id":        t.customer_id or "UNKNOWN",
+                "receiver_id":      receiver_id,
+                "transaction_id":   t.transaction_id,
+                "amount":           t.amount or 0,
+                "currency":         t.currency or "USD",
+                "timestamp":        t.timestamp.isoformat() if t.timestamp else datetime.utcnow().isoformat(),
+                "sender_country":   t.sender_country,
+                "receiver_country": t.receiver_country,
+            })
+            pushed += 1
+        except Exception as e:
+            errors += 1
+            print(f"[backfill] error on {t.transaction_id}: {e}")
+
+    return {
+        "message": f"Backfill complete: {pushed} transactions pushed to Neo4j, {errors} errors",
+        "total": len(txns),
+        "pushed": pushed,
+        "errors": errors,
+    }
+
+
+@app.get(
+    "/api/v1/graph/risk/{account_id}",
+    response_model=GraphRiskResponse,
+    tags=["Graph Network"],
+    summary="Graph risk assessment for an account",
+)
+async def get_graph_risk(
+    account_id: str,
+    current_user=Depends(get_current_user),
+):
+    """
+    Return the 10 graph features + triggered AML patterns for a given account.
+
+    - **account_id**: The account ID to assess (matches Account.id in Neo4j)
+    - Returns 503 if Neo4j is unreachable
+    """
+    if not _GRAPH_AVAILABLE or not graph_db.is_connected():
+        raise HTTPException(
+            status_code=503,
+            detail="Graph database is not available",
+        )
+
+    features_raw  = get_graph_features(account_id)
+    patterns_raw  = detect_patterns(account_id)
+
+    features_model = GraphFeatures(**features_raw)
+    patterns_model = [
+        GraphPattern(
+            pattern=p["pattern"],
+            severity=p["severity"],
+            details=p.get("details", {}),
+        )
+        for p in patterns_raw
+    ]
+
+    return GraphRiskResponse(
+        account_id=account_id,
+        graph_features=features_model,
+        graph_patterns=patterns_model,
+        graph_risk_score=features_raw.get("graph_risk_score", 0.0),
+        neo4j_available=True,
+    )
+
+
+@app.get(
+    "/api/v1/graph/subgraph/{account_id}",
+    response_model=GraphSubgraphResponse,
+    tags=["Graph Network"],
+    summary="D3.js-compatible subgraph for an account",
+)
+async def get_graph_subgraph(
+    account_id: str,
+    depth: int = 2,
+    current_user=Depends(get_current_user),
+):
+    """
+    Return the transaction network within `depth` hops of `account_id`
+    in D3.js-compatible `{nodes, links}` format.
+
+    - **depth**: Number of hops (1–4, default 2)
+    - Returns 503 if Neo4j is unreachable
+    """
+    if not _GRAPH_AVAILABLE or not graph_db.is_connected():
+        raise HTTPException(
+            status_code=503,
+            detail="Graph database is not available",
+        )
+
+    subgraph = graph_db.get_account_subgraph(account_id, depth=min(max(depth, 1), 4))
+    if subgraph is None:
+        raise HTTPException(status_code=503, detail="Graph query failed")
+
+    return GraphSubgraphResponse(
+        account_id=account_id,
+        depth=depth,
+        nodes=subgraph["nodes"],
+        links=subgraph["links"],
+        node_count=len(subgraph["nodes"]),
+        link_count=len(subgraph["links"]),
+    )
+
+
+@app.get(
+    "/api/v1/graph/patterns",
+    response_model=GraphPatternListResponse,
+    tags=["Graph Network"],
+    summary="Paginated list of accounts with active AML patterns",
+)
+async def get_graph_patterns(
+    page: int = 1,
+    page_size: int = 20,
+    severity: str = None,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_role(*Roles.INVESTIGATORS)),
+):
+    """
+    Scan accounts from recent transactions and return those with active
+    AML graph pattern alerts.  Paginated.
+
+    - **severity**: Filter by 'critical', 'high', 'medium', 'low' (optional)
+    - Requires **INVESTIGATOR** role or above
+    - Returns 503 if Neo4j is unreachable
+    """
+    if not _GRAPH_AVAILABLE or not graph_db.is_connected():
+        raise HTTPException(
+            status_code=503,
+            detail="Graph database is not available",
+        )
+
+    # Pull recent unique customer IDs from SQLite
+    cutoff = datetime.utcnow() - timedelta(days=7)
+    recent_rows = (
+        db.query(Transaction.customer_id)
+        .filter(Transaction.timestamp >= cutoff)
+        .distinct()
+        .limit(500)
+        .all()
+    )
+    account_ids = list({r.customer_id for r in recent_rows if r.customer_id})
+
+    # Also include accounts from Neo4j that aren't in SQLite (e.g. seeded ACC-xxx)
+    try:
+        from fraud_detection.graph_db import _run as _graph_run
+        neo4j_rows = _graph_run("MATCH (a:Account) RETURN a.id AS id LIMIT 200") or []
+        neo4j_ids = {r["id"] for r in neo4j_rows if r.get("id")}
+        account_ids = list(set(account_ids) | neo4j_ids)
+    except Exception:
+        pass  # If Neo4j query fails, proceed with SQLite IDs only
+
+    # Run pattern detection on each account and collect results
+    all_entries: list = []
+    for acc_id in account_ids:
+        patterns = detect_patterns(acc_id)
+        for p in patterns:
+            if severity and p["severity"].lower() != severity.lower():
+                continue
+            all_entries.append(
+                GraphPatternPage(
+                    account_id=acc_id,
+                    pattern=p["pattern"],
+                    severity=p["severity"],
+                    details=p.get("details", {}),
+                )
+            )
+
+    # Sort: critical first
+    _ord = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+    all_entries.sort(key=lambda e: _ord.get(e.severity, 9))
+
+    total = len(all_entries)
+    start = (page - 1) * page_size
+    page_entries = all_entries[start: start + page_size]
+
+    return GraphPatternListResponse(
+        total=total,
+        page=page,
+        page_size=page_size,
+        results=page_entries,
+    )
 
 
 if __name__ == "__main__":

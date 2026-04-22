@@ -5,6 +5,22 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+# Graph network layer — imported lazily so the system boots
+# even without neo4j installed (fail-open design).
+try:
+    from fraud_detection.graph_features import get_graph_features, ZEROED_FEATURES
+    from fraud_detection.aml_patterns import detect_patterns
+    from fraud_detection.graph_db import upsert_transaction as graph_upsert
+    _GRAPH_AVAILABLE = True
+except ImportError:
+    _GRAPH_AVAILABLE = False
+    ZEROED_FEATURES = {
+        "degree_in": 0, "degree_out": 0, "unique_counterparties": 0,
+        "shared_device_accounts": 0, "shared_ip_accounts": 0,
+        "has_cycle": False, "max_chain_depth": 0, "rapid_fan_in": False,
+        "total_volume_24h": 0.0, "graph_risk_score": 0.0,
+    }
+
 from sanctions_screening.sanctions_matcher import SanctionsMatcher
 
 class IntegratedAMLSystem:
@@ -80,8 +96,8 @@ class IntegratedAMLSystem:
                           on_cooldown: bool = False,
                           transaction_history: list = None) -> Dict:
         """
-        Complete AML screening: fraud detection + sanctions check
-        
+        Complete AML screening: fraud detection + sanctions check + graph analysis.
+
         Args:
             transaction: Transaction data
             customer: Customer data
@@ -90,10 +106,22 @@ class IntegratedAMLSystem:
             transaction_history: Optional list of prior transaction dicts for the
                 same customer. Passed to the fraud detector so velocity and
                 customer-relative features are computed from real history.
-            
+
         Returns:
             Complete screening result
         """
+        # ── Graph pre-fetch (fail-open) ──────────────────────────────────────
+        # Run BEFORE the ML models so graph features are available for
+        # post-model risk score adjustment. Returns zeroed dict if Neo4j is
+        # unreachable.
+        sender_id = str(transaction.get('customer_id', 'UNKNOWN'))
+        if _GRAPH_AVAILABLE:
+            graph_features = get_graph_features(sender_id)
+            graph_patterns = detect_patterns(sender_id)
+        else:
+            graph_features = dict(ZEROED_FEATURES)
+            graph_patterns = []
+
         # Step 1: Fraud Detection
         fraud_result = self.fraud_detector.predict_single(
             transaction, customer,
@@ -153,9 +181,26 @@ class IntegratedAMLSystem:
                 'risk_level': 'NOT_CHECKED'
             }
         
-        # Step 3: Combine Results
-        combined_result = self._combine_results(fraud_result, sanctions_result, transaction)
-        
+        # Step 3: Combine Results (with graph features)
+        combined_result = self._combine_results(
+            fraud_result, sanctions_result, transaction,
+            graph_features=graph_features,
+            graph_patterns=graph_patterns,
+        )
+
+        # ── Graph post-write (background, non-blocking) ──────────────────────
+        # Upsert this transaction into the graph AFTER screening completes
+        # so the graph reflects the current state on the next screen call.
+        if _GRAPH_AVAILABLE:
+            try:
+                graph_upsert({
+                    **transaction,
+                    "sender_id":   sender_id,
+                    "receiver_id": transaction.get('receiver_id', 'UNKNOWN'),
+                })
+            except Exception:
+                pass  # fail-open: graph write failure never breaks screening
+
         return combined_result
 
     def _compute_priority_tier(self, iso_score: float, lgb_prob: float,
@@ -316,8 +361,9 @@ class IntegratedAMLSystem:
 
         return explanations
 
-    def _combine_results(self, fraud_result: Dict, sanctions_result: Dict, transaction: Dict) -> Dict:
-        """Combine fraud detection and sanctions results"""
+    def _combine_results(self, fraud_result: Dict, sanctions_result: Dict, transaction: Dict,
+                         graph_features: Dict = None, graph_patterns: list = None) -> Dict:
+        """Combine fraud detection, sanctions, and graph network results."""
         
         # Determine final decision
         is_blocked = sanctions_result['transaction_sanctioned']
@@ -334,6 +380,27 @@ class IntegratedAMLSystem:
             overall_risk = 'MEDIUM'
         else:
             overall_risk = 'LOW'
+
+        # ── Graph risk adjustment ────────────────────────────────────────────
+        # Apply 0.3 penalty to the composite risk signal when the graph
+        # confirms round-tripping or smurfing — regardless of LightGBM output.
+        # This elevates the overall_risk without retraining the existing model.
+        gf = graph_features or {}
+        graph_penalty = 0.0
+        if gf.get('has_cycle', False):
+            graph_penalty += 0.3     # Round-trip = strongest AML signal
+        if gf.get('rapid_fan_in', False):
+            graph_penalty += 0.3     # Smurfing signal
+        graph_penalty = min(graph_penalty, 0.5)  # cap combined penalty
+
+        graph_risk_score = float(gf.get('graph_risk_score', 0.0))
+
+        # Elevate overall_risk based on graph signals
+        if graph_penalty >= 0.3 or graph_risk_score >= 0.8:
+            if overall_risk in ('LOW', 'MEDIUM'):
+                overall_risk = 'HIGH'
+        elif graph_risk_score >= 0.6 and overall_risk == 'LOW':
+            overall_risk = 'MEDIUM'
 
         # Only flag transactions that actually need analyst review (MEDIUM or above).
         # Using raw fraud_result['is_fraud'] caused LOW-risk transactions to be flagged
@@ -396,15 +463,21 @@ class IntegratedAMLSystem:
             # Priority tier (CRITICAL / HIGH / MEDIUM / LOW)
             'priority_tier': priority_tier,
 
-            # Named fraud patterns from feature analysis
+            # Named fraud patterns from feature analysis (ML + graph combined)
             'fraud_patterns': fraud_result.get('fraud_patterns', []),
+
+            # Graph network intelligence
+            'graph_features': gf,
+            'graph_patterns': graph_patterns or [],
+            'graph_risk_score': graph_risk_score,
+            'graph_penalty_applied': graph_penalty > 0,
 
             # Actions
             'actions': actions,
 
             # Human-readable explanations
             'explanations': explanations,
-            
+
             # Full details
             'fraud_details': fraud_result,
             'sanctions_details': sanctions_result

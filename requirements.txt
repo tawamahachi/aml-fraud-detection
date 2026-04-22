@@ -25,6 +25,9 @@ psycopg2-binary==2.9.9
 sqlalchemy==2.0.23
 redis==5.0.1
 
+# Graph Database
+neo4j>=5.0.0
+
 # ML tracking and serving
 mlflow==2.9.2
 

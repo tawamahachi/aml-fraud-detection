@@ -1469,6 +1469,10 @@
                 <button class="nav-tab" onclick="switchTab('analytics')">
                     Analytics
                 </button>
+                <button class="nav-tab" onclick="switchTab('graph')" id="nav-graph">
+                    Graph Network
+                    <span id="graph-alert-badge" style="color:var(--magenta);font-weight:700;margin-left:4px;"></span>
+                </button>
                 <button class="nav-tab" onclick="switchTab('alerts')">
                     Alerts
                     <span
@@ -1533,6 +1537,17 @@
                         stroke-width="2"
                     >
                         <polyline points="22,12 18,12 15,21 9,3 6,12 2,12" />
+                    </svg>
+                </button>
+                <button
+                    class="sidebar-btn"
+                    title="Graph Network"
+                    onclick="switchTab('graph')"
+                    id="sidebar-graph-btn"
+                >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/>
+                        <line x1="9" y1="12" x2="15" y2="7.5"/><line x1="9" y1="12" x2="15" y2="16.5"/>
                     </svg>
                 </button>
                 <button
@@ -1806,9 +1821,10 @@
                         <div class="stat-label">Fraud Rate</div>
                         <div class="stat-value" id="stat-fraud-rate">0%</div>
                     </div>
-                    <div class="stat-card" data-accent="yellow">
-                        <div class="stat-label">Open Alerts</div>
-                        <div class="stat-value orange" id="stat-alerts">0</div>
+                    <div class="stat-card" data-accent="magenta" style="cursor:pointer" onclick="switchTab('graph')" title="Click to open Graph Network tab">
+                        <div class="stat-label">Graph Alerts</div>
+                        <div class="stat-value" id="stat-graph-alerts" style="color:var(--magenta)">—</div>
+                        <div class="stat-delta" id="stat-graph-sub" style="color:var(--text-muted);background:none;padding:0;margin-top:4px;font-size:0.62rem;">active patterns</div>
                     </div>
                 </div>
 
@@ -2736,7 +2752,7 @@
                     ).toLocaleString();
                     document.getElementById("stat-fraud-rate").textContent =
                         d.fraud_rate_today.toFixed(1) + "%";
-                    document.getElementById("stat-alerts").textContent =
+                    document.getElementById("stat-graph-alerts").textContent =
                         d.open_alerts.toLocaleString();
                     document.getElementById("stat-total-delta").textContent =
                         `+${d.transactions_today} today`;
@@ -2772,7 +2788,7 @@
                     approved.toLocaleString();
                 document.getElementById("stat-fraud-rate").textContent =
                     fraudRate + "%";
-                document.getElementById("stat-alerts").textContent =
+                document.getElementById("stat-graph-alerts").textContent =
                     alerts.filter((a) => a.status === "OPEN").length;
                 document.getElementById("stat-total-delta").textContent =
                     `+${total} today`;
@@ -3043,6 +3059,9 @@
                     list = list.filter(
                         (t) =>
                             t.transaction_id.toLowerCase().includes(search) ||
+                            (t.customer_id || "")
+                                .toLowerCase()
+                                .includes(search) ||
                             (t.sender_name || "")
                                 .toLowerCase()
                                 .includes(search) ||
@@ -3214,6 +3233,13 @@
                         <div class="detail-field">
                             <label>Route</label>
                             <div class="val">${t.sender_country} → ${t.receiver_country}</div>
+                        </div>
+                        <div class="detail-field" style="grid-column:1/-1;">
+                            <label>Customer ID <span style="color:var(--text-ghost);font-weight:400;">(graph account)</span></label>
+                            <div class="val" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <span style="font-family:var(--font-mono);color:var(--cyan);">${t.customer_id || '—'}</span>
+                                ${t.customer_id ? `<button onclick="switchTab('graph');openGraphForAccount('${t.customer_id}')" style="font-family:var(--font-mono);font-size:0.65rem;background:none;border:1px solid var(--magenta);color:var(--magenta);padding:2px 10px;border-radius:2px;cursor:pointer;white-space:nowrap;">View in Graph →</button>` : ''}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -3407,6 +3433,102 @@
             `;
 
                 document.getElementById("detail-content").innerHTML = html;
+                // ── Graph section: async-loaded after main HTML renders ──
+                loadGraphSection(t);
+            }
+
+            async function loadGraphSection(t) {
+                const accountId = t.customer_id || t.sender_id;
+                if (!accountId) return;
+
+                // If graph data came with the screening response, use it directly
+                if (t.graph_features && t.graph_features.graph_risk_score !== undefined) {
+                    injectGraphSection(accountId, t.graph_features, t.graph_patterns || []);
+                    return;
+                }
+
+                // Otherwise fetch from the graph risk endpoint
+                try {
+                    const token = localStorage.getItem('aml_token');
+                    const res = await fetch(`${API}/graph/risk/${accountId}`, {
+                        headers: token ? { Authorization: `Bearer ${token}` } : {}
+                    });
+                    if (!res.ok) return; // Neo4j offline — section simply doesn't appear
+                    const data = await res.json();
+                    injectGraphSection(accountId, data.graph_features, data.graph_patterns || []);
+                } catch { /* fail-open */ }
+            }
+
+            function injectGraphSection(accountId, gf, patterns) {
+                if (!gf) return;
+                const score = gf.graph_risk_score || 0;
+                const scoreColor = score >= 0.8 ? 'var(--red)' : score >= 0.6 ? 'var(--orange)': score >= 0.3 ? 'var(--yellow)' : 'var(--green)';
+                const scoreLabel = score >= 0.8 ? 'CRITICAL' : score >= 0.6 ? 'HIGH' : score >= 0.3 ? 'MEDIUM' : 'LOW';
+
+                const flag = (v, label) => v
+                    ? `<span style="color:var(--red);font-weight:700">${label}: TRUE</span>`
+                    : `<span style="color:var(--green)">${label}: false</span>`;
+
+                const patternCards = (patterns || []).map(p => {
+                    const c = p.severity === 'critical' ? 'var(--red)' : p.severity === 'high' ? 'var(--orange)' : 'var(--yellow)';
+                    const label = { round_tripping: '↩ Round-Tripping', smurfing: '🐡 Smurfing (Fan-In)', layering_chain: '🔗 Layering Chain' }[p.pattern] || p.pattern;
+                    const detail = p.details?.example_path || p.details?.sender_count && `${p.details.sender_count} senders` || p.details?.chain_depth && `${p.details.chain_depth} hops` || '';
+                    return `<div style="border-left:3px solid ${c};background:var(--bg-elevated);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:8px 12px;margin-top:6px;">
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span style="font-size:0.58rem;font-weight:700;background:${c};color:#000;padding:2px 6px;border-radius:2px;text-transform:uppercase;">${p.severity}</span>
+                            <span style="font-size:0.75rem;font-weight:600;color:var(--text-primary);">${label}</span>
+                        </div>
+                        ${detail ? `<div style="font-size:0.68rem;color:var(--text-secondary);margin-top:4px;font-family:var(--font-mono);">${detail}</div>` : ''}
+                    </div>`;
+                }).join('');
+
+                const section = `
+                <div class="detail-section" id="graph-section-${accountId}" style="border-left:2px solid var(--magenta);">
+                    <div class="detail-section-title" style="color:var(--magenta);">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/>
+                            <line x1="9" y1="12" x2="15" y2="7.5"/><line x1="9" y1="12" x2="15" y2="16.5"/>
+                        </svg>
+                        Graph Network Intelligence
+                    </div>
+                    <div style="display:flex;align-items:center;gap:16px;margin-bottom:12px;">
+                        <div style="text-align:center;">
+                            <div style="font-size:1.6rem;font-weight:700;color:${scoreColor};line-height:1;font-family:var(--font-sans);">${score.toFixed(2)}</div>
+                            <div style="font-size:0.58rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-top:2px;">Graph Risk</div>
+                            <div style="font-size:0.62rem;font-weight:700;color:${scoreColor};">${scoreLabel}</div>
+                        </div>
+                        <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                            <div class="detail-field"><label>Degree In</label><div class="val">${gf.degree_in}</div></div>
+                            <div class="detail-field"><label>Degree Out</label><div class="val">${gf.degree_out}</div></div>
+                            <div class="detail-field"><label>Counterparties</label><div class="val">${gf.unique_counterparties}</div></div>
+                            <div class="detail-field"><label>24h Volume</label><div class="val">$${(gf.total_volume_24h||0).toLocaleString('en',{maximumFractionDigits:0})}</div></div>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:10px;margin-bottom:8px;font-size:0.72rem;flex-wrap:wrap;">
+                        ${flag(gf.has_cycle, 'Cycle')}
+                        ${flag(gf.rapid_fan_in, 'Rapid Fan-In')}
+                        <span style="color:var(--text-muted)">Shared Devices: ${gf.shared_device_accounts}</span>
+                        <span style="color:var(--text-muted)">Shared IPs: ${gf.shared_ip_accounts}</span>
+                        <span style="color:var(--text-muted)">Chain Depth: ${gf.max_chain_depth}</span>
+                    </div>
+                    ${patternCards}
+                    <button onclick="switchTab('graph');openGraphForAccount('${accountId}')" style="margin-top:10px;font-family:var(--font-mono);font-size:0.68rem;background:none;border:1px solid var(--magenta);color:var(--magenta);padding:4px 12px;border-radius:2px;cursor:pointer;">
+                        View Full Graph →
+                    </button>
+                </div>`;
+
+                // Insert after AI Fraud Detection section
+                const container = document.getElementById('detail-content');
+                if (!container) return;
+                // Find the sanctions section to insert before it
+                const existingSections = container.querySelectorAll('.detail-section');
+                // Append before the last 2 sections (actions + sanctions) or just append
+                const detailActions = container.querySelector('.detail-actions');
+                if (detailActions) {
+                    detailActions.insertAdjacentHTML('beforebegin', section);
+                } else {
+                    container.insertAdjacentHTML('beforeend', section);
+                }
             }
 
             // ── Alerts Rendering ──
@@ -4399,7 +4521,8 @@
                 document
                     .querySelectorAll(".nav-tab")
                     .forEach((t) => t.classList.remove("active"));
-                document.getElementById(`tab-${name}`).classList.add("active");
+                const target = document.getElementById(`tab-${name}`);
+                if (target) target.classList.add("active");
 
                 // Highlight matching nav tab
                 document.querySelectorAll(".nav-tab").forEach((t) => {
@@ -4407,14 +4530,16 @@
                         t.classList.add("active");
                 });
 
-                // Hide the transaction stats bar on watchlists tab
+                // Hide the transaction stats bar on watchlists & graph tabs
                 const statsBar = document.querySelector(".stats-bar");
                 if (statsBar)
                     statsBar.style.display =
-                        name === "watchlists" ? "none" : "";
+                        (name === "watchlists" || name === "graph") ? "none" : "";
 
                 // Rebuild charts when analytics tab opens
                 if (name === "analytics") setTimeout(buildCharts, 100);
+                // Load graph pattern count when graph tab opens
+                if (name === "graph" && typeof loadGraphPatternCount !== "undefined") loadGraphPatternCount();
                 if (name === "reports") renderReport();
                 if (name === "watchlists" && !wlLoaded) loadWatchlists();
             }
@@ -5230,6 +5355,283 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                     var btn = document.getElementById("settings-btn");
                     if (popup) popup.classList.remove("open");
                     if (btn) btn.classList.remove("active");
+                }
+            });
+        </script>
+
+        <!-- ═══════════════════════════════════════════════════
+             GRAPH NETWORK MODULE  (injected by inject_graph_ui.py)
+             ═══════════════════════════════════════════════════ -->
+        <style>
+            .graph-shell{display:flex;gap:16px;flex:1;min-height:0;height:calc(100vh - 130px);}
+            .graph-canvas-wrap{flex:1;background:var(--bg-card);border:1px solid var(--border-dim);border-radius:var(--radius-md);position:relative;min-height:0;overflow:hidden;}
+            #graph-canvas-container{position:absolute;inset:0;top:44px;}
+            .graph-profile-panel{width:290px;background:var(--bg-card);border:1px solid var(--border-dim);border-radius:var(--radius-md);overflow-y:auto;flex-shrink:0;}
+            .graph-legend{display:flex;gap:12px;font-size:0.65rem;color:var(--text-muted);align-items:center;flex-wrap:wrap;}
+            .graph-legend span{display:flex;align-items:center;gap:4px;}
+            .gldot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+        </style>
+        <script>
+            var _graphSim = null;
+
+            function openGraphForAccount(id) {
+                var el = document.getElementById("graph-account-search");
+                if (el) el.value = id;
+                fetchAndRenderGraph(id);
+            }
+
+            async function fetchAndRenderGraph(accountId) {
+                if (!accountId) return;
+                var depthEl = document.getElementById("graph-depth-slider");
+                var d = depthEl ? parseInt(depthEl.value) : 2;
+                var s = document.getElementById("graph-status");
+                if (s) s.textContent = "Loading...";
+                try {
+                    var tok = localStorage.getItem("aml_token");
+                    var hdr = tok ? {Authorization:"Bearer "+tok} : {};
+                    var sgR = await fetch(API+"/graph/subgraph/"+accountId+"?depth="+d, {headers:hdr});
+                    var rR  = await fetch(API+"/graph/risk/"+accountId, {headers:hdr});
+                    if (!sgR.ok) {
+                        if (s) s.textContent = sgR.status===503 ? "Neo4j offline" : "Error loading graph";
+                        return;
+                    }
+                    var sg = await sgR.json();
+                    if (s) s.textContent = sg.node_count+" nodes · "+sg.link_count+" edges";
+                    renderD3Graph(sg.nodes, sg.links, accountId);
+                    if (rR.ok) renderGraphRiskProfile(accountId, await rR.json());
+                } catch(e) {
+                    if (s) s.textContent = "Graph API unavailable";
+                }
+            }
+
+            function renderD3Graph(nodes, links, focusId) {
+                var c = document.getElementById("graph-canvas-container");
+                if (!c) return;
+                c.innerHTML = "";
+                var W = c.clientWidth || 700, H = c.clientHeight || 500;
+                var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                svg.setAttribute("width", W); svg.setAttribute("height", H);
+                svg.style.cssText = "position:absolute;inset:0;width:100%;height:100%;cursor:grab;";
+                var defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+                [["an","#243347"],["af","#2dd4bf"]].forEach(function(a) {
+                    var m = document.createElementNS("http://www.w3.org/2000/svg", "marker");
+                    m.setAttribute("id",a[0]); m.setAttribute("markerWidth","8"); m.setAttribute("markerHeight","6");
+                    m.setAttribute("refX","8"); m.setAttribute("refY","3"); m.setAttribute("orient","auto");
+                    var p = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+                    p.setAttribute("points","0 0,8 3,0 6"); p.setAttribute("fill",a[1]);
+                    m.appendChild(p); defs.appendChild(m);
+                });
+                svg.appendChild(defs);
+                var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                svg.appendChild(g); c.appendChild(svg);
+
+                var tr = {x:0,y:0,k:1}, isDrag = false, lp = null;
+                var applyTr = function(){g.setAttribute("transform","translate("+tr.x+","+tr.y+") scale("+tr.k+")");};
+                svg.addEventListener("wheel", function(e){e.preventDefault(); tr.k=Math.max(.2,Math.min(4,tr.k*(e.deltaY<0?1.1:.9))); applyTr();});
+                svg.addEventListener("mousedown", function(e){isDrag=true; lp={x:e.clientX,y:e.clientY}; svg.style.cursor="grabbing";});
+                svg.addEventListener("mouseup", function(){isDrag=false; svg.style.cursor="grab";});
+                svg.addEventListener("mousemove", function(e){if(!isDrag||!lp)return; tr.x+=e.clientX-lp.x; tr.y+=e.clientY-lp.y; lp={x:e.clientX,y:e.clientY}; applyTr();});
+
+                var nm = {};
+                nodes.forEach(function(n){ nm[n.id]=n; n.x=W/2+(Math.random()-.5)*280; n.y=H/2+(Math.random()-.5)*280; });
+
+                var les = links.filter(function(l){ return l.type==="SENT"; }).map(function(l){
+                    var src = nm[l.source && l.source.id ? l.source.id : l.source];
+                    var tgt = nm[l.target && l.target.id ? l.target.id : l.target];
+                    if(!src||!tgt) return null;
+                    var el = document.createElementNS("http://www.w3.org/2000/svg","line");
+                    var foc = src.id===focusId || tgt.id===focusId;
+                    el.setAttribute("stroke", foc?"#2dd4bf":"#243347");
+                    el.setAttribute("stroke-width","1.5");
+                    el.setAttribute("marker-end","url(#"+(foc?"af":"an")+")");
+                    el._s=src; el._t=tgt;
+                    g.insertBefore(el, g.firstChild);
+                    return el;
+                }).filter(Boolean);
+
+                nodes.forEach(function(n){
+                    var isFocus = n.id===focusId, isAcc = n.type==="account";
+                    var col = isFocus?"#2dd4bf" : n.type==="device"?"#a855f7" : n.type==="ip"?"#34d399":"#60a5fa";
+                    var r = isFocus?14 : isAcc?10 : 7;
+                    var cc = document.createElementNS("http://www.w3.org/2000/svg","circle");
+                    cc.setAttribute("r",r);
+                    cc.setAttribute("fill",isFocus?"#2dd4bf":"#182231");
+                    cc.setAttribute("stroke",col);
+                    cc.setAttribute("stroke-width",isFocus?"3":"1.5");
+                    cc.style.cursor = "pointer";
+                    if (isAcc) {
+                        (function(nid){
+                            cc.addEventListener("click", function(){
+                                document.getElementById("graph-account-search").value = nid;
+                                fetchAndRenderGraph(nid);
+                                renderGraphRiskProfileFromFetch(nid);
+                            });
+                        })(n.id);
+                    }
+                    var lbl = document.createElementNS("http://www.w3.org/2000/svg","text");
+                    lbl.textContent = n.label || n.id;
+                    lbl.setAttribute("fill", isFocus ? "#2dd4bf" : "#e2e8f0");
+                    lbl.setAttribute("font-size", isFocus ? "11" : "10");
+                    lbl.setAttribute("font-weight", isFocus ? "700" : "400");
+                    lbl.setAttribute("font-family","IBM Plex Mono,monospace");
+                    lbl.setAttribute("text-anchor","middle");
+                    lbl.setAttribute("dy", String(r + 13));
+                    lbl.style.pointerEvents = "none";
+                    lbl.style.textShadow = "0 1px 3px rgba(0,0,0,0.9)";
+                    // Paint-order trick: stroke behind text for readability
+                    lbl.setAttribute("paint-order", "stroke");
+                    lbl.setAttribute("stroke", "#06090f");
+                    lbl.setAttribute("stroke-width", "2.5");
+                    lbl.setAttribute("stroke-linejoin", "round");
+                    lbl.style.pointerEvents = "none";
+                    n._c=cc; n._l=lbl;
+                    g.appendChild(cc); g.appendChild(lbl);
+                });
+
+                var step = 0;
+                var sim = setInterval(function(){
+                    for (var i=0; i<nodes.length; i++) {
+                        for (var j=i+1; j<nodes.length; j++) {
+                            var dx=nodes[j].x-nodes[i].x, dy=nodes[j].y-nodes[i].y;
+                            var d2=dx*dx+dy*dy+1, f=3000/d2;
+                            nodes[i].x-=dx*f; nodes[i].y-=dy*f;
+                            nodes[j].x+=dx*f; nodes[j].y+=dy*f;
+                        }
+                    }
+                    links.forEach(function(l){
+                        var s = nm[l.source && l.source.id ? l.source.id : l.source];
+                        var t = nm[l.target && l.target.id ? l.target.id : l.target];
+                        if(!s||!t) return;
+                        var dx=t.x-s.x, dy=t.y-s.y, dd=Math.sqrt(dx*dx+dy*dy)||1, fo=(dd-110)*.04;
+                        s.x+=dx/dd*fo; s.y+=dy/dd*fo; t.x-=dx/dd*fo; t.y-=dy/dd*fo;
+                    });
+                    nodes.forEach(function(n){ n.x+=(W/2-n.x)*.006; n.y+=(H/2-n.y)*.006; });
+                    nodes.forEach(function(n){
+                        if(n._c){ n._c.setAttribute("cx",n.x); n._c.setAttribute("cy",n.y); }
+                        if(n._l){ n._l.setAttribute("x",n.x);  n._l.setAttribute("y",n.y);  }
+                    });
+                    les.forEach(function(el){
+                        if(el._s&&el._t){
+                            el.setAttribute("x1",el._s.x); el.setAttribute("y1",el._s.y);
+                            el.setAttribute("x2",el._t.x); el.setAttribute("y2",el._t.y);
+                        }
+                    });
+                    if(++step>150) clearInterval(sim);
+                }, 16);
+                if (_graphSim) clearInterval(_graphSim);
+                _graphSim = sim;
+            }
+
+            function renderGraphRiskProfile(aid, risk) {
+                var panel = document.getElementById("graph-risk-profile");
+                if (!panel) return;
+                var gf = risk.graph_features || {};
+                var sc = risk.graph_risk_score || 0;
+                var col = sc>=.8?"var(--red)":sc>=.6?"var(--orange)":sc>=.3?"var(--yellow)":"var(--green)";
+                var flag = function(v,l){ return v ? '<span style="color:var(--red);font-weight:700">'+l+' \u26a0</span>' : '<span style="color:var(--green)">'+l+' \u2713</span>'; };
+                var pats = (risk.graph_patterns||[]).map(function(p){
+                    var c = p.severity==="critical"?"var(--red)":p.severity==="high"?"var(--orange)":"var(--yellow)";
+                    var lb = {round_tripping:"Round-Tripping",smurfing:"Smurfing",layering_chain:"Layering Chain"}[p.pattern]||p.pattern;
+                    return '<div style="border-left:2px solid '+c+';padding:6px 10px;background:var(--bg-void);margin-top:5px;border-radius:0 2px 2px 0;font-size:0.72rem;"><span style="font-size:0.58rem;color:'+c+';font-weight:700;text-transform:uppercase;">'+p.severity+'</span><span style="color:var(--text-primary);margin-left:6px;">'+lb+'</span></div>';
+                }).join("");
+
+                panel.innerHTML =
+                    '<div style="padding:14px 16px;border-bottom:1px solid var(--border-dim);">'
+                    +'<div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Account Risk Profile</div>'
+                    +'<div style="font-size:1rem;font-weight:700;color:var(--magenta);font-family:var(--font-mono);">'+aid+'</div></div>'
+                    +'<div style="padding:14px 16px;border-bottom:1px solid var(--border-dim);">'
+                    +'<div style="text-align:center;margin-bottom:12px;">'
+                    +'<div style="font-size:2.4rem;font-weight:700;color:'+col+';font-family:var(--font-sans);">'+sc.toFixed(2)+'</div>'
+                    +'<div style="font-size:0.6rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1.2px;">Graph Risk Score</div></div>'
+                    +'<div style="display:grid;gap:6px;font-size:0.72rem;">'
+                    +'<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">Degree In</span><span>'+(gf.degree_in||0)+'</span></div>'
+                    +'<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">Degree Out</span><span>'+(gf.degree_out||0)+'</span></div>'
+                    +'<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">Counterparties</span><span>'+(gf.unique_counterparties||0)+'</span></div>'
+                    +'<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">Shared Devices</span><span>'+(gf.shared_device_accounts||0)+'</span></div>'
+                    +'<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">Shared IPs</span><span>'+(gf.shared_ip_accounts||0)+'</span></div>'
+                    +'<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">Chain Depth</span><span>'+(gf.max_chain_depth||0)+'</span></div>'
+                    +'<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">24h Volume</span><span>$'+(gf.total_volume_24h||0).toLocaleString("en",{maximumFractionDigits:0})+'</span></div>'
+                    +'<div style="margin-top:4px;">'+flag(gf.has_cycle,"Cycle Detected")+'</div>'
+                    +'<div>'+flag(gf.rapid_fan_in,"Rapid Fan-In")+'</div>'
+                    +'</div></div>'
+                    +'<div style="padding:14px 16px;">'
+                    +'<div style="font-size:0.68rem;color:var(--cyan);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Active Patterns</div>'
+                    +(pats || '<div style="font-size:0.75rem;color:var(--text-muted);">No patterns detected</div>')
+                    +'</div>';
+            }
+
+            async function renderGraphRiskProfileFromFetch(aid) {
+                try {
+                    var tok = localStorage.getItem("aml_token");
+                    var res = await fetch(API+"/graph/risk/"+aid, {headers:tok?{Authorization:"Bearer "+tok}:{}});
+                    if (res.ok) renderGraphRiskProfile(aid, await res.json());
+                } catch(e) {}
+            }
+
+            async function loadGraphPatternCount() {
+                try {
+                    var tok = localStorage.getItem("aml_token");
+                    if (!tok) return;
+                    var res = await fetch(API+"/graph/patterns?page=1&page_size=1", {headers:{Authorization:"Bearer "+tok}});
+                    if (!res.ok) return;
+                    var d = await res.json();
+                    var el = document.getElementById("stat-graph-alerts");
+                    var badge = document.getElementById("graph-alert-badge");
+                    if (el) el.textContent = d.total;
+                    if (badge && d.total>0) badge.textContent = "("+d.total+")";
+                } catch(e) {}
+            }
+
+            // Inject Graph Network tab into main
+            (function(){
+                var main = document.querySelector("main.main");
+                if (!main) return;
+                var div = document.createElement("div");
+                div.className = "tab-view";
+                div.id = "tab-graph";
+
+                var controls = document.createElement("div");
+                controls.style.cssText = "display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:2px 0 6px;";
+                controls.innerHTML = `<input type="text" id="graph-account-search" placeholder="Enter account ID\u2026" class="search-input" style="width:220px;" onkeydown="if(event.key==='Enter')fetchAndRenderGraph(this.value.trim())"/>`
+                    +`<button class="pill-btn" onclick="fetchAndRenderGraph(document.getElementById('graph-account-search').value.trim())">Load Graph</button>`
+                    +`<span style="font-size:0.65rem;color:var(--text-muted);white-space:nowrap;">Quick load:</span>`
+                    +`<button class="pill-btn" style="font-size:0.62rem;padding:3px 8px;background:rgba(45,212,191,.12);color:var(--cyan);border:1px solid var(--cyan);" onclick="openGraphForAccount('ACC-001')">ACC-001 &#8635;</button>`
+                    +`<button class="pill-btn" style="font-size:0.62rem;padding:3px 8px;background:rgba(244,63,94,.10);color:var(--orange);border:1px solid var(--orange);" onclick="openGraphForAccount('ACC-009')">ACC-009 &#128021;</button>`
+                    +`<button class="pill-btn" style="font-size:0.62rem;padding:3px 8px;background:rgba(168,85,247,.12);color:var(--magenta);border:1px solid var(--magenta);" onclick="openGraphForAccount('ACC-004')">ACC-004 &#128279;</button>`
+                    +`<div style="display:flex;align-items:center;gap:6px;font-size:0.72rem;color:var(--text-muted);">Depth: <input type="range" id="graph-depth-slider" min="1" max="4" value="2" style="width:70px;accent-color:var(--cyan);" oninput="document.getElementById('graph-depth-val').textContent=this.value"/><span id="graph-depth-val">2</span></div>`
+                    +`<span id="graph-status" style="font-size:0.72rem;color:var(--text-muted);margin-left:auto;"></span>`
+                    +`<div class="graph-legend"><span><span class="gldot" style="background:#2dd4bf;box-shadow:0 0 4px #2dd4bf80;"></span>Focus</span><span><span class="gldot" style="background:#60a5fa;"></span>Account</span><span><span class="gldot" style="background:#a855f7;"></span>Device</span><span><span class="gldot" style="background:#34d399;"></span>IP</span></div>`;
+
+                var shell = document.createElement("div");
+                shell.className = "graph-shell";
+
+                var canvasWrap = document.createElement("div");
+                canvasWrap.className = "graph-canvas-wrap";
+                var canvasContainer = document.createElement("div");
+                canvasContainer.id = "graph-canvas-container";
+                canvasContainer.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-ghost);font-size:0.8rem;letter-spacing:1px;">[ENTER AN ACCOUNT ID TO VISUALISE ITS TRANSACTION NETWORK]</div>';
+                canvasWrap.appendChild(canvasContainer);
+
+                var profile = document.createElement("div");
+                profile.className = "graph-profile-panel";
+                profile.id = "graph-risk-profile";
+                profile.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:200px;color:var(--text-ghost);font-size:0.75rem;letter-spacing:.5px;padding:20px;text-align:center;">Select an account to view<br>its risk profile</div>';
+
+                shell.appendChild(canvasWrap);
+                shell.appendChild(profile);
+                div.appendChild(controls);
+                div.appendChild(shell);
+                main.appendChild(div);
+            })();
+
+            // Load graph count on initial data load
+            document.addEventListener("DOMContentLoaded", function(){
+                var _origLD = window.loadData;
+                if (_origLD) {
+                    window.loadData = async function(){
+                        await _origLD();
+                        loadGraphPatternCount();
+                    };
                 }
             });
         </script>

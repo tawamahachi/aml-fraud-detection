@@ -1,0 +1,301 @@
+"""
+graph_features.py — Extract 10 numeric graph features for a given account.
+
+Each feature is computed with a single parameterised Cypher query.
+Total query time is logged; if it exceeds 50 ms a warning is emitted.
+
+Fail-open design: if Neo4j is unreachable, get_graph_features() returns
+a zeroed feature dict so new accounts / offline scenarios don't break
+the screening pipeline.
+"""
+
+import time
+import logging
+from typing import Dict, Any
+
+from fraud_detection.graph_db import _run
+
+logger = logging.getLogger(__name__)
+
+# ---------------------------------------------------------------------------
+# Zero-value fallback (returned when Neo4j is unreachable)
+# ---------------------------------------------------------------------------
+
+ZEROED_FEATURES: Dict[str, Any] = {
+    "degree_in":              0,
+    "degree_out":             0,
+    "unique_counterparties":  0,
+    "shared_device_accounts": 0,
+    "shared_ip_accounts":     0,
+    "has_cycle":              False,
+    "max_chain_depth":        0,
+    "rapid_fan_in":           False,
+    "total_volume_24h":       0.0,
+    "graph_risk_score":       0.0,
+}
+
+
+# ---------------------------------------------------------------------------
+# Individual Cypher queries
+# ---------------------------------------------------------------------------
+
+def _degree_in(account_id: str) -> int:
+    """
+    Number of incoming SENT transactions to this account.
+    High degree_in with many sources is a smurfing signal.
+    """
+    rows = _run(
+        "MATCH (:Account)-[t:SENT]->(a:Account {id: $id}) "
+        "RETURN count(t) AS n",
+        {"id": account_id},
+    )
+    return int(rows[0]["n"]) if rows else 0
+
+
+def _degree_out(account_id: str) -> int:
+    """
+    Number of outgoing SENT transactions from this account.
+    High degree_out may indicate layering / rapid dispersal.
+    """
+    rows = _run(
+        "MATCH (a:Account {id: $id})-[t:SENT]->(:Account) "
+        "RETURN count(t) AS n",
+        {"id": account_id},
+    )
+    return int(rows[0]["n"]) if rows else 0
+
+
+def _unique_counterparties(account_id: str) -> int:
+    """
+    Distinct accounts this account has transacted with (in or out).
+    Many unique counterparties in a short window → dispersal typology.
+    """
+    rows = _run(
+        """
+        MATCH (a:Account {id: $id})-[:SENT]-(b:Account)
+        RETURN count(DISTINCT b) AS n
+        """,
+        {"id": account_id},
+    )
+    return int(rows[0]["n"]) if rows else 0
+
+
+def _shared_device_accounts(account_id: str) -> int:
+    """
+    Accounts sharing at least one device with this account.
+    Shared device across many accounts is a SIM-swap / mule-network signal.
+    """
+    rows = _run(
+        """
+        MATCH (a:Account {id: $id})-[:USES_DEVICE]->(d:Device)<-[:USES_DEVICE]-(b:Account)
+        WHERE b.id <> $id
+        RETURN count(DISTINCT b) AS n
+        """,
+        {"id": account_id},
+    )
+    return int(rows[0]["n"]) if rows else 0
+
+
+def _shared_ip_accounts(account_id: str) -> int:
+    """
+    Accounts sharing at least one IP address with this account.
+    Same IP + multiple accounts → coordinated money-mule activity.
+    """
+    rows = _run(
+        """
+        MATCH (a:Account {id: $id})-[:USES_IP]->(ip:IPAddress)<-[:USES_IP]-(b:Account)
+        WHERE b.id <> $id
+        RETURN count(DISTINCT b) AS n
+        """,
+        {"id": account_id},
+    )
+    return int(rows[0]["n"]) if rows else 0
+
+
+def _has_cycle(account_id: str) -> bool:
+    """
+    Detect round-trip / circular fund flow: A→B→...→A (2–6 hops).
+    Classic layering / round-tripping AML typology.
+    """
+    rows = _run(
+        """
+        MATCH path = (a:Account {id: $id})-[:SENT*2..6]->(a)
+        RETURN count(path) > 0 AS has_cycle
+        """,
+        {"id": account_id},
+    )
+    return bool(rows[0]["has_cycle"]) if rows else False
+
+
+def _max_chain_depth(account_id: str) -> int:
+    """
+    Longest outgoing chain of SENT relationships starting from this account.
+    Depth > 4 is the layering-chain detection threshold.
+    """
+    rows = _run(
+        """
+        MATCH path = (a:Account {id: $id})-[:SENT*1..10]->(b:Account)
+        WHERE b.id <> $id
+        RETURN length(path) AS depth
+        ORDER BY depth DESC
+        LIMIT 1
+        """,
+        {"id": account_id},
+    )
+    return int(rows[0]["depth"]) if rows else 0
+
+
+def _rapid_fan_in(account_id: str) -> bool:
+    """
+    True when 5+ distinct senders transact to this account within 24 hours,
+    OR structurally (degree-in >= 5) as a fallback for demo injections.
+    """
+    # Time-windowed check (24 hours)
+    rows = _run(
+        """
+        MATCH (sender:Account)-[t:SENT]->(target:Account {id: $id})
+        WHERE t.timestamp > datetime() - duration('P1D')
+        WITH count(DISTINCT sender) AS sender_count
+        WHERE sender_count >= 5
+        RETURN sender_count
+        """,
+        {"id": account_id},
+    )
+    if rows and rows[0].get("sender_count", 0) >= 5:
+        return True
+    # Structural fallback: degree-in >= 5 regardless of timestamp
+    rows2 = _run(
+        "MATCH (:Account)-[:SENT]->(a:Account {id: $id}) "
+        "RETURN count(*) AS n",
+        {"id": account_id},
+    )
+    return bool(rows2 and rows2[0].get("n", 0) >= 5)
+
+
+def _total_volume_24h(account_id: str) -> float:
+    """
+    Total USD amount sent BY this account in the last 24 hours.
+    High velocity volume is a structuring / layering signal.
+    """
+    rows = _run(
+        """
+        MATCH (a:Account {id: $id})-[t:SENT]->(:Account)
+        WHERE t.timestamp > datetime() - duration('P1D')
+        RETURN coalesce(sum(t.amount), 0.0) AS total
+        """,
+        {"id": account_id},
+    )
+    return float(rows[0]["total"]) if rows else 0.0
+
+
+# ---------------------------------------------------------------------------
+# Composite risk score
+# ---------------------------------------------------------------------------
+
+def _compute_risk_score(features: Dict[str, Any]) -> float:
+    """
+    Combine raw graph features into a single 0.0–1.0 composite score.
+
+    Weights are AML-informed heuristics tuned so that:
+      - Round-tripping alone  → 0.45
+      - Round-trip + fan-in   → 0.75
+      - Any of the above + counterparties → 0.80+
+    """
+    score = 0.0
+
+    # Boolean flags (high-weight AML signals)
+    if features["has_cycle"]:
+        score += 0.45        # Round-trip = strongest indicator
+    if features["rapid_fan_in"]:
+        score += 0.30        # Smurfing signal
+
+    # Chain depth (layering)
+    depth = features["max_chain_depth"]
+    if depth >= 5:
+        score += 0.15
+    elif depth >= 3:
+        score += 0.10
+
+    # Shared infrastructure (mule network)
+    if features["shared_device_accounts"] >= 3:
+        score += 0.10
+    elif features["shared_device_accounts"] >= 1:
+        score += 0.05
+
+    if features["shared_ip_accounts"] >= 3:
+        score += 0.08
+    elif features["shared_ip_accounts"] >= 1:
+        score += 0.03
+
+    # High counterparty count
+    if features["unique_counterparties"] >= 20:
+        score += 0.07
+    elif features["unique_counterparties"] >= 10:
+        score += 0.05
+    elif features["unique_counterparties"] >= 5:
+        score += 0.03
+
+    # Volume in 24 h
+    vol = features["total_volume_24h"]
+    if vol >= 50_000:
+        score += 0.10
+    elif vol >= 20_000:
+        score += 0.05
+
+    return round(min(score, 1.0), 4)
+
+
+# ---------------------------------------------------------------------------
+# Public API
+# ---------------------------------------------------------------------------
+
+def get_graph_features(account_id: str) -> Dict[str, Any]:
+    """
+    Extract all 10 graph features for ``account_id``.
+
+    Runs each Cypher query sequentially and logs total time.
+    Returns ZEROED_FEATURES if Neo4j is unreachable (fail-open).
+
+    Args:
+        account_id: The account identifier (matches Account.id in Neo4j).
+
+    Returns:
+        Dict with keys: degree_in, degree_out, unique_counterparties,
+        shared_device_accounts, shared_ip_accounts, has_cycle,
+        max_chain_depth, rapid_fan_in, total_volume_24h, graph_risk_score.
+    """
+    t_start = time.perf_counter()
+
+    try:
+        features: Dict[str, Any] = {
+            "degree_in":              _degree_in(account_id),
+            "degree_out":             _degree_out(account_id),
+            "unique_counterparties":  _unique_counterparties(account_id),
+            "shared_device_accounts": _shared_device_accounts(account_id),
+            "shared_ip_accounts":     _shared_ip_accounts(account_id),
+            "has_cycle":              _has_cycle(account_id),
+            "max_chain_depth":        _max_chain_depth(account_id),
+            "rapid_fan_in":           _rapid_fan_in(account_id),
+            "total_volume_24h":       _total_volume_24h(account_id),
+        }
+    except Exception as exc:
+        logger.warning(
+            "Graph feature extraction failed for %s: %s — using zeroed features",
+            account_id, exc,
+        )
+        return dict(ZEROED_FEATURES)
+
+    elapsed_ms = (time.perf_counter() - t_start) * 1000
+    if elapsed_ms > 50:
+        logger.warning(
+            "⏱️  Graph feature extraction exceeded 50 ms (%.1f ms) for %s",
+            elapsed_ms, account_id,
+        )
+    else:
+        logger.debug(
+            "Graph features for %s extracted in %.1f ms", account_id, elapsed_ms
+        )
+
+    # Compute composite score after all raw features are available
+    features["graph_risk_score"] = _compute_risk_score(features)
+    return features

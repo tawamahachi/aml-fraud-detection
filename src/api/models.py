@@ -17,6 +17,7 @@ class TransactionRequest(BaseModel):
     receiver_country: str = Field(..., description="Receiver country code")
     sender_name: Optional[str] = Field(None, description="Sender name")
     receiver_name: Optional[str] = Field(None, description="Receiver name")
+    receiver_id: Optional[str] = Field(None, description="Receiver customer/account ID (used for graph linking)")
     timestamp: Optional[datetime] = Field(default_factory=datetime.utcnow)
 
     class Config:
@@ -68,6 +69,29 @@ class SanctionsResult(BaseModel):
     matched_entities: List[Dict[str, Any]] = []
 
 
+class GraphFeatures(BaseModel):
+    """Raw graph network features extracted for an account from Neo4j."""
+
+    degree_in:              int   = 0
+    degree_out:             int   = 0
+    unique_counterparties:  int   = 0
+    shared_device_accounts: int   = 0
+    shared_ip_accounts:     int   = 0
+    has_cycle:              bool  = False
+    max_chain_depth:        int   = 0
+    rapid_fan_in:           bool  = False
+    total_volume_24h:       float = 0.0
+    graph_risk_score:       float = 0.0
+
+
+class GraphPattern(BaseModel):
+    """A single detected AML typology pattern from graph analysis."""
+
+    pattern:  str                   # e.g. 'round_tripping'
+    severity: str                   # 'critical' | 'high' | 'medium' | 'low'
+    details:  Dict[str, Any] = {}
+
+
 class ScreeningResponse(BaseModel):
     """Complete screening response"""
 
@@ -93,9 +117,60 @@ class ScreeningResponse(BaseModel):
     # Fraud pattern analysis (LightGBM feature-driven)
     fraud_patterns: List[Dict[str, Any]] = []
 
+    # Graph network intelligence (populated when Neo4j is available)
+    graph_risk_score:      Optional[float]              = None
+    graph_features:        Optional[GraphFeatures]      = None
+    graph_patterns:        Optional[List[GraphPattern]] = None
+    graph_penalty_applied: Optional[bool]               = None
+
     # Processing info
     processing_time_ms: float
     processed_at: str
+
+
+# ---------------------------------------------------------------------------
+# New graph endpoint response models
+# ---------------------------------------------------------------------------
+
+class GraphRiskResponse(BaseModel):
+    """Response for GET /api/v1/graph/risk/{account_id}"""
+
+    account_id:       str
+    graph_features:   GraphFeatures
+    graph_patterns:   List[GraphPattern] = []
+    graph_risk_score: float
+    neo4j_available:  bool = True
+
+
+class GraphSubgraphResponse(BaseModel):
+    """Response for GET /api/v1/graph/subgraph/{account_id}"""
+
+    account_id: str
+    depth:      int
+    nodes:      List[Dict[str, Any]] = []
+    links:      List[Dict[str, Any]] = []
+    node_count: int = 0
+    link_count: int = 0
+
+
+class GraphPatternPage(BaseModel):
+    """One entry in the paginated patterns list."""
+
+    account_id:   str
+    pattern:      str
+    severity:     str
+    details:      Dict[str, Any] = {}
+
+
+class GraphPatternListResponse(BaseModel):
+    """Response for GET /api/v1/graph/patterns"""
+
+    total:    int
+    page:     int
+    page_size: int
+    results:  List[GraphPatternPage] = []
+
+
 
 
 class AlertResponse(BaseModel):

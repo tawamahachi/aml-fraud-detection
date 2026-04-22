@@ -602,12 +602,242 @@ class LiveTransactionDemo:
         print(f"{Fore.CYAN}{'='*80}{Style.RESET_ALL}\n")
 
 
-def _load_demo_credentials() -> tuple[str, str]:
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # MODE 4 — GRAPH NETWORK DEMO
+    # ─────────────────────────────────────────────────────────────────────────
+
+    def _inject_transactions(self, transactions, label):
+        """Submit a batch of transactions. Returns success count."""
+        ok = 0
+        for txn in transactions:
+            result = self.screen_transaction(txn)
+            if result is not None:
+                ok += 1
+        print(f"  {Fore.GREEN}[OK] {ok}/{len(transactions)} submitted for {label}{Style.RESET_ALL}")
+        return ok
+
+    def _graph_txn(self, sender_id, sender_name, receiver_id, receiver_name,
+                   amount, currency="ZWL", txn_type="ecocash_transfer",
+                   sender_country="ZW", receiver_country="ZW"):
+        """Build a transaction dict for graph injection."""
+        self.transaction_counter += 1
+        return {
+            "transaction_id":   f"GDEMO{self.transaction_counter:08d}",
+            "customer_id":      sender_id,
+            "receiver_id":      receiver_id,
+            "amount":           amount,
+            "currency":         currency,
+            "transaction_type": txn_type,
+            "sender_country":   sender_country,
+            "receiver_country": receiver_country,
+            "sender_name":      sender_name,
+            "receiver_name":    receiver_name,
+            "timestamp":        datetime.now().isoformat(),
+        }
+
+    def _build_smurfing_network(self):
+        """
+        NETWORK A — Smurfing / Fan-In
+        10 accounts each send ~ZWL 125,000 to aggregator CUST000042.
+        """
+        agg_id, agg_name = "CUST000042", "Mbare Cash Trading (Pvt)"
+        smurfs = [
+            ("CUST000020", "Tatenda Moyo"),
+            ("CUST000021", "Rudo Chigumbura"),
+            ("CUST000022", "Farai Mutasa"),
+            ("CUST000023", "Tendai Ncube"),
+            ("CUST000024", "Nyasha Mapfumo"),
+            ("CUST000025", "Chenai Dziva"),
+            ("CUST000026", "Kudakwashe Sibanda"),
+            ("CUST000027", "Tsitsi Mhaka"),
+            ("CUST000028", "Tinashe Chironga"),
+            ("CUST000029", "Tambudzai Nkomo"),
+        ]
+        import random
+        return [
+            self._graph_txn(sid, sname, agg_id, agg_name,
+                            round(random.uniform(120_000, 135_000), 2),
+                            "ZWL", "ecocash_transfer")
+            for sid, sname in smurfs
+        ]
+
+    def _build_layering_network(self):
+        """
+        NETWORK B — Layering Chain (4 hops)
+        CUST000073 -> CUST000074 -> CUST000075 -> Offshore (MU)
+        """
+        chain = [
+            ("CUST000073", "Zunde Holdings (Pvt) Ltd", "CUST000074", "Ngoda Trading",        "ZWL", "zipit_transfer", "ZW",  "ZW"),
+            ("CUST000074", "Ngoda Trading",             "CUST000075", "Musasa Mining Co",      "ZWL", "zipit_transfer", "ZW",  "ZW"),
+            ("CUST000075", "Musasa Mining Co",          "CUST000076", "Offshore Holdings (MU)","USD", "wire_transfer",  "ZW",  "MU"),
+        ]
+        txns = []
+        amount_zwl = 280_000.0
+        for i, (sid, sn, rid, rn, cur, ttype, sc, rc) in enumerate(chain):
+            amt = round(amount_zwl / 28, 2) if cur == "USD" else round(amount_zwl, 2)
+            txns.append(self._graph_txn(sid, sn, rid, rn, amt, cur, ttype, sc, rc))
+            amount_zwl *= 0.98
+        return txns
+
+    def _build_round_trip_network(self):
+        """
+        NETWORK C — Round-Tripping / Cycle
+        CUST000088 (Hwange Investments) <-> CUST000089 (UAE shell)
+        """
+        return [
+            self._graph_txn("CUST000088", "Hwange Investments",
+                            "CUST000089", "Global Venture Capital LLC",
+                            18_500.00, "USD", "nostro_usd", "ZW", "AE"),
+            self._graph_txn("CUST000089", "Global Venture Capital LLC",
+                            "CUST000088", "Hwange Investments",
+                            17_900.00, "USD", "wire_transfer", "AE", "ZW"),
+            self._graph_txn("CUST000088", "Hwange Investments",
+                            "CUST000089", "Global Venture Capital LLC",
+                            9_200.00, "USD", "nostro_usd", "ZW", "AE"),
+        ]
+
+    def run_graph_demo(self):
+        """MODE 4 — Graph Network Demo: inject 3 laundering networks."""
+        self.print_header()
+
+        sep = "=" * 80
+        print(f"\n{Fore.MAGENTA}{Style.BRIGHT}{sep}{Style.RESET_ALL}")
+        print(f"{Fore.MAGENTA}{Style.BRIGHT}{'  GRAPH NETWORK DEMO  —  AML PATTERN INJECTION':^80}{Style.RESET_ALL}")
+        print(f"{Fore.MAGENTA}{Style.BRIGHT}{sep}{Style.RESET_ALL}")
+        print(f"""
+  This demo injects three pre-designed money laundering networks into the API
+  so they appear in Neo4j and are visualisable on the Graph Network tab.
+
+  Keep the dashboard open at: {Fore.CYAN}http://localhost:8000/dashboard{Style.RESET_ALL}
+  Then click the {Fore.CYAN}[ GRAPH NETWORK ]{Style.RESET_ALL} tab.
+""")
+
+        print(f"{Fore.YELLOW}Checking server...{Style.RESET_ALL}")
+        if not self.check_server_health():
+            print(f"{Fore.RED}ERROR: Server offline at {self.api_base}{Style.RESET_ALL}")
+            return
+        print(f"{Fore.GREEN}[OK] Server online{Style.RESET_ALL}")
+
+        print(f"{Fore.YELLOW}Authenticating...{Style.RESET_ALL}")
+        if not self.authenticate():
+            print(f"{Fore.RED}ERROR: Auth failed{Style.RESET_ALL}")
+            return
+
+        # ── NETWORK A — SMURFING ──────────────────────────────────────────────
+        print(f"\n{Fore.YELLOW}{Style.BRIGHT}{sep}{Style.RESET_ALL}")
+        print(f"{Fore.YELLOW}{Style.BRIGHT}  NETWORK A  —  SMURFING  (Fan-In Aggregation){Style.RESET_ALL}")
+        print(f"{Fore.YELLOW}{sep}{Style.RESET_ALL}")
+        print(f"""
+  10 accounts each send ~ZWL 125,000 (~$4,500 USD) to aggregator CUST000042.
+  Every transfer is below the $10,000 reporting threshold individually.
+  Together: $45,000 consolidated — classic smurfing.
+
+  {Fore.CYAN}Pattern:      Smurfing / Structuring{Style.RESET_ALL}
+  {Fore.CYAN}Graph signal: High Degree-In + Rapid Fan-In flag{Style.RESET_ALL}
+""")
+        input(f"  {Fore.GREEN}Press Enter to inject smurfing network...{Style.RESET_ALL}")
+        self._inject_transactions(self._build_smurfing_network(), "Smurfing Network A")
+        print(f"""
+  {Fore.GREEN}[DONE] Network A injected!{Style.RESET_ALL}
+
+  {Fore.CYAN}IN THE BROWSER:{Style.RESET_ALL}
+    1. Click [ GRAPH NETWORK ] tab
+    2. Enter {Fore.MAGENTA}CUST000042{Style.RESET_ALL} -> Load Graph
+    3. Look for:
+       {Fore.YELLOW}  - Many blue nodes pointing INTO the cyan focus node{Style.RESET_ALL}
+       {Fore.YELLOW}  - Degree In = 10+{Style.RESET_ALL}
+       {Fore.RED}  - Rapid Fan-In WARNING{Style.RESET_ALL}
+
+  NARRATE: "Ten people sending just-under-threshold amounts to one account.
+  Individual transactions look clean. The graph exposes the aggregation."
+""")
+        input(f"  {Fore.GREEN}Press Enter for Network B (Layering Chain)...{Style.RESET_ALL}")
+
+        # ── NETWORK B — LAYERING ──────────────────────────────────────────────
+        print(f"\n{Fore.YELLOW}{Style.BRIGHT}{sep}{Style.RESET_ALL}")
+        print(f"{Fore.YELLOW}{Style.BRIGHT}  NETWORK B  —  LAYERING CHAIN  (4 Hops){Style.RESET_ALL}")
+        print(f"{Fore.YELLOW}{sep}{Style.RESET_ALL}")
+        print(f"""
+  ZWL 280,000 (~$10,000) passes through 3 Zimbabwean companies then exits
+  to an offshore account in Mauritius as USD.
+
+    CUST000073 -> CUST000074 -> CUST000075 -> Offshore (MU)
+    Zunde Hold.   Ngoda Trade   Musasa Mine   Mauritius LLC
+
+  {Fore.CYAN}Pattern:      Layering{Style.RESET_ALL}
+  {Fore.CYAN}Graph signal: Chain Depth = 4, linear node chain{Style.RESET_ALL}
+""")
+        input(f"  {Fore.GREEN}Press Enter to inject layering network...{Style.RESET_ALL}")
+        self._inject_transactions(self._build_layering_network(), "Layering Chain Network B")
+        print(f"""
+  {Fore.GREEN}[DONE] Network B injected!{Style.RESET_ALL}
+
+  {Fore.CYAN}IN THE BROWSER:{Style.RESET_ALL}
+    1. Enter {Fore.MAGENTA}CUST000073{Style.RESET_ALL} -> Load Graph
+    2. Look for:
+       {Fore.YELLOW}  - A LINEAR CHAIN of nodes across the canvas{Style.RESET_ALL}
+       {Fore.YELLOW}  - Chain Depth = 3-4{Style.RESET_ALL}
+       {Fore.YELLOW}  - Each middle node: Degree In = 1, Degree Out = 1{Style.RESET_ALL}
+
+  NARRATE: "Four accounts in sequence, then money exits Zimbabwe as USD.
+  Each account exists only to add distance. The graph shows it instantly."
+""")
+        input(f"  {Fore.GREEN}Press Enter for Network C (Round-Tripping)...{Style.RESET_ALL}")
+
+        # ── NETWORK C — ROUND-TRIPPING ────────────────────────────────────────
+        print(f"\n{Fore.YELLOW}{Style.BRIGHT}{sep}{Style.RESET_ALL}")
+        print(f"{Fore.YELLOW}{Style.BRIGHT}  NETWORK C  —  ROUND-TRIPPING  (Cycle){Style.RESET_ALL}")
+        print(f"{Fore.YELLOW}{sep}{Style.RESET_ALL}")
+        print(f"""
+  Hwange Investments (CUST000088) wires $18,500 to a UAE shell (CUST000089),
+  which invoices it back as consulting revenue — now apparently clean income.
+
+    CUST000088  --$18,500-->  CUST000089   (ZW to UAE)
+    CUST000088  <--$17,900--  CUST000089   (UAE to ZW as revenue)
+
+  {Fore.CYAN}Pattern:      Round-Tripping{Style.RESET_ALL}
+  {Fore.CYAN}Graph signal: Cycle Detected WARNING + Graph Risk Score 0.80+{Style.RESET_ALL}
+""")
+        input(f"  {Fore.GREEN}Press Enter to inject round-tripping network...{Style.RESET_ALL}")
+        self._inject_transactions(self._build_round_trip_network(), "Round-Tripping Network C")
+        print(f"""
+  {Fore.GREEN}[DONE] Network C injected!{Style.RESET_ALL}
+
+  {Fore.CYAN}IN THE BROWSER:{Style.RESET_ALL}
+    1. Enter {Fore.MAGENTA}CUST000088{Style.RESET_ALL} -> Load Graph
+    2. Look for:
+       {Fore.RED}  - A visible LOOP: nodes connected in BOTH directions{Style.RESET_ALL}
+       {Fore.RED}  - Cycle Detected WARNING{Style.RESET_ALL}
+       {Fore.RED}  - Graph Risk Score 0.80+{Style.RESET_ALL}
+       {Fore.RED}  - Active Patterns: Round-Tripping CRITICAL{Style.RESET_ALL}
+
+  NARRATE: "Money left Zimbabwe and came back. Classic round-tripping.
+  Individual transactions looked like normal trade. The cycle detector
+  flagged it automatically."
+""")
+
+        # ── WRAP-UP ───────────────────────────────────────────────────────────
+        print(f"\n{Fore.CYAN}{sep}{Style.RESET_ALL}")
+        print(f"{Fore.GREEN}{Style.BRIGHT}{'  GRAPH NETWORK DEMO COMPLETE  ':^80}{Style.RESET_ALL}")
+        print(f"{Fore.CYAN}{sep}{Style.RESET_ALL}")
+        print(f"""
+  Quick Reference (reload any time in Graph Network tab):
+    {Fore.MAGENTA}CUST000042{Style.RESET_ALL}  —  Smurfing aggregator       (10 inbound smurfs)
+    {Fore.MAGENTA}CUST000073{Style.RESET_ALL}  —  Layering chain origin      (4-hop to Mauritius)
+    {Fore.MAGENTA}CUST000088{Style.RESET_ALL}  —  Round-tripping account     (ZW<->UAE cycle)
+
+  Cross-reference: Monitor tab -> filter BLOCKED/FLAGGED -> click any of
+  these transactions to see ML scores alongside the Graph Risk Score.
+
+  {Fore.WHITE}Dashboard:  {Fore.CYAN}http://localhost:8000/dashboard{Style.RESET_ALL}
+""")
+
+def _load_demo_credentials():
     """Read API credentials from .env file (falls back to defaults)."""
     import os
     from pathlib import Path
 
-    # Try to load .env from the project root
     env_path = Path(__file__).parent / ".env"
     username = "superadmin"
     password = "ChangeMe123!"
@@ -620,7 +850,6 @@ def _load_demo_credentials() -> tuple[str, str]:
             elif line.startswith("SUPER_ADMIN_PASSWORD="):
                 password = line.split("=", 1)[1].strip()
 
-    # Environment variables override .env
     username = os.getenv("SUPER_ADMIN_USERNAME", username)
     password = os.getenv("SUPER_ADMIN_PASSWORD", password)
     return username, password
@@ -631,7 +860,7 @@ def main():
     print("""
 ================================================================================
 
-          🇿🇼  AML FRAUD DETECTION SYSTEM — ZIMBABWE  🇿🇼
+          AML FRAUD DETECTION SYSTEM -- ZIMBABWE
 
          Real-time Transaction Generation & RBZ Compliance
 
@@ -644,21 +873,20 @@ def main():
     username, password = _load_demo_credentials()
 
     print("Select demo mode:")
-    print("  1. Continuous Mode - Generate transactions continuously")
-    print("  2. Scenario Mode - Step through specific fraud scenarios")
-    print("  3. Quick Demo - 20 transactions with mix of patterns")
+    print("  1. Continuous Mode    - Generate transactions continuously")
+    print("  2. Scenario Mode      - Step through specific fraud scenarios")
+    print("  3. Quick Demo         - 20 transactions with mixed patterns")
+    print("  4. Graph Network Demo - Inject 3 AML laundering networks for graph tab")
     print()
 
     try:
-        choice = input("Enter choice (1-3) [default: 1]: ").strip() or "1"
+        choice = input("Enter choice (1-4) [default: 1]: ").strip() or "1"
 
         if choice == "1":
             num_txns = input("Number of transactions (Enter for infinite): ").strip()
             num_txns = int(num_txns) if num_txns else None
-
             delay = input("Delay between transactions in seconds [default: 2]: ").strip() or "2"
             delay = float(delay)
-
             demo = LiveTransactionDemo(delay=delay, username=username, password=password)
             demo.run_continuous_demo(num_transactions=num_txns)
 
@@ -669,6 +897,10 @@ def main():
         elif choice == "3":
             demo = LiveTransactionDemo(delay=1.5, username=username, password=password)
             demo.run_continuous_demo(num_transactions=20, show_stats_every=5)
+
+        elif choice == "4":
+            demo = LiveTransactionDemo(username=username, password=password)
+            demo.run_graph_demo()
 
         else:
             print("Invalid choice")
