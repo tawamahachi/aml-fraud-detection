@@ -457,6 +457,153 @@ class KYCDocument(Base):
     updated_at  = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
+# ─── SAR / CTR Case Management ────────────────────────────────────────────────
+
+
+class SARCase(Base):
+    """
+    Suspicious Activity Report (SAR) and Currency Transaction Report (CTR) case.
+
+    Lifecycle:  DRAFT → UNDER_REVIEW → APPROVED → FILED → CLOSED
+                                     ↘ REJECTED
+
+    Filing deadlines (RBZ / FATF):
+      - SAR: 30 days from detection of suspicious activity
+      - CTR: 15 days from transaction date (for transactions ≥ USD 10,000)
+    """
+
+    __tablename__ = "sar_cases"
+
+    id      = Column(Integer, primary_key=True, index=True)
+    case_id = Column(String, unique=True, index=True, nullable=False)
+
+    # ── Report type ──────────────────────────────────────────────────────────
+    report_type = Column(String, nullable=False)   # SAR | CTR | BOTH
+
+    # ── Status & workflow ────────────────────────────────────────────────────
+    status      = Column(String, default="DRAFT", index=True)
+    # DRAFT | UNDER_REVIEW | APPROVED | FILED | CLOSED | REJECTED
+
+    priority    = Column(Integer, default=2)        # 1=Low … 5=Critical
+    assigned_to = Column(String, nullable=True)     # user_id of analyst
+
+    # ── Linked subjects ──────────────────────────────────────────────────────
+    subject_customer_id = Column(String, nullable=True, index=True)
+    subject_company_id  = Column(String, nullable=True, index=True)
+    subject_name        = Column(String, nullable=True)   # free-text if not in system
+
+    # ── Linked transactions / alerts ─────────────────────────────────────────
+    # Stored as JSON arrays of IDs
+    linked_transaction_ids = Column(JSON, nullable=True)  # ["TXN001", "TXN002", …]
+    linked_alert_ids       = Column(JSON, nullable=True)  # ["ALT001", …]
+
+    # ── Narrative ────────────────────────────────────────────────────────────
+    title            = Column(String, nullable=False)
+    narrative        = Column(Text, nullable=True)   # full SAR narrative (written by analyst)
+    suspicious_activity_type = Column(String, nullable=True)
+    # e.g. STRUCTURING | LAYERING | SMURFING | ROUND_TRIPPING | WIRE_FRAUD | UNKNOWN
+
+    # ── Amounts ──────────────────────────────────────────────────────────────
+    total_amount_usd   = Column(Float, nullable=True)
+    currency           = Column(String, default="USD")
+    transaction_period_start = Column(DateTime, nullable=True)
+    transaction_period_end   = Column(DateTime, nullable=True)
+
+    # ── Detection info ───────────────────────────────────────────────────────
+    detected_at          = Column(DateTime, default=datetime.utcnow)
+    detected_by          = Column(String, nullable=True)  # user_id or "system"
+    detection_method     = Column(String, nullable=True)  # ML | RULE | MANUAL | GRAPH
+
+    # ── Filing deadlines ─────────────────────────────────────────────────────
+    sar_deadline         = Column(DateTime, nullable=True)   # detected_at + 30 days
+    ctr_deadline         = Column(DateTime, nullable=True)   # txn_date + 15 days
+    filing_due_at        = Column(DateTime, nullable=True)   # min(sar_deadline, ctr_deadline)
+    is_overdue           = Column(Boolean, default=False)
+
+    # ── Review chain ─────────────────────────────────────────────────────────
+    submitted_by         = Column(String, nullable=True)   # analyst who submitted for review
+    submitted_at         = Column(DateTime, nullable=True)
+    reviewed_by          = Column(String, nullable=True)   # senior who approved
+    reviewed_at          = Column(DateTime, nullable=True)
+    review_notes         = Column(Text, nullable=True)
+    rejection_reason     = Column(Text, nullable=True)
+
+    # ── Regulatory filing ────────────────────────────────────────────────────
+    filed_by             = Column(String, nullable=True)   # compliance officer
+    filed_at             = Column(DateTime, nullable=True)
+    filing_reference     = Column(String, nullable=True)   # regulator's reference number
+    regulator            = Column(String, default="RBZ-FIU")  # Reserve Bank of Zimbabwe FIU
+    filing_method        = Column(String, nullable=True)   # GOAML | EMAIL | PORTAL | MANUAL
+
+    # ── Attachments & supporting evidence ────────────────────────────────────
+    attachments          = Column(JSON, nullable=True)  # list of file paths / doc IDs
+
+    # ── Timestamps ───────────────────────────────────────────────────────────
+    created_at  = Column(DateTime, default=datetime.utcnow)
+    updated_at  = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    closed_at   = Column(DateTime, nullable=True)
+
+
+# ─── ML Model Registry ────────────────────────────────────────────────────────
+
+
+class ModelVersion(Base):
+    """
+    In-database ML model registry — replaces raw .pkl file tracking.
+
+    Each row represents one trained version of a model artifact.
+    The 'is_production' flag marks the version currently served by the API;
+    only ONE version per model_name may be production at a time.
+
+    Inspired by MLflow's model registry concept but without the MLflow dependency.
+    """
+
+    __tablename__ = "model_versions"
+
+    id           = Column(Integer, primary_key=True, index=True)
+    version_id   = Column(String, unique=True, index=True, nullable=False)
+
+    # ── Identity ─────────────────────────────────────────────────────────────
+    model_name   = Column(String, nullable=False, index=True)
+    # e.g. isolation_forest | lightgbm_classifier | feature_engineer
+    version_tag  = Column(String, nullable=False)
+    # semantic version, e.g. "1.0.0", "1.2.3"
+    description  = Column(Text, nullable=True)
+
+    # ── Artifact location ────────────────────────────────────────────────────
+    artifact_path = Column(String, nullable=False)   # relative path, e.g. data/models/v1.2/…
+    artifact_hash = Column(String, nullable=True)    # SHA-256 of the serialised file
+    artifact_size_bytes = Column(Integer, nullable=True)
+
+    # ── Training provenance ──────────────────────────────────────────────────
+    trained_by        = Column(String, nullable=True)   # user_id or "system"
+    training_dataset  = Column(String, nullable=True)   # path or dataset label
+    training_rows     = Column(Integer, nullable=True)
+    training_duration_s = Column(Float, nullable=True)
+
+    # ── Performance metrics (JSON so schema stays flexible) ──────────────────
+    metrics = Column(JSON, nullable=True)
+    # e.g. {"auc_roc": 0.94, "precision": 0.87, "recall": 0.91, "f1": 0.89,
+    #        "false_positive_rate": 0.06, "threshold": 0.55}
+
+    # ── Hyperparameters ──────────────────────────────────────────────────────
+    hyperparameters = Column(JSON, nullable=True)
+
+    # ── Lifecycle ────────────────────────────────────────────────────────────
+    stage           = Column(String, default="staging")
+    # staging | production | archived | failed
+    is_production   = Column(Boolean, default=False, index=True)
+
+    promoted_by     = Column(String, nullable=True)   # user_id who moved to production
+    promoted_at     = Column(DateTime, nullable=True)
+    archived_at     = Column(DateTime, nullable=True)
+    archived_reason = Column(Text, nullable=True)
+
+    # ── Timestamps ───────────────────────────────────────────────────────────
+    created_at  = Column(DateTime, default=datetime.utcnow)
+    updated_at  = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 # ─── Helpers ──────────────────────────────────────────────────────────────────
 
 

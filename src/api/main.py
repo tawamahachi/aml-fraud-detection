@@ -35,6 +35,8 @@ _logger = logging.getLogger(__name__)
 from api.auth import Roles, get_current_user, require_role, write_audit_log
 from api.auth_routes import auth_router
 from api.kyc_routes import kyc_router
+from api.sar_routes import sar_router
+from api.model_registry import model_registry_router, seed_current_models, get_production_model_path
 from api.database import (
     Alert,
     AuditLog,
@@ -44,6 +46,8 @@ from api.database import (
     CustomerCooldown,
     FeedbackEntry,
     KYCDocument,
+    ModelVersion,
+    SARCase,
     SessionLocal,
     Transaction,
     UltimateBeneficialOwner,
@@ -116,6 +120,12 @@ app.include_router(auth_router, prefix="/auth", tags=["Authentication"])
 # KYC/KYB router — customer profiles, companies, UBOs, documents
 app.include_router(kyc_router, prefix="/kyc", tags=["KYC / KYB"])
 
+# SAR/CTR case management
+app.include_router(sar_router, prefix="/sar", tags=["SAR / CTR"])
+
+# ML model registry
+app.include_router(model_registry_router, prefix="/api/v1/models", tags=["Model Registry"])
+
 # ─── Global exception handlers ───────────────────────────────────────────────
 
 
@@ -176,34 +186,55 @@ aml_system = None
 
 
 def get_aml_system():
-    """Get or initialize AML system"""
+    """Get or initialize AML system — reads model paths from the registry."""
     global aml_system
     if aml_system is None:
-        print("🔄 Initializing AML system...")
+        print("Initializing AML system...")
 
-        # Use absolute paths
         base_dir = Path(__file__).resolve().parent.parent.parent
-        models_dir = base_dir / "data" / "models"
+
+        # Resolve paths through the model registry (falls back to hardcoded path)
+        _reg_db = SessionLocal()
+        try:
+            iso_path  = get_production_model_path(_reg_db, "isolation_forest")
+            lgb_path  = get_production_model_path(_reg_db, "lightgbm_classifier")
+            feat_path = get_production_model_path(_reg_db, "feature_engineer")
+        finally:
+            _reg_db.close()
+
+        # Resolve relative paths against base_dir
+        def _abs(p: str) -> str:
+            resolved = Path(p)
+            return str(resolved if resolved.is_absolute() else base_dir / resolved)
+
         sanctions_dir = base_dir / "data" / "sanctions_lists"
 
         aml_system = IntegratedAMLSystem(
-            isolation_forest_path=str(models_dir / "isolation_forest_detector.pkl"),
-            lightgbm_path=str(models_dir / "lightgbm_classifier.pkl"),
-            feature_engineer_path=str(models_dir / "feature_engineer.pkl"),
+            isolation_forest_path=_abs(iso_path),
+            lightgbm_path=_abs(lgb_path),
+            feature_engineer_path=_abs(feat_path),
             sanctions_list_path=str(sanctions_dir / "master_sanctions_list.csv"),
             use_api_sanctions=False,
             iso_threshold=_live_thresholds["iso_anomaly_threshold"],
             lgb_threshold=_live_thresholds["lgb_fraud_threshold"],
         )
-        print("✅ AML system initialized")
+        print("[OK] AML system initialized")
     return aml_system
 
 
 @app.on_event("startup")
 async def startup_event():
-    """Initialize database and Neo4j graph connection on startup."""
+    """Initialize database, seed model registry, and connect to Neo4j."""
     init_db()
     print("[OK] Database initialized")
+
+    # Seed model registry with existing .pkl files (idempotent)
+    _reg_db = SessionLocal()
+    try:
+        seed_current_models(_reg_db)
+        print("[OK] Model registry seeded")
+    finally:
+        _reg_db.close()
 
     # Attempt Neo4j connection (non-blocking: API boots regardless)
     if _GRAPH_AVAILABLE:
@@ -216,7 +247,6 @@ async def startup_event():
             # synced watermark stored in a small sentinel file.
             if connected:
                 try:
-                    from api.database import SessionLocal
                     _watermark_file = Path(__file__).resolve().parent.parent.parent / "data" / ".neo4j_watermark"
                     _watermark = None
                     if _watermark_file.exists():
