@@ -83,18 +83,41 @@ class HybridFraudDetector:
             all_txns = transaction_history + [transaction]
             transaction_df = pd.DataFrame(all_txns)
 
-            # Temporarily inject a customer profile so amount_to_customer_avg_ratio
-            # is computed from real history rather than defaulting to 1.
-            hist_amounts = [(t['amount'] / 28) if t.get('currency') == 'ZWL' else (t['amount']) for t in transaction_history if t.get('amount')]
+            # Compute a temporary customer profile from real history so that
+            # amount_to_customer_avg_ratio reflects actual behaviour.
+            # We patch the feature_engineer profile in a thread-safe manner
+            # (copy-on-write) to avoid mutating shared global state.
+            hist_amounts = [
+                (t['amount'] / 28) if t.get('currency') == 'ZWL' else t['amount']
+                for t in transaction_history if t.get('amount')
+            ]
             if hist_amounts:
                 import numpy as _np
+                import threading as _th
                 cid = transaction['customer_id']
-                self.feature_engineer.customer_profiles[cid] = {
+                temp_profile = {
                     'avg_amount':    float(_np.mean(hist_amounts)),
                     'std_amount':    float(_np.std(hist_amounts)) if len(hist_amounts) > 1 else 0.0,
                     'median_amount': float(_np.median(hist_amounts)),
                     'txn_count':     len(hist_amounts),
                 }
+                # Use a per-instance lock to prevent concurrent requests from
+                # corrupting the shared customer_profiles dict.
+                if not hasattr(self, '_profile_lock'):
+                    self._profile_lock = _th.Lock()
+                with self._profile_lock:
+                    previous = self.feature_engineer.customer_profiles.get(cid)
+                    self.feature_engineer.customer_profiles[cid] = temp_profile
+                    try:
+                        features = self.feature_engineer.transform(transaction_df, customer_df)
+                    finally:
+                        # Always restore original state
+                        if previous is None:
+                            self.feature_engineer.customer_profiles.pop(cid, None)
+                        else:
+                            self.feature_engineer.customer_profiles[cid] = previous
+            else:
+                features = self.feature_engineer.transform(transaction_df, customer_df)
         else:
             transaction_df = pd.DataFrame([transaction])
 

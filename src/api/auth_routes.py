@@ -34,14 +34,22 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+
+# Module-level limiter (same key function used in main.py)
+_limiter = Limiter(key_func=get_remote_address)
 
 from api.auth import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
     Roles,
     create_access_token,
+    decode_access_token,
     get_current_user,
     hash_password,
     require_role,
+    revoke_token,
+    validate_password_strength,
     verify_password,
     write_audit_log,
 )
@@ -97,6 +105,7 @@ async def serve_login_page():
     response_model=TokenResponse,
     summary="Authenticate and receive a JWT access token",
 )
+@_limiter.limit("10/minute")   # brute-force protection
 async def login(
     body: UserLoginRequest,
     request: Request,
@@ -185,7 +194,7 @@ async def login(
 
 @auth_router.post(
     "/logout",
-    summary="Logout — record audit entry (client must discard the token)",
+    summary="Logout — revoke token and record audit entry",
 )
 async def logout(
     request: Request,
@@ -193,13 +202,25 @@ async def logout(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Server-side logout records an audit-log entry.
-    The client is responsible for discarding the JWT from sessionStorage.
+    Server-side logout:
+    1. Decodes the Bearer token to extract its ``jti``.
+    2. Adds the ``jti`` to the in-memory revocation blocklist.
+    3. Writes an audit-log entry.
 
-    JWTs are stateless — there is no server-side session to invalidate.
-    In a production setup this endpoint would also add the token's ``jti``
-    to a short-lived Redis blocklist until its natural expiry.
+    The token is immediately invalid for subsequent requests —
+    even before its natural expiry.
     """
+    # Extract and revoke the token's JTI
+    raw_token = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
+    if raw_token:
+        try:
+            payload = decode_access_token(raw_token)
+            jti = payload.get("jti")
+            if jti:
+                revoke_token(jti)
+        except Exception:
+            pass  # Even if decode fails, proceed with audit log
+
     write_audit_log(
         db,
         actor=current_user,
@@ -210,7 +231,7 @@ async def logout(
     )
     db.commit()
     return {
-        "message": f"Goodbye, {current_user.username}. Token invalidated on client."
+        "message": f"Goodbye, {current_user.username}. Token has been revoked."
     }
 
 
@@ -240,6 +261,7 @@ async def change_my_password(
     Change the calling user's own password.
 
     * ``current_password`` is verified before accepting the change.
+    * New password must meet the complexity policy (12+ chars, upper, lower, digit, special).
     * After a successful change ``must_change_password`` is cleared.
     """
     if not verify_password(body.current_password, current_user.hashed_password):
@@ -252,6 +274,14 @@ async def change_my_password(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="New password must be different from the current password.",
+        )
+
+    # Enforce complexity policy
+    strength_error = validate_password_strength(body.new_password)
+    if strength_error:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=strength_error,
         )
 
     current_user.hashed_password = hash_password(body.new_password)

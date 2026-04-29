@@ -56,3 +56,18 @@ plotly==5.18.0
 # Jupyter
 jupyter==1.0.0
 ipython==8.18.1
+
+# Rate limiting
+slowapi>=0.1.9
+
+# Database migrations
+alembic>=1.13.0
+
+# Production server (multi-worker)
+gunicorn>=21.2.0
+
+# Async HTTP client (for testing and integrations)
+httpx>=0.25.0
+
+# Pydantic settings (for configs/settings.py)
+pydantic-settings>=2.0.0

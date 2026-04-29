@@ -1,0 +1,125 @@
+version: "3.9"
+
+# =============================================================================
+#  AML Sentinel — Docker Compose (development + production parity)
+#
+#  Usage:
+#    Start all:     docker compose up -d
+#    Logs:          docker compose logs -f api
+#    Stop all:      docker compose down
+#    Reset data:    docker compose down -v
+# =============================================================================
+
+services:
+
+  # ── FastAPI + ML API ────────────────────────────────────────────────────────
+  api:
+    build: .
+    container_name: aml-sentinel-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      # Override DB and Redis to point to Docker service names
+      DB_HOST: postgres
+      REDIS_HOST: redis
+      NEO4J_URI: bolt://neo4j:7687
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      # Persist ML models and data between container restarts
+      - ./data:/app/data
+      - ./logs:/app/logs
+    networks:
+      - aml-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+
+  # ── PostgreSQL (primary database) ──────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: aml-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-aml_fraud_db}
+      POSTGRES_USER: ${DB_USER:-aml_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme_in_env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - aml-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-aml_user} -d ${DB_NAME:-aml_fraud_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Expose to internal network, and host for local dev
+    ports:
+      - "5432:5432"
+
+
+  # ── Redis (caching + session blacklist) ────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: aml-redis
+    restart: unless-stopped
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru --requirepass ${REDIS_PASSWORD:-changeme}
+    volumes:
+      - redis-data:/data
+    networks:
+      - aml-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # ports:
+    #   - "6379:6379"
+
+
+  # ── Neo4j (graph database) ─────────────────────────────────────────────────
+  neo4j:
+    image: neo4j:5-community
+    container_name: aml-neo4j
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-changeme_in_env}
+      NEO4J_PLUGINS: '["apoc"]'
+      NEO4J_dbms_memory_heap_max__size: 1G
+    volumes:
+      - neo4j-data:/data
+      - neo4j-logs:/logs
+    networks:
+      - aml-net
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u ${NEO4J_USER:-neo4j} -p ${NEO4J_PASSWORD:-changeme_in_env} 'RETURN 1' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    # Expose browser for development only — comment out for production
+    ports:
+      - "7474:7474"   # Neo4j Browser
+      - "7687:7687"   # Bolt protocol
+
+
+volumes:
+  postgres-data:
+  redis-data:
+  neo4j-data:
+  neo4j-logs:
+
+
+networks:
+  aml-net:
+    driver: bridge

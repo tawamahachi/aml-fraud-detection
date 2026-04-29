@@ -12,9 +12,11 @@ Responsibilities
 from __future__ import annotations
 
 import os
+import re
+import uuid as _uuid_mod
 from datetime import datetime, timedelta
 from functools import lru_cache
-from typing import List, Optional
+from typing import List, Optional, Set
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -48,9 +50,52 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(
     os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "480")
 )  # 8 h shift
 
-# ─── Password helpers ─────────────────────────────────────────────────────────
+# ─── Token blacklist (revocation) ─────────────────────────────────────────────
+# In-memory set — works for single-process deployments.
+# To scale across multiple workers, swap the set for a Redis SADD/SISMEMBER
+# with TTL equal to ACCESS_TOKEN_EXPIRE_MINUTES.
+_revoked_jtis: Set[str] = set()
+
+
+def revoke_token(jti: str) -> None:
+    """Add a token's JTI to the blocklist."""
+    _revoked_jtis.add(jti)
+
+
+def is_token_revoked(jti: str) -> bool:
+    """Return True if this token has been explicitly revoked."""
+    return jti in _revoked_jtis
+
+
+# ─── Password helpers ──────────────────────────────────────────────────
 
 _pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+# Minimum password policy:
+#   • 12+ characters
+#   • At least 1 uppercase, 1 lowercase, 1 digit, 1 special character
+_PASSWORD_MIN_LEN = 12
+_SPECIAL_CHARS = r"[!@#$%^&*()\-_=+\[\]{};:'\",.<>/?`~\\|]"
+
+
+def validate_password_strength(password: str) -> Optional[str]:
+    """
+    Validate password against the minimum complexity policy.
+
+    Returns None on success, or a human-readable error string on failure.
+    """
+    if len(password) < _PASSWORD_MIN_LEN:
+        return f"Password must be at least {_PASSWORD_MIN_LEN} characters long."
+    if not re.search(r"[A-Z]", password):
+        return "Password must contain at least one uppercase letter."
+    if not re.search(r"[a-z]", password):
+        return "Password must contain at least one lowercase letter."
+    if not re.search(r"\d", password):
+        return "Password must contain at least one digit (0-9)."
+    if not re.search(_SPECIAL_CHARS, password):
+        return "Password must contain at least one special character (!@#$%^&* etc.)."
+    return None  # All checks passed
+
 
 
 def hash_password(plain: str) -> str:
@@ -82,6 +127,7 @@ def create_access_token(
         "sub":     <username>,
         "user_id": <user_id>,
         "role":    <role>,
+        "jti":     <unique token id>  ← used for revocation
         "iat":     <issued-at epoch>,
         "exp":     <expiry epoch>
     }
@@ -92,6 +138,7 @@ def create_access_token(
         "sub": username,
         "user_id": user_id,
         "role": role,
+        "jti": str(_uuid_mod.uuid4()),  # unique token ID for revocation
         "iat": now,
         "exp": expire,
     }
@@ -153,11 +200,20 @@ def get_current_user(
 
     Raises
     ------
-    401  — token missing / invalid / expired
+    401  — token missing / invalid / expired / revoked
     401  — user no longer exists in the database
     403  — account is deactivated (is_active == False)
     """
     payload = decode_access_token(token)
+
+    # Check token revocation (logout blocklist)
+    jti = payload.get("jti")
+    if jti and is_token_revoked(jti):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token has been revoked. Please log in again.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
     user_id: str = payload.get("user_id")
     user = db.query(User).filter(User.user_id == user_id).first()

@@ -4,13 +4,17 @@ import time
 import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import List
+from typing import Any, Dict, List, Optional
 
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy.orm import Session
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 
 # Set UTF-8 encoding for Windows console (prevents emoji UnicodeEncodeError)
 os.environ["PYTHONIOENCODING"] = "utf-8"
@@ -18,14 +22,32 @@ os.environ["PYTHONIOENCODING"] = "utf-8"
 # Add parent directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+# Configure structured logging as early as possible (before other imports log anything)
+from api.logging_config import configure_logging
+configure_logging(
+    log_level=os.getenv("LOG_LEVEL", "INFO"),
+    log_file=os.getenv("LOG_FILE", "logs/aml_system.log"),
+)
+
+import logging
+_logger = logging.getLogger(__name__)
+
 from api.auth import Roles, get_current_user, require_role, write_audit_log
 from api.auth_routes import auth_router
+from api.kyc_routes import kyc_router
 from api.database import (
     Alert,
+    AuditLog,
+    Base,
+    Company,
     Customer,
     CustomerCooldown,
     FeedbackEntry,
+    KYCDocument,
+    SessionLocal,
     Transaction,
+    UltimateBeneficialOwner,
+    User,
     get_db,
     init_db,
 )
@@ -61,18 +83,26 @@ except ImportError:
 
 # Initialize FastAPI app
 app = FastAPI(
-    title="AML Fraud Detection API — Zimbabwe 🇿🇼",
+    title="AML Fraud Detection API — Zimbabwe",
     description="Real-time AML screening with ML-based fraud detection, sanctions screening, and RBZ compliance for Zimbabwe",
     version="1.0.0",
 )
 
-# CORS middleware
+# Rate limiter — key by client IP address
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# CORS — read allowed origins from env; never use wildcard with credentials in production
+_raw_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000")
+_allowed_origins = [o.strip() for o in _raw_origins.split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
 )
 
 # Mount static assets (auth.js, etc.) — directory is created automatically if absent
@@ -82,6 +112,57 @@ app.mount("/static", StaticFiles(directory=str(_static_dir)), name="static")
 
 # Auth router — all /auth/* endpoints (login, logout, user management, audit logs)
 app.include_router(auth_router, prefix="/auth", tags=["Authentication"])
+
+# KYC/KYB router — customer profiles, companies, UBOs, documents
+app.include_router(kyc_router, prefix="/kyc", tags=["KYC / KYB"])
+
+# ─── Global exception handlers ───────────────────────────────────────────────
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    """Standardised JSON error body for all HTTP errors."""
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "error_code": f"HTTP_{exc.status_code}",
+            "message": exc.detail,
+            "timestamp": datetime.utcnow().isoformat(),
+        },
+        headers=getattr(exc, "headers", None),
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    """Return 422 validation errors in a clean, consistent format."""
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={
+            "error_code": "VALIDATION_ERROR",
+            "message": "Request validation failed.",
+            "detail": exc.errors(),
+            "timestamp": datetime.utcnow().isoformat(),
+        },
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    """Catch-all: log the error but never expose internal stack traces."""
+    import logging
+    logging.getLogger(__name__).exception(
+        "Unhandled exception on %s %s", request.method, request.url.path
+    )
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error_code": "INTERNAL_SERVER_ERROR",
+            "message": "An unexpected error occurred. Please contact support.",
+            "timestamp": datetime.utcnow().isoformat(),
+        },
+    )
+
 
 # Live-tunable thresholds (initialized from env, updated via admin endpoints without restart)
 _live_thresholds = {
@@ -128,36 +209,56 @@ async def startup_event():
     if _GRAPH_AVAILABLE:
         try:
             connected = graph_db.is_connected()
-            status = "connected" if connected else "unreachable — graph features disabled (fail-open)"
-            print(f"[{'OK' if connected else 'WARN'}] Neo4j {status}")
+            neo4j_status = "connected" if connected else "unreachable — graph features disabled (fail-open)"
+            print(f"[{'OK' if connected else 'WARN'}] Neo4j {neo4j_status}")
 
-            # Auto-backfill existing transactions into Neo4j graph
+            # Incremental backfill: only sync transactions newer than the last
+            # synced watermark stored in a small sentinel file.
             if connected:
                 try:
                     from api.database import SessionLocal
-                    db = SessionLocal()
-                    txns = db.query(Transaction).all()
-                    count = 0
-                    for t in txns:
-                        details = t.fraud_details or {}
-                        receiver_name = details.get("receiver_name", "UNKNOWN")
-                        receiver_id = (
-                            details.get("receiver_id")
-                            or (receiver_name.upper().replace(" ", "_") if receiver_name else "UNKNOWN")
-                        )
-                        graph_db.upsert_transaction({
-                            "sender_id":        t.customer_id or "UNKNOWN",
-                            "receiver_id":      receiver_id,
-                            "transaction_id":   t.transaction_id,
-                            "amount":           t.amount or 0,
-                            "currency":         t.currency or "USD",
-                            "timestamp":        t.timestamp.isoformat() if t.timestamp else "",
-                            "sender_country":   t.sender_country,
-                            "receiver_country": t.receiver_country,
-                        })
-                        count += 1
-                    db.close()
-                    print(f"[OK] Neo4j backfill: {count} transactions synced to graph")
+                    _watermark_file = Path(__file__).resolve().parent.parent.parent / "data" / ".neo4j_watermark"
+                    _watermark = None
+                    if _watermark_file.exists():
+                        try:
+                            _watermark = datetime.fromisoformat(_watermark_file.read_text().strip())
+                        except Exception:
+                            _watermark = None
+
+                    _db = SessionLocal()
+                    try:
+                        query = _db.query(Transaction)
+                        if _watermark:
+                            query = query.filter(Transaction.created_at > _watermark)
+                        txns = query.order_by(Transaction.created_at.asc()).all()
+                        count = 0
+                        _newest_ts = _watermark
+                        for t in txns:
+                            details = t.fraud_details or {}
+                            receiver_name = details.get("receiver_name", "UNKNOWN")
+                            receiver_id = (
+                                details.get("receiver_id")
+                                or (receiver_name.upper().replace(" ", "_") if receiver_name else "UNKNOWN")
+                            )
+                            graph_db.upsert_transaction({
+                                "sender_id":        t.customer_id or "UNKNOWN",
+                                "receiver_id":      receiver_id,
+                                "transaction_id":   t.transaction_id,
+                                "amount":           t.amount or 0,
+                                "currency":         t.currency or "USD",
+                                "timestamp":        t.timestamp.isoformat() if t.timestamp else "",
+                                "sender_country":   t.sender_country,
+                                "receiver_country": t.receiver_country,
+                            })
+                            count += 1
+                            if t.created_at and (_newest_ts is None or t.created_at > _newest_ts):
+                                _newest_ts = t.created_at
+                        if _newest_ts:
+                            _watermark_file.parent.mkdir(parents=True, exist_ok=True)
+                            _watermark_file.write_text(_newest_ts.isoformat())
+                        print(f"[OK] Neo4j incremental sync: {count} new transactions pushed")
+                    finally:
+                        _db.close()
                 except Exception as exc:
                     print(f"[WARN] Neo4j auto-backfill failed: {exc}")
         except Exception as exc:
@@ -364,30 +465,63 @@ async def dashboard_design_10():
         return f.read()
 
 
-@app.get("/health", response_model=HealthCheck)
+@app.get("/health")
 async def health_check():
-    """Health check endpoint"""
-    try:
-        system = get_aml_system()
-        services_status = {
-            "fraud_detection": "operational",
-            "sanctions_screening": "operational",
-            "database": "operational",
-        }
-    except Exception as e:
-        services_status = {
-            "fraud_detection": "error",
-            "sanctions_screening": "error",
-            "database": "error",
-        }
+    """
+    Detailed health check — reports status of each dependency individually.
+    Returns 200 when all healthy, 503 when any dependency is degraded.
+    """
+    from api.database import SessionLocal, engine
+    import sqlalchemy
 
-    return HealthCheck(
-        status="healthy"
-        if all(v == "operational" for v in services_status.values())
-        else "degraded",
-        timestamp=datetime.utcnow().isoformat(),
-        services=services_status,
-        version="1.0.0",
+    result: Dict[str, Any] = {
+        "timestamp": datetime.utcnow().isoformat(),
+        "version": "1.0.0",
+        "services": {},
+    }
+
+    # --- Database ---
+    try:
+        t0 = time.perf_counter()
+        with engine.connect() as conn:
+            conn.execute(sqlalchemy.text("SELECT 1"))
+        db_ms = round((time.perf_counter() - t0) * 1000, 1)
+        result["services"]["database"] = {"status": "ok", "latency_ms": db_ms}
+    except Exception as e:
+        result["services"]["database"] = {"status": "error", "detail": str(e)}
+
+    # --- Neo4j ---
+    if _GRAPH_AVAILABLE:
+        try:
+            t0 = time.perf_counter()
+            neo4j_ok = graph_db.is_connected()
+            neo4j_ms = round((time.perf_counter() - t0) * 1000, 1)
+            result["services"]["neo4j"] = (
+                {"status": "ok", "latency_ms": neo4j_ms}
+                if neo4j_ok
+                else {"status": "unreachable"}
+            )
+        except Exception as e:
+            result["services"]["neo4j"] = {"status": "error", "detail": str(e)}
+    else:
+        result["services"]["neo4j"] = {"status": "disabled", "detail": "driver not installed"}
+
+    # --- ML models ---
+    try:
+        _ = get_aml_system()
+        result["services"]["ml_models"] = {"status": "ok"}
+    except Exception as e:
+        result["services"]["ml_models"] = {"status": "error", "detail": str(e)}
+
+    all_ok = all(
+        s.get("status") in ("ok", "disabled")
+        for s in result["services"].values()
+    )
+    result["status"] = "healthy" if all_ok else "degraded"
+
+    return JSONResponse(
+        status_code=200 if all_ok else 503,
+        content=result,
     )
 
 
@@ -412,14 +546,44 @@ async def screen_transaction(
         # Get AML system
         system = get_aml_system()
 
-        # Get customer info (mock for now)
-        customer_info = {
-            "customer_id": request.customer_id,
-            "account_age_days": 365,
-            "country": request.sender_country,
-            "kyc_status": "complete",
-            "risk_rating": "low",
-        }
+        # Get real customer info from the database
+        customer = db.query(Customer).filter(Customer.customer_id == request.customer_id).first()
+        
+        if customer:
+            customer_info = {
+                "customer_id": customer.customer_id,
+                "account_age_days": customer.account_age_days if customer.account_age_days is not None else 365,
+                "country": customer.country or request.sender_country,
+                "kyc_status": customer.kyc_status or "complete",
+                "risk_rating": customer.risk_rating or "low",
+            }
+            
+            # Optionally update last transaction timestamp
+            customer.last_transaction_at = datetime.utcnow()
+            customer.total_transactions = (customer.total_transactions or 0) + 1
+            db.commit()
+        else:
+            # First-time customer: create a real record with default risk assumptions
+            customer_info = {
+                "customer_id": request.customer_id,
+                "account_age_days": 1,
+                "country": request.sender_country,
+                "kyc_status": "pending",
+                "risk_rating": "medium",
+            }
+            
+            new_customer = Customer(
+                customer_id=request.customer_id,
+                name=request.sender_name or request.customer_id,
+                country=request.sender_country,
+                account_age_days=1,
+                kyc_status="pending",
+                risk_rating="medium",
+                total_transactions=1,
+                last_transaction_at=datetime.utcnow()
+            )
+            db.add(new_customer)
+            db.commit()
 
         # Prepare transaction dict
         transaction_dict = {
@@ -1096,11 +1260,18 @@ async def get_stats(
 
 # Background task functions
 def save_transaction_to_db(db: Session, request: TransactionRequest, result: dict):
-    """Save transaction to database"""
+    """
+    Persist a screening result to the database.
+
+    Opens its own session so it is safe to run as a FastAPI BackgroundTask
+    (the request's session is closed before the background task runs).
+    """
+    from api.database import SessionLocal
+    _db = SessionLocal()
     try:
         # Check if transaction already exists
         existing = (
-            db.query(Transaction)
+            _db.query(Transaction)
             .filter(Transaction.transaction_id == request.transaction_id)
             .first()
         )
@@ -1155,12 +1326,15 @@ def save_transaction_to_db(db: Session, request: TransactionRequest, result: dic
                 },
                 sanctions_details=result["sanctions_details"],
             )
-            db.add(transaction)
+            _db.add(transaction)
 
-        db.commit()
+        _db.commit()
     except Exception as e:
-        print(f"Error saving transaction: {e}")
-        db.rollback()
+        import logging
+        logging.getLogger(__name__).error("Error saving transaction %s: %s", request.transaction_id, e)
+        _db.rollback()
+    finally:
+        _db.close()
 
     # ── Push to Neo4j graph (fail-open) ──
     if _GRAPH_AVAILABLE and graph_db and graph_db.is_connected():
@@ -1186,7 +1360,13 @@ def save_transaction_to_db(db: Session, request: TransactionRequest, result: dic
 
 
 def create_alert(db: Session, transaction_id: str, result: dict):
-    """Create alert for flagged transaction"""
+    """
+    Create an alert for a flagged transaction.
+
+    Opens its own session so it is safe to run as a FastAPI BackgroundTask.
+    """
+    from api.database import SessionLocal
+    _db = SessionLocal()
     try:
         alert_type = []
         if result["fraud_detected"]:
@@ -1228,11 +1408,14 @@ def create_alert(db: Session, transaction_id: str, result: dict):
             actions_required=result["actions"],
         )
 
-        db.add(alert)
-        db.commit()
+        _db.add(alert)
+        _db.commit()
     except Exception as e:
-        print(f"Error creating alert: {e}")
-        db.rollback()
+        import logging
+        logging.getLogger(__name__).error("Error creating alert for %s: %s", transaction_id, e)
+        _db.rollback()
+    finally:
+        _db.close()
 
 
 # ─── Admin: threshold management ──────────────────────────────────────────────
@@ -1505,14 +1688,19 @@ async def get_graph_patterns(
     page: int = 1,
     page_size: int = 20,
     severity: str = None,
+    refresh: bool = False,
     db: Session = Depends(get_db),
     current_user=Depends(require_role(*Roles.INVESTIGATORS)),
 ):
     """
-    Scan accounts from recent transactions and return those with active
-    AML graph pattern alerts.  Paginated.
+    Return accounts with active AML graph patterns.
+
+    Results are cached for 5 minutes to avoid running 3 Cypher queries
+    per account on every request (the O(N×M) scan).  Pass ``?refresh=true``
+    to force an immediate cache refresh.
 
     - **severity**: Filter by 'critical', 'high', 'medium', 'low' (optional)
+    - **refresh**: Set true to bypass the cache and re-scan immediately
     - Requires **INVESTIGATOR** role or above
     - Returns 503 if Neo4j is unreachable
     """
@@ -1522,49 +1710,79 @@ async def get_graph_patterns(
             detail="Graph database is not available",
         )
 
-    # Pull recent unique customer IDs from SQLite
-    cutoff = datetime.utcnow() - timedelta(days=7)
-    recent_rows = (
-        db.query(Transaction.customer_id)
-        .filter(Transaction.timestamp >= cutoff)
-        .distinct()
-        .limit(500)
-        .all()
-    )
-    account_ids = list({r.customer_id for r in recent_rows if r.customer_id})
+    # ── Initialise per-function cache (thread-safe, single-process) ──────────
+    import threading as _threading
+    if not hasattr(get_graph_patterns, "_cache_lock"):
+        get_graph_patterns._cache_lock = _threading.Lock()
+        get_graph_patterns._cache_entries = None
+        get_graph_patterns._cache_ts = None
 
-    # Also include accounts from Neo4j that aren't in SQLite (e.g. seeded ACC-xxx)
-    try:
-        from fraud_detection.graph_db import _run as _graph_run
-        neo4j_rows = _graph_run("MATCH (a:Account) RETURN a.id AS id LIMIT 200") or []
-        neo4j_ids = {r["id"] for r in neo4j_rows if r.get("id")}
-        account_ids = list(set(account_ids) | neo4j_ids)
-    except Exception:
-        pass  # If Neo4j query fails, proceed with SQLite IDs only
+    _CACHE_TTL_SECONDS = 300  # 5 minutes
 
-    # Run pattern detection on each account and collect results
-    all_entries: list = []
-    for acc_id in account_ids:
-        patterns = detect_patterns(acc_id)
-        for p in patterns:
-            if severity and p["severity"].lower() != severity.lower():
-                continue
-            all_entries.append(
-                GraphPatternPage(
-                    account_id=acc_id,
-                    pattern=p["pattern"],
-                    severity=p["severity"],
-                    details=p.get("details", {}),
+    with get_graph_patterns._cache_lock:
+        cached_ts: Optional[float] = get_graph_patterns._cache_ts
+        cached_entries: Optional[list] = get_graph_patterns._cache_entries
+        cache_valid = (
+            cached_ts is not None
+            and (time.time() - cached_ts) < _CACHE_TTL_SECONDS
+            and not refresh
+        )
+
+    if not cache_valid:
+        # Pull recent unique customer IDs from SQLite
+        cutoff = datetime.utcnow() - timedelta(days=7)
+        recent_rows = (
+            db.query(Transaction.customer_id)
+            .filter(Transaction.timestamp >= cutoff)
+            .distinct()
+            .limit(500)
+            .all()
+        )
+        account_ids = list({r.customer_id for r in recent_rows if r.customer_id})
+
+        # Also include accounts from Neo4j that aren't in SQLite (e.g. seeded ACC-xxx)
+        try:
+            from fraud_detection.graph_db import _run as _graph_run
+            neo4j_rows = _graph_run("MATCH (a:Account) RETURN a.id AS id LIMIT 200") or []
+            neo4j_ids = {r["id"] for r in neo4j_rows if r.get("id")}
+            account_ids = list(set(account_ids) | neo4j_ids)
+        except Exception:
+            pass
+
+        # Compute patterns across all accounts and collect
+        all_entries: list = []
+        for acc_id in account_ids:
+            patterns = detect_patterns(acc_id)
+            for p in patterns:
+                all_entries.append(
+                    GraphPatternPage(
+                        account_id=acc_id,
+                        pattern=p["pattern"],
+                        severity=p["severity"],
+                        details=p.get("details", {}),
+                    )
                 )
-            )
 
-    # Sort: critical first
-    _ord = {"critical": 0, "high": 1, "medium": 2, "low": 3}
-    all_entries.sort(key=lambda e: _ord.get(e.severity, 9))
+        # Sort: critical first
+        _ord = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+        all_entries.sort(key=lambda e: _ord.get(e.severity, 9))
 
-    total = len(all_entries)
+        # Store in cache
+        with get_graph_patterns._cache_lock:
+            get_graph_patterns._cache_entries = all_entries
+            get_graph_patterns._cache_ts = time.time()
+        cached_entries = all_entries
+
+    # Apply severity filter on cached list
+    filtered = (
+        [e for e in cached_entries if e.severity.lower() == severity.lower()]
+        if severity
+        else list(cached_entries or [])
+    )
+
+    total = len(filtered)
     start = (page - 1) * page_size
-    page_entries = all_entries[start: start + page_size]
+    page_entries = filtered[start: start + page_size]
 
     return GraphPatternListResponse(
         total=total,

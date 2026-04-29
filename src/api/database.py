@@ -199,30 +199,262 @@ class CustomerCooldown(Base):
 
 
 class Customer(Base):
-    """Customer profiles"""
+    """
+    Retail / individual customer profile (KYC — Know Your Customer).
+
+    Stores the full due-diligence data required under FATF Recommendation 10
+    and RBZ AML/CFT Guidelines 2023.
+    """
 
     __tablename__ = "customers"
 
-    id = Column(Integer, primary_key=True, index=True)
-    customer_id = Column(String, unique=True, index=True)
+    id          = Column(Integer, primary_key=True, index=True)
+    customer_id = Column(String, unique=True, index=True, nullable=False)
 
-    # KYC info
-    name = Column(String)
-    email = Column(String)
-    country = Column(String)
-    account_age_days = Column(Integer)
-    kyc_status = Column(String)
-    risk_rating = Column(String)
+    # ── Identity ─────────────────────────────────────────────────────────────
+    full_name       = Column(String, nullable=False)
+    date_of_birth   = Column(DateTime, nullable=True)
+    gender          = Column(String(10), nullable=True)           # M | F | Other
+    nationality     = Column(String(3), nullable=True)            # ISO-3166-1 alpha-3
+    email           = Column(String, nullable=True)
+    phone_number    = Column(String, nullable=True)
 
-    # Statistics
-    total_transactions = Column(Integer, default=0)
+    # ── ID Documents ─────────────────────────────────────────────────────────
+    id_type         = Column(String, nullable=True)   # NATIONAL_ID | PASSPORT | DRIVERS_LICENSE
+    id_number       = Column(String, nullable=True)   # stored hashed in prod — plain text only for demo
+    id_issue_date   = Column(DateTime, nullable=True)
+    id_expiry_date  = Column(DateTime, nullable=True)
+    id_issuing_country = Column(String(3), nullable=True)
+
+    # ── Address ──────────────────────────────────────────────────────────────
+    street_address  = Column(String, nullable=True)
+    city            = Column(String, nullable=True)
+    province        = Column(String, nullable=True)
+    country         = Column(String(3), nullable=True)            # ISO-3166-1 alpha-3
+    postal_code     = Column(String, nullable=True)
+
+    # ── Employment & Source of Funds (FATF R.10) ─────────────────────────────
+    occupation      = Column(String, nullable=True)
+    employer_name   = Column(String, nullable=True)
+    source_of_funds = Column(String, nullable=True)               # SALARY | BUSINESS | INVESTMENT | OTHER
+    estimated_monthly_income_usd = Column(Float, nullable=True)
+
+    # ── PEP / Adverse Media Flags ────────────────────────────────────────────
+    is_pep          = Column(Boolean, default=False)              # Politically Exposed Person
+    pep_details     = Column(Text, nullable=True)
+    is_adverse_media = Column(Boolean, default=False)
+    adverse_media_notes = Column(Text, nullable=True)
+
+    # ── KYC Compliance ───────────────────────────────────────────────────────
+    kyc_status      = Column(String, default="pending")   # pending | in_review | complete | rejected | expired
+    kyc_tier        = Column(Integer, default=1)          # 1=Basic, 2=Enhanced, 3=Full EDD
+    kyc_reviewed_by = Column(String, nullable=True)       # user_id of analyst who approved
+    kyc_approved_at = Column(DateTime, nullable=True)
+    kyc_expires_at  = Column(DateTime, nullable=True)     # periodic re-verification date
+    kyc_rejection_reason = Column(Text, nullable=True)
+
+    # ── Risk Classification ──────────────────────────────────────────────────
+    risk_rating     = Column(String, default="medium")    # low | medium | high | critical
+    risk_score      = Column(Float, default=0.0)          # 0.0 – 100.0
+    risk_reasons    = Column(JSON, nullable=True)          # list of contributing factors
+    account_age_days = Column(Integer, default=0)
+
+    # ── Linked Company (optional) ─────────────────────────────────────────────
+    # customer can be an authorised signatory for a corporate account
+    linked_company_id = Column(String, nullable=True, index=True)
+
+    # ── Statistics ───────────────────────────────────────────────────────────
+    total_transactions        = Column(Integer, default=0)
     total_flagged_transactions = Column(Integer, default=0)
     total_blocked_transactions = Column(Integer, default=0)
 
-    # Timestamps
+    # ── Timestamps ───────────────────────────────────────────────────────────
+    created_at          = Column(DateTime, default=datetime.utcnow)
+    updated_at          = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    last_transaction_at = Column(DateTime, nullable=True)
+
+
+# ─── Corporate KYB tables ──────────────────────────────────────────────────────
+
+
+class Company(Base):
+    """
+    Corporate entity profile (KYB — Know Your Business).
+
+    Captures the institutional due-diligence data required for corporate
+    account-holders: registration, beneficial ownership, and industry codes.
+    """
+
+    __tablename__ = "companies"
+
+    id         = Column(Integer, primary_key=True, index=True)
+    company_id = Column(String, unique=True, index=True, nullable=False)
+
+    # ── Registration Details ─────────────────────────────────────────────────
+    legal_name          = Column(String, nullable=False)
+    trading_name        = Column(String, nullable=True)            # "doing business as"
+    company_type        = Column(String, nullable=True)            # LLC | PLC | NGO | TRUST | PARTNERSHIP | SOLE_TRADER
+    registration_number = Column(String, nullable=True, index=True)
+    date_of_incorporation = Column(DateTime, nullable=True)
+    country_of_incorporation = Column(String(3), nullable=True)   # ISO-3166-1 alpha-3
+    registered_address  = Column(String, nullable=True)
+    operating_address   = Column(String, nullable=True)           # may differ from registered
+
+    # ── Contact ──────────────────────────────────────────────────────────────
+    email               = Column(String, nullable=True)
+    phone_number        = Column(String, nullable=True)
+    website             = Column(String, nullable=True)
+
+    # ── Industry Classification ───────────────────────────────────────────────
+    industry_code       = Column(String, nullable=True)    # NAICS or SIC code
+    industry_description = Column(String, nullable=True)
+    business_description = Column(Text, nullable=True)
+
+    # ── Financial Profile ────────────────────────────────────────────────────
+    annual_revenue_usd  = Column(Float, nullable=True)
+    estimated_monthly_volume_usd = Column(Float, nullable=True)
+    source_of_funds     = Column(String, nullable=True)   # TRADE | INVESTMENT | LOANS | OTHER
+    tax_id              = Column(String, nullable=True)    # VAT / TIN
+
+    # ── Regulatory Status ────────────────────────────────────────────────────
+    is_regulated_entity = Column(Boolean, default=False)   # bank, insurer, etc.
+    regulator_name      = Column(String, nullable=True)
+    regulator_license   = Column(String, nullable=True)
+    is_listed_company   = Column(Boolean, default=False)   # stock exchange listed
+    stock_exchange      = Column(String, nullable=True)
+
+    # ── Shell / Holding Company Flags ────────────────────────────────────────
+    has_physical_presence = Column(Boolean, default=True)
+    num_employees       = Column(Integer, nullable=True)
+    is_shell_risk       = Column(Boolean, default=False)   # analyst-flagged as potential shell
+
+    # ── PEP / Sanctions ──────────────────────────────────────────────────────
+    is_sanctioned       = Column(Boolean, default=False)
+    sanctions_details   = Column(Text, nullable=True)
+    has_pep_connection  = Column(Boolean, default=False)   # any director/UBO is a PEP
+
+    # ── KYB Compliance ───────────────────────────────────────────────────────
+    kyb_status          = Column(String, default="pending")  # pending | in_review | complete | rejected | expired
+    kyb_tier            = Column(Integer, default=1)         # 1=Standard, 2=Enhanced, 3=Full EDD
+    kyb_reviewed_by     = Column(String, nullable=True)
+    kyb_approved_at     = Column(DateTime, nullable=True)
+    kyb_expires_at      = Column(DateTime, nullable=True)
+    kyb_rejection_reason = Column(Text, nullable=True)
+
+    # ── Risk Classification ──────────────────────────────────────────────────
+    risk_rating         = Column(String, default="medium")   # low | medium | high | critical
+    risk_score          = Column(Float, default=0.0)
+    risk_reasons        = Column(JSON, nullable=True)
+
+    # ── Statistics ───────────────────────────────────────────────────────────
+    total_transactions         = Column(Integer, default=0)
+    total_flagged_transactions  = Column(Integer, default=0)
+    total_blocked_transactions  = Column(Integer, default=0)
+
+    # ── Timestamps ───────────────────────────────────────────────────────────
+    created_at          = Column(DateTime, default=datetime.utcnow)
+    updated_at          = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    last_transaction_at = Column(DateTime, nullable=True)
+
+
+class UltimateBeneficialOwner(Base):
+    """
+    Ultimate Beneficial Owner (UBO) record.
+
+    FATF Recommendation 24 / RBZ AML Guidelines require identifying every
+    natural person who owns or controls ≥ 25% of a company (or a lower
+    threshold set by the compliance team).  UBOs are also the key nodes for
+    detecting shell-company networks in the Neo4j graph.
+    """
+
+    __tablename__ = "ubos"
+
+    id         = Column(Integer, primary_key=True, index=True)
+    ubo_id     = Column(String, unique=True, index=True, nullable=False)
+
+    # Which company this UBO belongs to
+    company_id = Column(String, nullable=False, index=True)
+
+    # ── Identity (mirrors Customer KYC fields) ────────────────────────────────
+    full_name           = Column(String, nullable=False)
+    date_of_birth       = Column(DateTime, nullable=True)
+    nationality         = Column(String(3), nullable=True)       # ISO-3166-1 alpha-3
+    country_of_residence = Column(String(3), nullable=True)
+    id_type             = Column(String, nullable=True)          # NATIONAL_ID | PASSPORT
+    id_number           = Column(String, nullable=True)
+    id_expiry_date      = Column(DateTime, nullable=True)
+
+    # ── Ownership & Control ───────────────────────────────────────────────────
+    ownership_percentage = Column(Float, nullable=True)          # e.g. 45.0 for 45%
+    control_type         = Column(String, nullable=True)         # DIRECT | INDIRECT | VOTING | BOARD
+    role_title           = Column(String, nullable=True)         # CEO | Director | Shareholder | Trustee
+
+    # ── Links to existing Customer record (if UBO also transacts directly) ────
+    linked_customer_id   = Column(String, nullable=True, index=True)
+
+    # ── Risk Flags ───────────────────────────────────────────────────────────
+    is_pep               = Column(Boolean, default=False)
+    pep_details          = Column(Text, nullable=True)
+    is_sanctioned        = Column(Boolean, default=False)
+    sanctions_details    = Column(Text, nullable=True)
+    is_adverse_media     = Column(Boolean, default=False)
+
+    # ── Verification Status ──────────────────────────────────────────────────
+    verification_status  = Column(String, default="pending")     # pending | verified | failed
+    verified_by          = Column(String, nullable=True)
+    verified_at          = Column(DateTime, nullable=True)
+    notes                = Column(Text, nullable=True)
+
+    # ── Timestamps ───────────────────────────────────────────────────────────
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    last_transaction_at = Column(DateTime)
+
+
+class KYCDocument(Base):
+    """
+    Document registry for both retail KYC and corporate KYB.
+
+    Tracks every supporting document submitted: proof of identity,
+    proof of address, company registration certificates, etc.
+    Actual file storage uses object storage (S3 / Wasabi / local FS);
+    this table stores metadata and the storage reference.
+    """
+
+    __tablename__ = "kyc_documents"
+
+    id          = Column(Integer, primary_key=True, index=True)
+    document_id = Column(String, unique=True, index=True, nullable=False)
+
+    # Who submitted this document (customer or company)
+    owner_type  = Column(String, nullable=False)   # CUSTOMER | COMPANY | UBO
+    owner_id    = Column(String, nullable=False, index=True)
+
+    # ── Document Metadata ────────────────────────────────────────────────────
+    document_type     = Column(String, nullable=False)
+    # Examples: NATIONAL_ID | PASSPORT | DRIVERS_LICENSE |
+    #           PROOF_OF_ADDRESS | BANK_STATEMENT | COMPANY_CERTIFICATE |
+    #           SHAREHOLDER_REGISTER | FINANCIAL_STATEMENTS | SOURCE_OF_FUNDS
+    document_number   = Column(String, nullable=True)     # e.g. passport number
+    issue_date        = Column(DateTime, nullable=True)
+    expiry_date       = Column(DateTime, nullable=True)
+    issuing_authority = Column(String, nullable=True)     # e.g. "Zimbabwe Registrar General"
+
+    # ── Storage Reference ────────────────────────────────────────────────────
+    file_name       = Column(String, nullable=True)
+    file_path       = Column(String, nullable=True)       # relative path or S3 key
+    file_hash_sha256 = Column(String, nullable=True)      # integrity check
+    file_size_bytes = Column(Integer, nullable=True)
+    mime_type       = Column(String, nullable=True)       # application/pdf | image/jpeg …
+
+    # ── Review Status ────────────────────────────────────────────────────────
+    status          = Column(String, default="pending")   # pending | accepted | rejected | expired
+    rejection_reason = Column(Text, nullable=True)
+    reviewed_by     = Column(String, nullable=True)       # user_id of analyst
+    reviewed_at     = Column(DateTime, nullable=True)
+
+    # ── Timestamps ───────────────────────────────────────────────────────────
+    uploaded_at = Column(DateTime, default=datetime.utcnow)
+    updated_at  = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────

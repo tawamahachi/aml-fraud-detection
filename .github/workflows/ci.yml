@@ -1,0 +1,163 @@
+name: AML Sentinel CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ── 1. Code Quality ─────────────────────────────────────────────────────────
+  lint:
+    name: Lint & Type Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install linting tools
+        run: |
+          pip install ruff mypy
+
+      - name: Run ruff (linter + formatter check)
+        run: ruff check src/ --output-format=github
+
+      - name: Run mypy (type checking)
+        run: mypy src/api/ --ignore-missing-imports --no-strict-optional
+        continue-on-error: true   # warnings only until type coverage improves
+
+
+  # ── 2. Security Scan ────────────────────────────────────────────────────────
+  security:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install security tools
+        run: pip install bandit safety
+
+      - name: Bandit — static security analysis
+        run: bandit -r src/ -ll -x tests/
+        # -ll = only medium and higher severity
+
+      - name: Safety — dependency vulnerability check
+        run: safety check -r requirements.txt
+        continue-on-error: true   # advisory; upgrade deps separately
+
+
+  # ── 3. Unit Tests ───────────────────────────────────────────────────────────
+  test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    needs: lint
+
+    services:
+      # Lightweight SQLite is used in tests; no Postgres service needed
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Create test env file
+        run: |
+          cat > .env.test << EOF
+          SECRET_KEY=test_secret_key_for_ci_only_not_production
+          SUPER_ADMIN_USERNAME=testadmin
+          SUPER_ADMIN_EMAIL=test@test.local
+          SUPER_ADMIN_PASSWORD=TestPassword123!
+          LGB_FRAUD_THRESHOLD=0.55
+          ISO_ANOMALY_THRESHOLD=0.55
+          COOLDOWN_DAYS=30
+          ACCESS_TOKEN_EXPIRE_MINUTES=60
+          LOG_LEVEL=WARNING
+          EOF
+
+      - name: Run unit tests with coverage
+        env:
+          ENV_FILE: .env.test
+        run: |
+          pytest tests/ \
+            --cov=src \
+            --cov-report=xml \
+            --cov-report=term-missing \
+            --cov-fail-under=60 \
+            -v \
+            --tb=short
+
+      - name: Upload coverage report
+        uses: codecov/codecov-action@v4
+        with:
+          files: coverage.xml
+          fail_ci_if_error: false
+
+
+  # ── 4. Docker Build (validate image builds correctly) ─────────────────────
+  docker-build:
+    name: Docker Build Validation
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    if: github.event_name == 'push'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t aml-sentinel:${{ github.sha }} .
+
+      - name: Test image health
+        run: |
+          docker run -d \
+            --name aml-test \
+            -e SECRET_KEY=ci_test_key \
+            -e LOG_LEVEL=WARNING \
+            -p 8001:8000 \
+            aml-sentinel:${{ github.sha }}
+          sleep 15
+          curl -f http://localhost:8001/health || (docker logs aml-test && exit 1)
+          docker stop aml-test
+
+
+  # ── 5. Deploy to Staging (main branch only) ───────────────────────────────
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    needs: [test, docker-build]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment: staging
+
+    steps:
+      - name: Deploy notification
+        run: |
+          echo "Deploying commit ${{ github.sha }} to staging..."
+          echo "Add your actual deployment step here:"
+          echo "  - SSH deploy to VPS"
+          echo "  - Push to container registry + update k8s manifest"
+          echo "  - Trigger Render/Railway/Fly.io deploy"

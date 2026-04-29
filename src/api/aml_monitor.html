@@ -2752,8 +2752,7 @@
                     ).toLocaleString();
                     document.getElementById("stat-fraud-rate").textContent =
                         d.fraud_rate_today.toFixed(1) + "%";
-                    document.getElementById("stat-graph-alerts").textContent =
-                        d.open_alerts.toLocaleString();
+
                     document.getElementById("stat-total-delta").textContent =
                         `+${d.transactions_today} today`;
 
@@ -2788,8 +2787,7 @@
                     approved.toLocaleString();
                 document.getElementById("stat-fraud-rate").textContent =
                     fraudRate + "%";
-                document.getElementById("stat-graph-alerts").textContent =
-                    alerts.filter((a) => a.status === "OPEN").length;
+
                 document.getElementById("stat-total-delta").textContent =
                     `+${total} today`;
             }
