@@ -62,15 +62,39 @@ def _get_driver():
     password = os.getenv("NEO4J_PASSWORD", "password")
 
     try:
-        _driver = GraphDatabase.driver(uri, auth=basic_auth(user, password))
-        # Verify connectivity immediately
-        _driver.verify_connectivity()
-        logger.info("✅ Neo4j driver connected  →  %s", uri)
+        drv = GraphDatabase.driver(uri, auth=basic_auth(user, password))
+        # Verify connectivity before accepting the driver
+        drv.verify_connectivity()
+        _driver = drv
+        logger.info("Neo4j driver connected  ->  %s", uri)
     except Exception as exc:
-        logger.warning("⚠️  Neo4j unreachable (%s) — graph features disabled", exc)
+        logger.warning("Neo4j unreachable (%s) — graph features disabled", exc)
         _driver = None
 
     return _driver
+
+
+def reconnect() -> bool:
+    """
+    Force-close any stale driver and attempt a fresh connection.
+    Returns True if the new connection succeeds, False otherwise.
+    Called by the background retry task in main.py.
+    """
+    global _driver
+    # Close the stale driver first (ignore errors)
+    if _driver is not None:
+        try:
+            _driver.close()
+        except Exception:
+            pass
+        _driver = None
+    # Attempt fresh connect
+    drv = _get_driver()
+    if drv is not None:
+        logger.info("Neo4j reconnect: SUCCESS")
+        return True
+    logger.warning("Neo4j reconnect: FAILED — will retry later")
+    return False
 
 
 def close():
@@ -370,12 +394,26 @@ def get_account_subgraph(account_id: str, depth: int = 2) -> Optional[Dict]:
 # ---------------------------------------------------------------------------
 
 def is_connected() -> bool:
-    """Return True if the Neo4j driver is available and responsive."""
+    """
+    Return True if the Neo4j driver is available and responsive.
+
+    If the connectivity check fails, the stale driver is cleared so that
+    the next call to _get_driver() (or reconnect()) creates a fresh one
+    instead of re-using a dead TCP connection.
+    """
+    global _driver
     driver = _get_driver()
     if driver is None:
         return False
     try:
         driver.verify_connectivity()
         return True
-    except Exception:
+    except Exception as exc:
+        logger.warning("Neo4j connectivity check failed (%s) — clearing stale driver", exc)
+        # Reset so the next _get_driver() call creates a fresh connection
+        try:
+            driver.close()
+        except Exception:
+            pass
+        _driver = None
         return False

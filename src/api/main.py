@@ -1,3 +1,4 @@
+import asyncio
 import os
 import sys
 import time
@@ -296,15 +297,75 @@ async def startup_event():
     else:
         print("[INFO] neo4j driver not installed — graph features disabled")
 
+    # Launch background Neo4j watchdog (auto-reconnects if Neo4j restarts)
+    if _GRAPH_AVAILABLE:
+        app.state.neo4j_reconnect_task = asyncio.create_task(_neo4j_reconnect_loop())
+        print("[OK] Neo4j watchdog started (auto-reconnect every 30s)")
+
     print("[OK] API Server Started")
 
 
 @app.on_event("shutdown")
 async def shutdown_event():
-    """Gracefully close Neo4j driver on app shutdown."""
+    """Gracefully close Neo4j driver and cancel reconnect task on app shutdown."""
+    # Cancel background reconnect loop
+    task = getattr(app.state, "neo4j_reconnect_task", None)
+    if task and not task.done():
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+
     if _GRAPH_AVAILABLE and graph_db:
         graph_db.close()
         print("[OK] Neo4j driver closed")
+
+
+async def _neo4j_reconnect_loop():
+    """
+    Background coroutine that monitors Neo4j connectivity.
+
+    - Checks every 30 s while Neo4j is DOWN.
+    - Calls graph_db.reconnect() when a reconnect is needed.
+    - Backs off to a 60 s heartbeat once Neo4j is UP.
+    - Logs a clear message on first successful reconnect so the operator
+      knows the graph features came back online without restarting the API.
+    """
+    if not _GRAPH_AVAILABLE or graph_db is None:
+        return
+
+    was_connected = graph_db.is_connected()
+    _logger.info("[Neo4j watchdog] started (initial state: %s)",
+                 "connected" if was_connected else "disconnected")
+
+    while True:
+        try:
+            now_connected = graph_db.is_connected()
+
+            if not now_connected:
+                _logger.warning("[Neo4j watchdog] connection lost — attempting reconnect...")
+                success = graph_db.reconnect()
+                if success:
+                    _logger.info("[Neo4j watchdog] reconnected successfully — graph endpoints restored")
+                    was_connected = True
+                    await asyncio.sleep(60)   # heartbeat when healthy
+                else:
+                    was_connected = False
+                    await asyncio.sleep(30)   # retry sooner when still down
+            else:
+                if not was_connected:
+                    _logger.info("[Neo4j watchdog] connection restored externally")
+                was_connected = True
+                await asyncio.sleep(60)       # regular heartbeat
+
+        except asyncio.CancelledError:
+            _logger.info("[Neo4j watchdog] shutting down")
+            return
+        except Exception as exc:
+            _logger.error("[Neo4j watchdog] unexpected error: %s", exc)
+            await asyncio.sleep(30)
+
 
 
 @app.get("/login", response_class=HTMLResponse, include_in_schema=False)
