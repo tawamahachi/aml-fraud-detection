@@ -5464,6 +5464,9 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                                 fetchAndRenderGraph(nid);
                                 renderGraphRiskProfileFromFetch(nid);
                             });
+                            cc.addEventListener("mouseenter", function(e){ showKycTooltip(nid, e); });
+                            cc.addEventListener("mousemove",  function(e){ positionKycTooltip(e); });
+                            cc.addEventListener("mouseleave", function(){   hideKycTooltip(); });
                         })(n.id);
                     }
                     var lbl = document.createElementNS("http://www.w3.org/2000/svg","text");
@@ -5632,6 +5635,177 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                     };
                 }
             });
+
+            // ─── KYC Hover Tooltip ───────────────────────────────────────────
+            var _kycCache = {};
+            var _kycTooltipEl = null;
+
+            function _ensureKycTooltip() {
+                if (_kycTooltipEl) return _kycTooltipEl;
+                var el = document.createElement("div");
+                el.id = "kyc-node-tooltip";
+                el.style.cssText = [
+                    "position:fixed",
+                    "z-index:9999",
+                    "pointer-events:none",
+                    "background:linear-gradient(135deg,rgba(16,24,40,0.98),rgba(10,16,30,0.98))",
+                    "border:1px solid rgba(45,212,191,0.35)",
+                    "border-radius:10px",
+                    "padding:14px 16px",
+                    "min-width:230px",
+                    "max-width:290px",
+                    "box-shadow:0 8px 32px rgba(0,0,0,0.55),0 0 0 1px rgba(45,212,191,0.1)",
+                    "backdrop-filter:blur(12px)",
+                    "font-family:IBM Plex Mono,monospace",
+                    "display:none",
+                    "transition:opacity 0.15s"
+                ].join(";");
+                document.body.appendChild(el);
+                _kycTooltipEl = el;
+                return el;
+            }
+
+            function positionKycTooltip(e) {
+                var el = _kycTooltipEl;
+                if (!el || el.style.display === "none") return;
+                var mx = e.clientX, my = e.clientY;
+                var tw = el.offsetWidth, th = el.offsetHeight;
+                var vw = window.innerWidth, vh = window.innerHeight;
+                var left = mx + 16;
+                var top  = my - 10;
+                if (left + tw > vw - 8) left = mx - tw - 16;
+                if (top  + th > vh - 8) top  = vh - th - 8;
+                el.style.left = left + "px";
+                el.style.top  = top  + "px";
+            }
+
+            function hideKycTooltip() {
+                var el = _kycTooltipEl;
+                if (el) el.style.display = "none";
+            }
+
+            async function showKycTooltip(customerId, evt) {
+                var el = _ensureKycTooltip();
+                // Show loading state immediately
+                el.innerHTML = _kycTooltipLoadingHTML(customerId);
+                el.style.display = "block";
+                positionKycTooltip(evt);
+
+                // Use cache if available
+                if (_kycCache[customerId]) {
+                    el.innerHTML = _kycTooltipHTML(_kycCache[customerId]);
+                    return;
+                }
+
+                try {
+                    var tok = sessionStorage.getItem("aml_access_token") || localStorage.getItem("aml_token");
+                    var hdr = tok ? {Authorization: "Bearer " + tok} : {};
+                    var res = await fetch("/kyc/customers/" + encodeURIComponent(customerId), {headers: hdr});
+                    if (res.ok) {
+                        var data = await res.json();
+                        _kycCache[customerId] = data;
+                        // Only update if tooltip is still showing (user hasn't moved away)
+                        if (el.style.display !== "none") {
+                            el.innerHTML = _kycTooltipHTML(data);
+                        }
+                    } else if (res.status === 404) {
+                        if (el.style.display !== "none") {
+                            el.innerHTML = _kycTooltipNotFoundHTML(customerId);
+                        }
+                    } else {
+                        if (el.style.display !== "none") {
+                            el.innerHTML = _kycTooltipErrorHTML(customerId);
+                        }
+                    }
+                } catch(e) {
+                    if (el.style.display !== "none") {
+                        el.innerHTML = _kycTooltipErrorHTML(customerId);
+                    }
+                }
+            }
+
+            function _kycStatusBadge(status) {
+                var colors = {
+                    complete:  {bg:"rgba(52,211,153,0.15)",  text:"#34d399", icon:"✓"},
+                    in_review: {bg:"rgba(251,191,36,0.15)",  text:"#fbbf24", icon:"◎"},
+                    pending:   {bg:"rgba(148,163,184,0.15)", text:"#94a3b8", icon:"○"},
+                    rejected:  {bg:"rgba(248,113,113,0.15)", text:"#f87171", icon:"✗"},
+                    expired:   {bg:"rgba(251,146,60,0.15)",  text:"#fb923c", icon:"!"},
+                };
+                var c = colors[status] || colors.pending;
+                return '<span style="background:'+c.bg+';color:'+c.text+';padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.05em;">' + c.icon + ' ' + (status||'unknown').replace('_',' ').toUpperCase() + '</span>';
+            }
+
+            function _kycRiskBadge(risk) {
+                var colors = {low:"#34d399", medium:"#fbbf24", high:"#fb923c", critical:"#f87171"};
+                var col = colors[risk] || "#94a3b8";
+                return '<span style="color:'+col+';font-weight:700;">'+((risk||'—').toUpperCase())+'</span>';
+            }
+
+            function _kycRow(label, value) {
+                if (!value && value !== 0) return '';
+                return '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05);">' +
+                    '<span style="color:#64748b;font-size:10px;white-space:nowrap;text-transform:uppercase;letter-spacing:0.05em;flex-shrink:0;">' + label + '</span>' +
+                    '<span style="color:#e2e8f0;font-size:10px;text-align:right;word-break:break-word;">' + value + '</span>' +
+                    '</div>';
+            }
+
+            function _kycTooltipHTML(d) {
+                var tierLabel = {1:"Tier 1 · Basic", 2:"Tier 2 · Enhanced", 3:"Tier 3 · Full EDD"}[d.kyc_tier] || ("Tier " + d.kyc_tier);
+                var dob = d.date_of_birth ? new Date(d.date_of_birth).toLocaleDateString("en-GB",{year:'numeric',month:'short',day:'numeric'}) : null;
+                var approved = d.kyc_approved_at ? new Date(d.kyc_approved_at).toLocaleDateString("en-GB",{year:'numeric',month:'short',day:'numeric'}) : null;
+                var expires  = d.kyc_expires_at  ? new Date(d.kyc_expires_at).toLocaleDateString("en-GB",{year:'numeric',month:'short',day:'numeric'}) : null;
+                var pepBadge = d.is_pep ? '<span style="background:rgba(248,113,113,0.2);color:#f87171;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;">⚠ PEP</span>' : '';
+
+                return '<div style="margin-bottom:10px;">' +
+                    '<div style="font-size:9px;color:#2dd4bf;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:4px;">KYC Profile</div>' +
+                    '<div style="font-size:13px;font-weight:700;color:#f1f5f9;margin-bottom:2px;">' + (d.full_name || d.customer_id) + '</div>' +
+                    '<div style="font-size:10px;color:#64748b;font-family:IBM Plex Mono,monospace;">' + d.customer_id + '</div>' +
+                    '</div>' +
+                    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">' +
+                    _kycStatusBadge(d.kyc_status) +
+                    pepBadge +
+                    '</div>' +
+                    '<div style="display:flex;flex-direction:column;gap:0;">' +
+                    _kycRow('Risk Rating', _kycRiskBadge(d.risk_rating)) +
+                    _kycRow('Risk Score',  d.risk_score != null ? d.risk_score.toFixed(1) + ' / 100' : null) +
+                    _kycRow('KYC Tier',    tierLabel) +
+                    _kycRow('Nationality', d.nationality) +
+                    _kycRow('Country',     d.country) +
+                    _kycRow('Occupation',  d.occupation) +
+                    _kycRow('Source of Funds', d.source_of_funds) +
+                    _kycRow('Date of Birth',   dob) +
+                    _kycRow('KYC Approved',    approved) +
+                    _kycRow('KYC Expires',     expires) +
+                    _kycRow('Acct Age',        d.account_age_days != null ? d.account_age_days + ' days' : null) +
+                    _kycRow('Total Txns',      d.total_transactions != null ? d.total_transactions : null) +
+                    '</div>' +
+                    '<div style="margin-top:8px;font-size:9px;color:#334155;text-align:right;">click node to explore network</div>';
+            }
+
+            function _kycTooltipLoadingHTML(id) {
+                return '<div style="display:flex;align-items:center;gap:10px;padding:4px 0;">' +
+                    '<div style="width:8px;height:8px;border-radius:50%;background:#2dd4bf;animation:kyc-pulse 1s infinite;"></div>' +
+                    '<span style="font-size:11px;color:#64748b;">Loading KYC for ' + id + '…</span>' +
+                    '</div>';
+            }
+
+            function _kycTooltipNotFoundHTML(id) {
+                return '<div style="font-size:11px;color:#64748b;">' +
+                    '<div style="color:#fb923c;font-weight:700;margin-bottom:4px;">No KYC profile</div>' +
+                    id + '<br><span style="font-size:9px;">Run seed_kyc_data.py to populate profiles.</span></div>';
+            }
+
+            function _kycTooltipErrorHTML(id) {
+                return '<div style="font-size:11px;color:#f87171;">Failed to load KYC data<br><span style="color:#64748b;font-size:9px;">' + id + '</span></div>';
+            }
+
+            // Pulse animation for loading state
+            (function(){
+                var st = document.createElement("style");
+                st.textContent = "@keyframes kyc-pulse{0%,100%{opacity:1}50%{opacity:0.3}}";
+                document.head.appendChild(st);
+            })();
         </script>
     </body>
 </html>
