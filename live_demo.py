@@ -444,6 +444,16 @@ class LiveTransactionDemo:
         else:
             print(f"     {Fore.GREEN}✓ No sanctions matches found{Style.RESET_ALL}")
 
+        # Graph patterns
+        graph_patterns = result.get('fraud_patterns', [])
+        if not graph_patterns and 'graph_patterns' in result:
+            graph_patterns = result['graph_patterns']
+        if graph_patterns:
+            print(f"\n  {Fore.MAGENTA}🕸️  Graph Patterns Detected:{Style.RESET_ALL}")
+            for pattern in graph_patterns:
+                pattern_type = pattern.get('pattern_type', 'Unknown')
+                print(f"     • {Fore.YELLOW}{pattern_type}{Style.RESET_ALL}")
+
         # Actions
         if result.get('actions'):
             print(f"\n  {Fore.CYAN}🔔 Required Actions:{Style.RESET_ALL}")

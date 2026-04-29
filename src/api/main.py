@@ -1460,26 +1460,33 @@ def create_alert(db: Session, transaction_id: str, result: dict):
     _db = SessionLocal()
     try:
         alert_type = []
-        if result["fraud_detected"]:
+        if result.get("fraud_detected"):
             alert_type.append("FRAUD")
-        if result["sanctions_match"]:
+        if result.get("sanctions_match"):
             alert_type.append("SANCTIONS")
+        if result.get("graph_penalty_applied") or result.get("graph_patterns"):
+            alert_type.append("GRAPH_NETWORK")
 
         alert_type_str = "_".join(alert_type) if alert_type else "UNKNOWN"
 
         title = f"{result['overall_risk_level']} Risk Transaction Detected"
 
         description_parts = []
-        if result["fraud_detected"]:
+        if result.get("fraud_detected"):
             description_parts.append(
-                f"Fraud confidence: {result['fraud_confidence']:.2%}"
+                f"Fraud confidence: {result.get('fraud_confidence', 0):.2%}"
             )
-        if result["sanctions_match"]:
+        if result.get("sanctions_match"):
             description_parts.append(
-                f"Sanctions match confidence: {result['sanctions_confidence']:.2%}"
+                f"Sanctions match confidence: {result.get('sanctions_confidence', 0):.2%}"
             )
+        if result.get("graph_patterns"):
+            patterns = [p.get("pattern_type", "Unknown") for p in result["graph_patterns"]]
+            description_parts.append(f"Graph Patterns: {', '.join(patterns)}")
+        elif result.get("graph_penalty_applied"):
+            description_parts.append(f"Graph Risk Score: {result.get('graph_risk_score', 0):.2f}")
 
-        description = " | ".join(description_parts)
+        description = " | ".join(description_parts) if description_parts else "Review required based on risk assessment"
 
         alert = Alert(
             alert_id=f"ALR{uuid.uuid4().hex[:8].upper()}",
