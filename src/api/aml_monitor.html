@@ -3447,7 +3447,7 @@
 
                 // Otherwise fetch from the graph risk endpoint
                 try {
-                    const token = localStorage.getItem('aml_token');
+                    const token = sessionStorage.getItem('aml_access_token') || localStorage.getItem('aml_token');
                     const res = await fetch(`${API}/graph/risk/${accountId}`, {
                         headers: token ? { Authorization: `Bearer ${token}` } : {}
                     });
@@ -5385,7 +5385,7 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 var s = document.getElementById("graph-status");
                 if (s) s.textContent = "Loading...";
                 try {
-                    var tok = localStorage.getItem("aml_token");
+                    var tok = sessionStorage.getItem("aml_access_token") || localStorage.getItem("aml_token");
                     var hdr = tok ? {Authorization:"Bearer "+tok} : {};
                     var sgR = await fetch(API+"/graph/subgraph/"+accountId+"?depth="+d, {headers:hdr});
                     var rR  = await fetch(API+"/graph/risk/"+accountId, {headers:hdr});
@@ -5437,6 +5437,8 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                     var src = nm[l.source && l.source.id ? l.source.id : l.source];
                     var tgt = nm[l.target && l.target.id ? l.target.id : l.target];
                     if(!src||!tgt) return null;
+
+                    // Visible line
                     var el = document.createElementNS("http://www.w3.org/2000/svg","line");
                     var foc = src.id===focusId || tgt.id===focusId;
                     el.setAttribute("stroke", foc?"#2dd4bf":"#243347");
@@ -5444,6 +5446,33 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                     el.setAttribute("marker-end","url(#"+(foc?"af":"an")+")");
                     el._s=src; el._t=tgt;
                     g.insertBefore(el, g.firstChild);
+
+                    // Invisible wider hitbox for hover (12px wide, transparent)
+                    var hit = document.createElementNS("http://www.w3.org/2000/svg","line");
+                    hit.setAttribute("stroke","transparent");
+                    hit.setAttribute("stroke-width","14");
+                    hit.style.cursor = "pointer";
+                    hit._s=src; hit._t=tgt; hit._visible=el; hit._linkData=l;
+                    g.appendChild(hit);
+
+                    (function(hitEl, visEl, linkData, srcNode, tgtNode){
+                        hitEl.addEventListener("mouseenter", function(e){
+                            visEl.setAttribute("stroke","#f0abfc");
+                            visEl.setAttribute("stroke-width","2.5");
+                            showEdgeTooltip(linkData, srcNode, tgtNode, e);
+                        });
+                        hitEl.addEventListener("mousemove", function(e){
+                            positionEdgeTooltip(e);
+                        });
+                        hitEl.addEventListener("mouseleave", function(){
+                            var wasFoc = srcNode.id===focusId || tgtNode.id===focusId;
+                            visEl.setAttribute("stroke", wasFoc?"#2dd4bf":"#243347");
+                            visEl.setAttribute("stroke-width","1.5");
+                            hideEdgeTooltip();
+                        });
+                    })(hit, el, l, src, tgt);
+
+                    el._hit = hit;
                     return el;
                 }).filter(Boolean);
 
@@ -5515,6 +5544,11 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                         if(el._s&&el._t){
                             el.setAttribute("x1",el._s.x); el.setAttribute("y1",el._s.y);
                             el.setAttribute("x2",el._t.x); el.setAttribute("y2",el._t.y);
+                            // Also move the hitbox line
+                            if(el._hit){
+                                el._hit.setAttribute("x1",el._s.x); el._hit.setAttribute("y1",el._s.y);
+                                el._hit.setAttribute("x2",el._t.x); el._hit.setAttribute("y2",el._t.y);
+                            }
                         }
                     });
                     if(++step>150) clearInterval(sim);
@@ -5563,24 +5597,36 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
 
             async function renderGraphRiskProfileFromFetch(aid) {
                 try {
-                    var tok = localStorage.getItem("aml_token");
+                    var tok = sessionStorage.getItem("aml_access_token") || localStorage.getItem("aml_token");
                     var res = await fetch(API+"/graph/risk/"+aid, {headers:tok?{Authorization:"Bearer "+tok}:{}});
                     if (res.ok) renderGraphRiskProfile(aid, await res.json());
                 } catch(e) {}
             }
 
+            var _graphPatternFirstLoad = true;
             async function loadGraphPatternCount() {
                 try {
-                    var tok = localStorage.getItem("aml_token");
-                    if (!tok) return;
-                    var res = await fetch(API+"/graph/patterns?page=1&page_size=1", {headers:{Authorization:"Bearer "+tok}});
-                    if (!res.ok) return;
+                    var tok = sessionStorage.getItem("aml_access_token") || localStorage.getItem("aml_token");
+                    if (!tok) { console.log("[Graph] No auth token for pattern count"); return; }
+                    var url = API+"/graph/patterns?page=1&page_size=1";
+                    if (_graphPatternFirstLoad) { url += "&refresh=true"; _graphPatternFirstLoad = false; }
+                    var res = await fetch(url, {headers:{Authorization:"Bearer "+tok}});
+                    if (res.status === 503) {
+                        var el = document.getElementById("stat-graph-alerts");
+                        var sub = document.getElementById("stat-graph-sub");
+                        if (el) el.textContent = "—";
+                        if (sub) sub.textContent = "Neo4j offline";
+                        return;
+                    }
+                    if (!res.ok) { console.log("[Graph] Pattern count HTTP", res.status); return; }
                     var d = await res.json();
                     var el = document.getElementById("stat-graph-alerts");
                     var badge = document.getElementById("graph-alert-badge");
+                    var sub = document.getElementById("stat-graph-sub");
                     if (el) el.textContent = d.total;
                     if (badge && d.total>0) badge.textContent = "("+d.total+")";
-                } catch(e) {}
+                    if (sub) sub.textContent = d.total === 1 ? "active pattern" : "active patterns";
+                } catch(e) { console.log("[Graph] Pattern count error:", e); }
             }
 
             // Inject Graph Network tab into main
@@ -5595,10 +5641,6 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 controls.style.cssText = "display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:2px 0 6px;";
                 controls.innerHTML = `<input type="text" id="graph-account-search" placeholder="Enter account ID\u2026" class="search-input" style="width:220px;" onkeydown="if(event.key==='Enter')fetchAndRenderGraph(this.value.trim())"/>`
                     +`<button class="pill-btn" onclick="fetchAndRenderGraph(document.getElementById('graph-account-search').value.trim())">Load Graph</button>`
-                    +`<span style="font-size:0.65rem;color:var(--text-muted);white-space:nowrap;">Quick load:</span>`
-                    +`<button class="pill-btn" style="font-size:0.62rem;padding:3px 8px;background:rgba(45,212,191,.12);color:var(--cyan);border:1px solid var(--cyan);" onclick="openGraphForAccount('ACC-001')">ACC-001 &#8635;</button>`
-                    +`<button class="pill-btn" style="font-size:0.62rem;padding:3px 8px;background:rgba(244,63,94,.10);color:var(--orange);border:1px solid var(--orange);" onclick="openGraphForAccount('ACC-009')">ACC-009 &#128021;</button>`
-                    +`<button class="pill-btn" style="font-size:0.62rem;padding:3px 8px;background:rgba(168,85,247,.12);color:var(--magenta);border:1px solid var(--magenta);" onclick="openGraphForAccount('ACC-004')">ACC-004 &#128279;</button>`
                     +`<div style="display:flex;align-items:center;gap:6px;font-size:0.72rem;color:var(--text-muted);">Depth: <input type="range" id="graph-depth-slider" min="1" max="4" value="2" style="width:70px;accent-color:var(--cyan);" oninput="document.getElementById('graph-depth-val').textContent=this.value"/><span id="graph-depth-val">2</span></div>`
                     +`<span id="graph-status" style="font-size:0.72rem;color:var(--text-muted);margin-left:auto;"></span>`
                     +`<div class="graph-legend"><span><span class="gldot" style="background:#2dd4bf;box-shadow:0 0 4px #2dd4bf80;"></span>Focus</span><span><span class="gldot" style="background:#60a5fa;"></span>Account</span><span><span class="gldot" style="background:#a855f7;"></span>Device</span><span><span class="gldot" style="background:#34d399;"></span>IP</span></div>`;
@@ -5625,16 +5667,9 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 main.appendChild(div);
             })();
 
-            // Load graph count on initial data load
-            document.addEventListener("DOMContentLoaded", function(){
-                var _origLD = window.loadData;
-                if (_origLD) {
-                    window.loadData = async function(){
-                        await _origLD();
-                        loadGraphPatternCount();
-                    };
-                }
-            });
+            // Load graph pattern count on startup and refresh periodically
+            setTimeout(loadGraphPatternCount, 2000);
+            setInterval(loadGraphPatternCount, 30000);
 
             // ─── KYC Hover Tooltip ───────────────────────────────────────────
             var _kycCache = {};
@@ -5806,6 +5841,107 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 st.textContent = "@keyframes kyc-pulse{0%,100%{opacity:1}50%{opacity:0.3}}";
                 document.head.appendChild(st);
             })();
+
+            // ─── Edge (Transaction) Hover Tooltip ────────────────────────────
+            var _edgeTooltipEl = null;
+
+            function _ensureEdgeTooltip() {
+                if (_edgeTooltipEl) return _edgeTooltipEl;
+                var el = document.createElement("div");
+                el.id = "edge-txn-tooltip";
+                el.style.cssText = [
+                    "position:fixed",
+                    "z-index:9999",
+                    "pointer-events:none",
+                    "background:linear-gradient(135deg,rgba(16,24,40,0.98),rgba(10,16,30,0.98))",
+                    "border:1px solid rgba(168,85,247,0.4)",
+                    "border-radius:10px",
+                    "padding:12px 14px",
+                    "min-width:200px",
+                    "max-width:280px",
+                    "box-shadow:0 8px 32px rgba(0,0,0,0.55),0 0 0 1px rgba(168,85,247,0.1)",
+                    "backdrop-filter:blur(12px)",
+                    "font-family:IBM Plex Mono,monospace",
+                    "display:none",
+                    "transition:opacity 0.15s"
+                ].join(";");
+                document.body.appendChild(el);
+                _edgeTooltipEl = el;
+                return el;
+            }
+
+            function positionEdgeTooltip(e) {
+                var el = _edgeTooltipEl;
+                if (!el || el.style.display === "none") return;
+                var mx = e.clientX, my = e.clientY;
+                var tw = el.offsetWidth, th = el.offsetHeight;
+                var vw = window.innerWidth, vh = window.innerHeight;
+                var left = mx + 16;
+                var top  = my - 10;
+                if (left + tw > vw - 8) left = mx - tw - 16;
+                if (top  + th > vh - 8) top  = vh - th - 8;
+                if (top < 8) top = 8;
+                el.style.left = left + "px";
+                el.style.top  = top  + "px";
+            }
+
+            function hideEdgeTooltip() {
+                var el = _edgeTooltipEl;
+                if (el) el.style.display = "none";
+            }
+
+            function showEdgeTooltip(linkData, srcNode, tgtNode, evt) {
+                var el = _ensureEdgeTooltip();
+                el.innerHTML = _edgeTooltipHTML(linkData, srcNode, tgtNode);
+                el.style.display = "block";
+                positionEdgeTooltip(evt);
+            }
+
+            function _edgeRow(label, value) {
+                if (!value && value !== 0) return '';
+                return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);">' +
+                    '<span style="color:#64748b;font-size:10px;white-space:nowrap;text-transform:uppercase;letter-spacing:0.05em;">' + label + '</span>' +
+                    '<span style="color:#e2e8f0;font-size:10px;text-align:right;font-family:IBM Plex Mono,monospace;">' + value + '</span>' +
+                    '</div>';
+            }
+
+            function _edgeTooltipHTML(l, src, tgt) {
+                var amt = l.amount != null ? parseFloat(l.amount) : null;
+                var amtStr = amt != null ? amt.toLocaleString('en', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—';
+                var cur = l.currency || 'USD';
+
+                // Format amount with colour based on size
+                var amtColor = '#e2e8f0';
+                if (amt != null) {
+                    if (amt >= 10000) amtColor = '#f87171';
+                    else if (amt >= 5000) amtColor = '#fb923c';
+                    else if (amt >= 1000) amtColor = '#fbbf24';
+                    else amtColor = '#34d399';
+                }
+
+                // Format timestamp
+                var ts = l.timestamp ? l.timestamp.replace('T', ' ').substring(0, 19) : null;
+
+                var srcId = src.id || src;
+                var tgtId = tgt.id || tgt;
+
+                return '<div style="margin-bottom:8px;">' +
+                    '<div style="font-size:9px;color:#a855f7;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;">Transaction</div>' +
+                    '<div style="text-align:center;margin-bottom:8px;">' +
+                    '<span style="font-size:20px;font-weight:700;color:' + amtColor + ';">' + amtStr + '</span>' +
+                    '<span style="font-size:11px;color:#64748b;margin-left:6px;">' + cur + '</span>' +
+                    '</div>' +
+                    '</div>' +
+                    '<div style="display:flex;align-items:center;gap:6px;padding:6px 8px;background:rgba(168,85,247,0.08);border-radius:6px;margin-bottom:8px;">' +
+                    '<span style="font-size:10px;color:#60a5fa;font-weight:600;max-width:85px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + srcId + '">' + srcId + '</span>' +
+                    '<span style="color:#a855f7;font-size:12px;">→</span>' +
+                    '<span style="font-size:10px;color:#60a5fa;font-weight:600;max-width:85px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + tgtId + '">' + tgtId + '</span>' +
+                    '</div>' +
+                    '<div style="display:flex;flex-direction:column;gap:0;">' +
+                    _edgeRow('TX ID', l.tx_id ? '<span title="' + l.tx_id + '">' + (l.tx_id.length > 20 ? l.tx_id.substring(0, 18) + '…' : l.tx_id) + '</span>' : null) +
+                    _edgeRow('Timestamp', ts) +
+                    '</div>';
+            }
         </script>
     </body>
 </html>

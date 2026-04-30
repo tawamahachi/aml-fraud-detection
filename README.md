@@ -1,5 +1,8 @@
 # AML Fraud Detection System
 
+netstat -ano | findstr :8000 | findstr LISTENING | ForEach-Object { taskkill /PID ($_ -split '\s+')[-1] /F }; python src/api/main.py
+
+
 A complete end-to-end Anti-Money Laundering (AML) fraud detection and compliance screening solution with real-time transaction monitoring, ML-based fraud detection, and sanctions screening.
 
 ## Features
