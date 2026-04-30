@@ -5365,6 +5365,12 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
             .graph-canvas-wrap{flex:1;background:var(--bg-card);border:1px solid var(--border-dim);border-radius:var(--radius-md);position:relative;min-height:0;overflow:hidden;}
             #graph-canvas-container{position:absolute;inset:0;top:44px;}
             .graph-profile-panel{width:290px;background:var(--bg-card);border:1px solid var(--border-dim);border-radius:var(--radius-md);overflow-y:auto;flex-shrink:0;}
+            .graph-alerts-panel{width:260px;background:var(--bg-card);border:1px solid var(--border-dim);border-radius:var(--radius-md);overflow-y:auto;flex-shrink:0;display:flex;flex-direction:column;}
+            .graph-alerts-header{padding:12px 14px 8px;border-bottom:1px solid var(--border-dim);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+            .graph-alert-item{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04);cursor:pointer;transition:background 0.15s;display:flex;flex-direction:column;gap:4px;}
+            .graph-alert-item:hover{background:rgba(45,212,191,0.06);}
+            .graph-alert-item.active{background:rgba(45,212,191,0.1);border-left:2px solid var(--cyan);}
+            .graph-severity-badge{display:inline-block;font-size:9px;font-weight:700;letter-spacing:0.06em;padding:1px 6px;border-radius:3px;text-transform:uppercase;}
             .graph-legend{display:flex;gap:12px;font-size:0.65rem;color:var(--text-muted);align-items:center;flex-wrap:wrap;}
             .graph-legend span{display:flex;align-items:center;gap:4px;}
             .gldot{width:8px;height:8px;border-radius:50%;display:inline-block;}
@@ -5570,7 +5576,7 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                     return '<div style="border-left:2px solid '+c+';padding:6px 10px;background:var(--bg-void);margin-top:5px;border-radius:0 2px 2px 0;font-size:0.72rem;"><span style="font-size:0.58rem;color:'+c+';font-weight:700;text-transform:uppercase;">'+p.severity+'</span><span style="color:var(--text-primary);margin-left:6px;">'+lb+'</span></div>';
                 }).join("");
 
-                panel.innerHTML =
+                var html =
                     '<div style="padding:14px 16px;border-bottom:1px solid var(--border-dim);">'
                     +'<div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Account Risk Profile</div>'
                     +'<div style="font-size:1rem;font-weight:700;color:var(--magenta);font-family:var(--font-mono);">'+aid+'</div></div>'
@@ -5585,14 +5591,19 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                     +'<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">Shared Devices</span><span>'+(gf.shared_device_accounts||0)+'</span></div>'
                     +'<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">Shared IPs</span><span>'+(gf.shared_ip_accounts||0)+'</span></div>'
                     +'<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">Chain Depth</span><span>'+(gf.max_chain_depth||0)+'</span></div>'
-                    +'<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">24h Volume</span><span>$'+(gf.total_volume_24h||0).toLocaleString("en",{maximumFractionDigits:0})+'</span></div>'
-                    +'<div style="margin-top:4px;">'+flag(gf.has_cycle,"Cycle Detected")+'</div>'
-                    +'<div>'+flag(gf.rapid_fan_in,"Rapid Fan-In")+'</div>'
+                    +'<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">24h Volume</span><span>$'+(gf.total_volume_24h||0).toLocaleString('en',{maximumFractionDigits:0})+'</span></div>'
+                    +'<div style="margin-top:4px;">'+flag(gf.has_cycle,'Cycle Detected')+'</div>'
+                    +'<div>'+flag(gf.rapid_fan_in,'Rapid Fan-In')+'</div>'
                     +'</div></div>'
                     +'<div style="padding:14px 16px;">'
                     +'<div style="font-size:0.68rem;color:var(--cyan);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Active Patterns</div>'
                     +(pats || '<div style="font-size:0.75rem;color:var(--text-muted);">No patterns detected</div>')
                     +'</div>';
+
+                panel.innerHTML = html;
+                // Also mirror into the left-panel scores view if in scores mode
+                var sv = document.getElementById('graph-alerts-scores-view');
+                if (sv && _graphAlertsPanelMode === 'scores') sv.innerHTML = html;
             }
 
             async function renderGraphRiskProfileFromFetch(aid) {
@@ -5660,6 +5671,26 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 profile.id = "graph-risk-profile";
                 profile.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:200px;color:var(--text-ghost);font-size:0.75rem;letter-spacing:.5px;padding:20px;text-align:center;">Select an account to view<br>its risk profile</div>';
 
+                // Left alerts panel
+                var alertsPanel = document.createElement("div");
+                alertsPanel.className = "graph-alerts-panel";
+                alertsPanel.id = "graph-alerts-panel";
+                alertsPanel.innerHTML = [
+                    '<div class="graph-alerts-header">',
+                    '  <span style="font-size:0.65rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--cyan);">Graph Alerts</span>',
+                    '  <button id="graph-alerts-back-btn" onclick="switchGraphPanelToAlerts()" style="display:none;font-size:0.62rem;padding:2px 8px;background:rgba(45,212,191,0.1);color:var(--cyan);border:1px solid var(--cyan);border-radius:4px;cursor:pointer;font-family:var(--font-mono);">\u2190 Alerts</button>',
+                    '</div>',
+                    // LIST VIEW
+                    '<div id="graph-alerts-list" style="flex:1;overflow-y:auto;padding:6px 0;">',
+                    '  <div style="padding:20px 14px;font-size:0.72rem;color:var(--text-ghost);text-align:center;">Loading alerts\u2026</div>',
+                    '</div>',
+                    // SCORES VIEW (hidden until alert clicked)
+                    '<div id="graph-alerts-scores-view" style="display:none;flex:1;overflow-y:auto;">',
+                    '  <div style="padding:20px 14px;font-size:0.72rem;color:var(--text-ghost);text-align:center;">Loading scores\u2026</div>',
+                    '</div>'
+                ].join('');
+
+                shell.appendChild(alertsPanel);
                 shell.appendChild(canvasWrap);
                 shell.appendChild(profile);
                 div.appendChild(controls);
@@ -5667,9 +5698,144 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 main.appendChild(div);
             })();
 
-            // Load graph pattern count on startup and refresh periodically
-            setTimeout(loadGraphPatternCount, 2000);
-            setInterval(loadGraphPatternCount, 30000);
+            // ─── Graph Alerts Panel Logic ─────────────────────────────────────
+            var _graphAlerts = [];
+            var _graphAlertsPanelMode = 'list'; // 'list' | 'scores'
+
+            function _severityStyle(sev) {
+                var map = {
+                    critical: {bg:'rgba(248,113,113,0.18)', color:'#f87171'},
+                    high:     {bg:'rgba(251,146,60,0.18)',  color:'#fb923c'},
+                    medium:   {bg:'rgba(251,191,36,0.18)',  color:'#fbbf24'},
+                    low:      {bg:'rgba(52,211,153,0.18)',  color:'#34d399'},
+                };
+                return map[sev] || map.low;
+            }
+
+            function _patternIcon(pattern) {
+                var icons = {
+                    'CYCLE_DETECTED':  '↻',
+                    'RAPID_FAN_IN':    '⬡',
+                    'HIGH_DEGREE':     '⬡',
+                    'SMURFING':        '◈',
+                    'LAYERING':        '≡',
+                    'ROUND_TRIP':      '⟲',
+                };
+                return icons[pattern] || '⚠';
+            }
+
+            async function loadGraphAlertsList() {
+                var listEl = document.getElementById('graph-alerts-list');
+                if (!listEl) return;
+                try {
+                    var tok = sessionStorage.getItem('aml_access_token') || localStorage.getItem('aml_token');
+                    if (!tok) {
+                        listEl.innerHTML = '<div style="padding:20px 14px;font-size:0.72rem;color:var(--text-ghost);text-align:center;">Sign in to view alerts</div>';
+                        return;
+                    }
+                    var url = API+'/graph/patterns?page=1&page_size=50';
+                    if (_graphPatternFirstLoad) { url += '&refresh=true'; _graphPatternFirstLoad = false; }
+                    var res = await fetch(url, {headers:{Authorization:'Bearer '+tok}});
+                    if (res.status === 503) {
+                        listEl.innerHTML = '<div style="padding:20px 14px;font-size:0.72rem;color:var(--orange);text-align:center;">⚠ Neo4j offline</div>';
+                        return;
+                    }
+                    if (!res.ok) { listEl.innerHTML = '<div style="padding:20px 14px;font-size:0.72rem;color:var(--text-ghost);text-align:center;">Failed to load</div>'; return; }
+                    var d = await res.json();
+                    _graphAlerts = d.results || [];
+
+                    // Update stat card too
+                    var statEl = document.getElementById('stat-graph-alerts');
+                    var badge = document.getElementById('graph-alert-badge');
+                    var sub   = document.getElementById('stat-graph-sub');
+                    if (statEl) statEl.textContent = d.total;
+                    if (badge && d.total > 0) badge.textContent = '('+d.total+')';
+                    if (sub) sub.textContent = d.total === 1 ? 'active pattern' : 'active patterns';
+
+                    renderGraphAlertsList();
+                } catch(e) {
+                    console.log('[Graph] Alerts list error:', e);
+                    var listEl2 = document.getElementById('graph-alerts-list');
+                    if (listEl2) listEl2.innerHTML = '<div style="padding:20px 14px;font-size:0.72rem;color:var(--text-ghost);text-align:center;">Error loading alerts</div>';
+                }
+            }
+
+            function renderGraphAlertsList() {
+                var listEl = document.getElementById('graph-alerts-list');
+                if (!listEl) return;
+                if (!_graphAlerts.length) {
+                    listEl.innerHTML = '<div style="padding:20px 14px;font-size:0.72rem;color:var(--text-ghost);text-align:center;line-height:1.6;">No active graph<br>patterns detected</div>';
+                    return;
+                }
+                var html = '';
+                _graphAlerts.forEach(function(item, i) {
+                    var sty = _severityStyle(item.severity);
+                    var icon = _patternIcon(item.pattern);
+                    var pattern = (item.pattern || 'Unknown').replace(/_/g,' ');
+                    html += '<div class="graph-alert-item" id="gai-'+i+'" onclick="onGraphAlertClick('+i+')">';
+                    html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">';
+                    html += '<span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--cyan);font-weight:600;">'+item.account_id+'</span>';
+                    html += '<span class="graph-severity-badge" style="background:'+sty.bg+';color:'+sty.color+';">'+item.severity+'</span>';
+                    html += '</div>';
+                    html += '<div style="font-size:0.65rem;color:var(--text-muted);display:flex;align-items:center;gap:5px;">';
+                    html += '<span style="color:'+sty.color+'">'+icon+'</span> '+pattern;
+                    html += '</div>';
+                    html += '</div>';
+                });
+                listEl.innerHTML = html;
+            }
+
+            function onGraphAlertClick(idx) {
+                var item = _graphAlerts[idx];
+                if (!item) return;
+
+                // Highlight selected row
+                document.querySelectorAll('.graph-alert-item').forEach(function(el){ el.classList.remove('active'); });
+                var row = document.getElementById('gai-'+idx);
+                if (row) row.classList.add('active');
+
+                // Set search box value
+                var inp = document.getElementById('graph-account-search');
+                if (inp) inp.value = item.account_id;
+
+                // Switch panel to scores mode
+                switchGraphPanelToScores();
+
+                // Load the graph
+                fetchAndRenderGraph(item.account_id);
+            }
+
+            function switchGraphPanelToScores() {
+                _graphAlertsPanelMode = 'scores';
+                var listEl  = document.getElementById('graph-alerts-list');
+                var scoresEl = document.getElementById('graph-alerts-scores-view');
+                var backBtn  = document.getElementById('graph-alerts-back-btn');
+                if (backBtn)  backBtn.style.display  = 'block';
+                if (listEl)   listEl.style.display   = 'none';
+                if (scoresEl) scoresEl.style.display  = '';
+            }
+
+            function switchGraphPanelToAlerts() {
+                _graphAlertsPanelMode = 'list';
+                var listEl   = document.getElementById('graph-alerts-list');
+                var scoresEl = document.getElementById('graph-alerts-scores-view');
+                var backBtn  = document.getElementById('graph-alerts-back-btn');
+                if (backBtn)  backBtn.style.display  = 'none';
+                if (listEl)   listEl.style.display   = '';
+                if (scoresEl) scoresEl.style.display  = 'none';
+                // Deselect rows
+                document.querySelectorAll('.graph-alert-item').forEach(function(el){ el.classList.remove('active'); });
+            }
+
+            // Load alerts panel + stat card on startup and refresh every 60s
+            setTimeout(loadGraphAlertsList, 2000);
+            setInterval(loadGraphAlertsList, 60000);
+
+            // Reload alerts when user clicks Graph Network tab
+            (function(){
+                var tabBtn = document.querySelector('[data-tab="graph"]') || document.querySelector('.nav-item[onclick*="graph"]');
+                if (tabBtn) tabBtn.addEventListener('click', function(){ setTimeout(loadGraphAlertsList, 300); });
+            })();
 
             // ─── KYC Hover Tooltip ───────────────────────────────────────────
             var _kycCache = {};
