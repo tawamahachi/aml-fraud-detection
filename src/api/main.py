@@ -1646,6 +1646,150 @@ async def serve_design_file(design_file: str):
 # GRAPH NETWORK ENDPOINTS
 # =============================================================================
 
+
+@app.post(
+    "/api/v1/graph/freeze/{account_id}",
+    tags=["Graph Network"],
+    summary="Freeze an account — place indefinite cooldown + create a CRITICAL alert",
+)
+async def freeze_account(
+    account_id: str,
+    reason: str = "Graph pattern — manual freeze",
+    request: Request = None,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_role(*Roles.INVESTIGATORS)),
+):
+    """
+    Places an indefinite cooldown on the account (blocking future rule-based
+    approvals) and raises a CRITICAL alert tagged as ACCOUNT_FROZEN so the
+    action is visible across the whole system.
+    Requires INVESTIGATOR role or above.
+    """
+    now = datetime.utcnow()
+    reviewed_by = current_user.user_id
+
+    # Deactivate any existing cooldowns first
+    db.query(CustomerCooldown).filter(
+        CustomerCooldown.customer_id == account_id,
+        CustomerCooldown.is_active == True,
+    ).update({"is_active": False})
+
+    # Create a long-lived (365-day) freeze cooldown
+    freeze = CustomerCooldown(
+        customer_id=account_id,
+        expires_at=now + timedelta(days=365),
+        reason=f"FROZEN — {reason}",
+        reviewed_by=reviewed_by,
+        is_active=True,
+    )
+    db.add(freeze)
+
+    # Update customer risk_reasons to record the freeze
+    customer = db.query(Customer).filter(Customer.customer_id == account_id).first()
+    if customer:
+        reasons = list(customer.risk_reasons or [])
+        if "account_frozen" not in reasons:
+            reasons.append("account_frozen")
+        customer.risk_reasons = reasons
+        customer.risk_rating = "critical"
+
+    # Create a visible alert
+    alert = Alert(
+        alert_id=f"ALT-FREEZE-{uuid.uuid4().hex[:8].upper()}",
+        transaction_id=None,
+        alert_type="ACCOUNT_FROZEN",
+        risk_level="CRITICAL",
+        title=f"Account Frozen — {account_id}",
+        description=f"Account {account_id} was manually frozen by {reviewed_by}. Reason: {reason}",
+        status="OPEN",
+        created_at=now,
+    )
+    db.add(alert)
+
+    write_audit_log(
+        db, actor=current_user, action="ACCOUNT_FROZEN",
+        target_type="Customer", target_id=account_id, request=request,
+        details={"reason": reason},
+    )
+    db.commit()
+
+    return {
+        "status": "frozen",
+        "account_id": account_id,
+        "frozen_by": reviewed_by,
+        "expires_at": freeze.expires_at.isoformat(),
+        "alert_id": alert.alert_id,
+        "message": f"Account {account_id} has been frozen. All future rule-based approvals are blocked.",
+    }
+
+
+@app.post(
+    "/api/v1/graph/watchlist/{account_id}",
+    tags=["Graph Network"],
+    summary="Add an account to the internal AML watchlist and create a HIGH alert",
+)
+async def add_to_watchlist(
+    account_id: str,
+    reason: str = "Graph pattern — watchlist addition",
+    request: Request = None,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_role(*Roles.INVESTIGATORS)),
+):
+    """
+    Tags a customer account for enhanced monitoring (watchlist) and raises a
+    HIGH alert.  Unlike a freeze, the account can still transact but every
+    transaction will be flagged for human review.
+    Requires INVESTIGATOR role or above.
+    """
+    now = datetime.utcnow()
+    reviewed_by = current_user.user_id
+
+    customer = db.query(Customer).filter(Customer.customer_id == account_id).first()
+    if customer:
+        reasons = list(customer.risk_reasons or [])
+        if "aml_watchlist" not in reasons:
+            reasons.append("aml_watchlist")
+        customer.risk_reasons = reasons
+        if customer.risk_rating in (None, "low"):
+            customer.risk_rating = "high"
+    else:
+        # Create a stub customer record so the watchlist flag is persisted
+        customer = Customer(
+            customer_id=account_id,
+            risk_rating="high",
+            risk_reasons=["aml_watchlist"],
+            kyc_status="in_review",
+        )
+        db.add(customer)
+
+    alert = Alert(
+        alert_id=f"ALT-WL-{uuid.uuid4().hex[:8].upper()}",
+        transaction_id=None,
+        alert_type="WATCHLIST_ADDED",
+        risk_level="HIGH",
+        title=f"Watchlist — {account_id}",
+        description=f"Account {account_id} added to AML internal watchlist by {reviewed_by}. Reason: {reason}",
+        status="OPEN",
+        created_at=now,
+    )
+    db.add(alert)
+
+    write_audit_log(
+        db, actor=current_user, action="WATCHLIST_ADDED",
+        target_type="Customer", target_id=account_id, request=request,
+        details={"reason": reason},
+    )
+    db.commit()
+
+    return {
+        "status": "watchlisted",
+        "account_id": account_id,
+        "added_by": reviewed_by,
+        "alert_id": alert.alert_id,
+        "message": f"Account {account_id} added to internal AML watchlist.",
+    }
+
+
 @app.post(
     "/api/v1/graph/backfill",
     tags=["Graph Network"],

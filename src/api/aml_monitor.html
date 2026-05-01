@@ -5728,6 +5728,10 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
 
                 var nm = {};
                 nodes.forEach(function(n){ nm[n.id]=n; n.x=W/2+(Math.random()-.5)*280; n.y=H/2+(Math.random()-.5)*280; });
+                // Expose for simulation pulse animation
+                window._graphNodeMap = nm;
+                window._graphSvgG = g;
+                window._graphSvgEl = svg;
 
                 // Build map: accountId -> highest-priority pattern color
                 // Priority: round_tripping > layering_chain > smurfing > cycle_detected > rapid_fan_in
@@ -5751,6 +5755,8 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                     });
                     if (topKey) accountPatternMap[focusId] = topKey;
                 }
+                // Expose for simulation filtering
+                window._graphAccountPatternMap = accountPatternMap;
 
                 // Determine edge color from source/target pattern membership
                 function edgePatternKey(srcId, tgtId) {
@@ -5904,6 +5910,8 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                     nodes.forEach(function(n){
                         if(n._c){ n._c.setAttribute("cx",n.x); n._c.setAttribute("cy",n.y); }
                         if(n._l){ n._l.setAttribute("x",n.x);  n._l.setAttribute("y",n.y);  }
+                        // Keep status badge (🔒/👁) floating above the node
+                        if(n._statusBadge){ n._statusBadge.setAttribute("x",n.x); n._statusBadge.setAttribute("y",n.y-18); }
                     });
                     les.forEach(function(el){
                         if(el._s&&el._t){
@@ -6157,10 +6165,15 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 div.id = "tab-graph";
 
                 var controls = document.createElement("div");
-                controls.style.cssText = "display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:2px 0 6px;";
-                controls.innerHTML = `<input type="text" id="graph-account-search" placeholder="Enter account ID\u2026" class="search-input" style="width:220px;" onkeydown="if(event.key==='Enter')fetchAndRenderGraph(this.value.trim())"/>`
+                controls.style.cssText = "display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:2px 0 2px;";
+                controls.innerHTML = `<input type="text" id="graph-account-search" placeholder="Enter account ID\u2026" class="search-input" style="width:200px;" onkeydown="if(event.key==='Enter')fetchAndRenderGraph(this.value.trim())"/>`
                     +`<button class="pill-btn" onclick="fetchAndRenderGraph(document.getElementById('graph-account-search').value.trim())">Load Graph</button>`
-                    +`<div style="display:flex;align-items:center;gap:6px;font-size:0.72rem;color:var(--text-muted);">Depth: <input type="range" id="graph-depth-slider" min="1" max="4" value="2" style="width:70px;accent-color:var(--cyan);" oninput="document.getElementById('graph-depth-val').textContent=this.value"/><span id="graph-depth-val">2</span></div>`
+                    +`<div style="display:flex;align-items:center;gap:6px;font-size:0.72rem;color:var(--text-muted);">Depth: <input type="range" id="graph-depth-slider" min="1" max="4" value="2" style="width:60px;accent-color:var(--cyan);" oninput="document.getElementById('graph-depth-val').textContent=this.value"/><span id="graph-depth-val">2</span></div>`
+                    +`<div style="width:1px;height:20px;background:var(--border-dim);margin:0 2px;"></div>`
+                    +`<button id="btn-graph-freeze" class="pill-btn" style="border-color:var(--red);color:var(--red);" onclick="graphActionFreeze()" title="Freeze account — block future approvals">🔒 Freeze</button>`
+                    +`<button id="btn-graph-watchlist" class="pill-btn" style="border-color:var(--orange);color:var(--orange);" onclick="graphActionWatchlist()" title="Add account to AML watchlist">👁 Watchlist</button>`
+                    +`<button id="btn-graph-simulate" class="pill-btn" style="border-color:var(--magenta);color:var(--magenta);" onclick="graphActionSimulate()" title="Replay detected pattern in chronological order">▶ Simulate</button>`
+                    +`<button id="btn-graph-highlight" class="pill-btn" style="border-color:var(--yellow);color:var(--yellow);" onclick="graphActionHighlight()" title="Highlight nodes/edges involved in detected patterns">⬡ Highlight</button>`
                     +`<span id="graph-status" style="font-size:0.72rem;color:var(--text-muted);margin-left:auto;"></span>`
                     +`<div class="graph-legend"><span><span class="gldot" style="background:#2dd4bf;box-shadow:0 0 4px #2dd4bf80;"></span>Focus</span><span><span class="gldot" style="background:#60a5fa;"></span>Account</span><span><span class="gldot" style="background:#a855f7;"></span>Device</span><span><span class="gldot" style="background:#34d399;"></span>IP</span></div>`;
 
@@ -6314,7 +6327,577 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 if (tabBtn) tabBtn.addEventListener('click', function(){ setTimeout(loadGraphAlertsList, 300); });
             })();
 
+            // ─── Graph Action Button: state ───────────────────────────────────
+            var _graphHighlightActive = false;
+            var _graphHighlightNodes  = [];  // node ids in pattern
+            var _graphHighlightEdges  = [];  // {src, tgt} pairs in pattern
+            var _graphSimPlaying      = false;
+
+            function _graphCurrentAccountId() {
+                var el = document.getElementById('graph-account-search');
+                return el ? el.value.trim() : '';
+            }
+
+            function _graphTok() {
+                return sessionStorage.getItem('aml_access_token') || localStorage.getItem('aml_token') || '';
+            }
+
+            function _graphAuthHeaders() {
+                var t = _graphTok();
+                return t ? {Authorization:'Bearer '+t, 'Content-Type':'application/json'} : {'Content-Type':'application/json'};
+            }
+
+            // ─── Shared toast helper ──────────────────────────────────────────
+            function _graphToast(msg, type) {
+                // reuse existing toast system if available
+                if (typeof showToast === 'function') { showToast(msg, type); return; }
+                var el = document.createElement('div');
+                el.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:99999;'
+                    +'padding:12px 20px;border-radius:8px;font-size:0.78rem;font-family:IBM Plex Mono,monospace;'
+                    +'border:1px solid;max-width:360px;animation:slideUp 0.3s ease;'
+                    +(type==='error'
+                        ? 'background:#1a0a0f;border-color:#f43f5e;color:#f43f5e;'
+                        : type==='warning'
+                            ? 'background:#1a1005;border-color:#fb923c;color:#fb923c;'
+                            : 'background:#0a1a18;border-color:#2dd4bf;color:#2dd4bf;');
+                el.textContent = msg;
+                document.body.appendChild(el);
+                setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 4000);
+            }
+
+            // ─── FREEZE ACCOUNT ───────────────────────────────────────────────
+            // Client-side registries — persist across the page session
+            window._graphFrozenAccounts    = window._graphFrozenAccounts    || new Set();
+            window._graphWatchlistAccounts = window._graphWatchlistAccounts || new Set();
+
+            async function graphActionFreeze() {
+                var aid = _graphCurrentAccountId();
+                if (!aid) { _graphToast('Load a graph first — enter an account ID', 'warning'); return; }
+                var reason = prompt(
+                    'Freeze account: ' + aid + '\n\nEnter freeze reason (required):',
+                    'Suspicious graph pattern detected — manual freeze'
+                );
+                if (reason === null) return; // user cancelled
+                if (!reason.trim()) { _graphToast('A reason is required to freeze an account', 'error'); return; }
+
+                var btn = document.getElementById('btn-graph-freeze');
+                if (btn) { btn.disabled = true; btn.textContent = '🔒 Freezing…'; }
+                try {
+                    var res = await fetch(
+                        '/api/v1/graph/freeze/' + encodeURIComponent(aid) + '?reason=' + encodeURIComponent(reason),
+                        {method:'POST', headers:_graphAuthHeaders()}
+                    );
+                    var data = await res.json();
+                    if (!res.ok) throw new Error(data.detail || data.message || 'Freeze failed');
+                    window._graphFrozenAccounts.add(aid);
+                    _graphToast('🔒 Account ' + aid + ' has been frozen. Alert ' + data.alert_id + ' created.', 'success');
+                    _graphMarkNodeFrozen(aid);
+                } catch(e) {
+                    _graphToast('Freeze failed: ' + e.message, 'error');
+                } finally {
+                    if (btn) { btn.disabled = false; btn.textContent = '🔒 Freeze'; }
+                }
+            }
+
+            function _graphMarkNodeFrozen(aid) {
+                var g  = window._graphSvgG;
+                var nm = window._graphNodeMap;
+                var c  = document.getElementById('graph-canvas-container');
+                if (!c) return;
+
+                // Colour the focus circle red + glow
+                c.querySelectorAll('circle').forEach(function(circle) {
+                    var r = parseFloat(circle.getAttribute('r') || 0);
+                    if (r >= 13) {
+                        circle.setAttribute('stroke', '#f43f5e');
+                        circle.setAttribute('fill', 'rgba(244,63,94,0.18)');
+                        circle.style.filter = 'drop-shadow(0 0 10px rgba(244,63,94,0.8))';
+                    }
+                });
+
+                // Stamp 🔒 badge above the focus node on the SVG
+                if (g && nm && nm[aid]) {
+                    var n = nm[aid];
+                    // Remove any existing status badge for this account
+                    var old = g.querySelector('[data-status-badge="'+aid+'"]');
+                    if (old) old.parentNode.removeChild(old);
+
+                    var badge = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    badge.textContent = '🔒';
+                    badge.setAttribute('x', n.x);
+                    badge.setAttribute('y', n.y - 18);
+                    badge.setAttribute('text-anchor', 'middle');
+                    badge.setAttribute('font-size', '14');
+                    badge.setAttribute('data-status-badge', aid);
+                    badge.style.pointerEvents = 'none';
+                    badge.style.filter = 'drop-shadow(0 0 4px rgba(244,63,94,0.9))';
+                    g.appendChild(badge);
+
+                    // Keep badge following the node during force simulation
+                    n._statusBadge = badge;
+                }
+            }
+
+            // ─── WATCHLIST ────────────────────────────────────────────────────
+            async function graphActionWatchlist() {
+                var aid = _graphCurrentAccountId();
+                if (!aid) { _graphToast('Load a graph first — enter an account ID', 'warning'); return; }
+                var reason = prompt(
+                    'Add to AML Watchlist: ' + aid + '\n\nEnter monitoring reason (required):',
+                    'Graph pattern indicator — enhanced monitoring required'
+                );
+                if (reason === null) return;
+                if (!reason.trim()) { _graphToast('A reason is required to add to watchlist', 'error'); return; }
+
+                var btn = document.getElementById('btn-graph-watchlist');
+                if (btn) { btn.disabled = true; btn.textContent = '👁 Adding…'; }
+                try {
+                    var res = await fetch(
+                        '/api/v1/graph/watchlist/' + encodeURIComponent(aid) + '?reason=' + encodeURIComponent(reason),
+                        {method:'POST', headers:_graphAuthHeaders()}
+                    );
+                    var data = await res.json();
+                    if (!res.ok) throw new Error(data.detail || data.message || 'Watchlist failed');
+                    window._graphWatchlistAccounts.add(aid);
+                    _graphToast('👁 ' + aid + ' added to AML watchlist. Alert ' + data.alert_id + ' created.', 'success');
+                    _graphMarkNodeWatchlist(aid);
+                } catch(e) {
+                    _graphToast('Watchlist failed: ' + e.message, 'error');
+                } finally {
+                    if (btn) { btn.disabled = false; btn.textContent = '👁 Watchlist'; }
+                }
+            }
+
+            function _graphMarkNodeWatchlist(aid) {
+                var g  = window._graphSvgG;
+                var nm = window._graphNodeMap;
+                var c  = document.getElementById('graph-canvas-container');
+                if (!c) return;
+
+                // Colour the focus circle orange + glow
+                c.querySelectorAll('circle').forEach(function(circle) {
+                    var r = parseFloat(circle.getAttribute('r') || 0);
+                    if (r >= 13) {
+                        circle.setAttribute('stroke', '#fb923c');
+                        circle.setAttribute('fill', 'rgba(251,146,60,0.15)');
+                        circle.style.filter = 'drop-shadow(0 0 8px rgba(251,146,60,0.7))';
+                    }
+                });
+
+                // Stamp 👁 badge above the focus node on the SVG
+                if (g && nm && nm[aid]) {
+                    var n = nm[aid];
+                    var old = g.querySelector('[data-status-badge="'+aid+'"]');
+                    if (old) old.parentNode.removeChild(old);
+
+                    var badge = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    badge.textContent = '👁';
+                    badge.setAttribute('x', n.x);
+                    badge.setAttribute('y', n.y - 18);
+                    badge.setAttribute('text-anchor', 'middle');
+                    badge.setAttribute('font-size', '14');
+                    badge.setAttribute('data-status-badge', aid);
+                    badge.style.pointerEvents = 'none';
+                    badge.style.filter = 'drop-shadow(0 0 4px rgba(251,146,60,0.85))';
+                    g.appendChild(badge);
+
+                    n._statusBadge = badge;
+                }
+            }
+
+            // ─── PATTERN SIMULATION ───────────────────────────────────────────
+            var _simModal = null;
+
+            function graphActionSimulate() {
+                var aid = _graphCurrentAccountId();
+                if (!aid) { _graphToast('Load a graph first — enter an account ID', 'warning'); return; }
+                var links    = window._lastSubgraphLinks || [];
+                var riskData = window._lastRiskData || {};
+                var patterns = riskData.graph_patterns || [];
+
+                if (links.length === 0) { _graphToast('No transaction edges to simulate', 'warning'); return; }
+                if (patterns.length === 0) { _graphToast('No patterns detected for this account', 'warning'); return; }
+
+                // ── Filter to ONLY pattern-involved edges ──────────────────────
+                // accountPatternMap tells us which account IDs carry a pattern.
+                // We only animate edges where BOTH endpoints are pattern accounts,
+                // so random neighbour transactions are excluded.
+                var pm = window._graphAccountPatternMap || {};
+                var patternAccountIds = Object.keys(pm);
+
+                var sentLinks = links.filter(function(l) {
+                    if (l.type !== 'SENT') return false;
+                    var src = l.source && l.source.id ? l.source.id : l.source;
+                    var tgt = l.target && l.target.id ? l.target.id : l.target;
+                    // Strict: both endpoints must be pattern accounts
+                    return (pm[src] !== undefined) && (pm[tgt] !== undefined);
+                });
+
+                // Fallback: if strict filter yields nothing (sparse graph / pure-focus pattern),
+                // relax to at least one endpoint being the focus account in the pattern map
+                if (sentLinks.length === 0 && pm[aid] !== undefined) {
+                    sentLinks = links.filter(function(l) {
+                        if (l.type !== 'SENT') return false;
+                        var src = l.source && l.source.id ? l.source.id : l.source;
+                        var tgt = l.target && l.target.id ? l.target.id : l.target;
+                        return src === aid || tgt === aid;
+                    });
+                }
+
+                if (sentLinks.length === 0) {
+                    _graphToast('No pattern-specific transactions to simulate', 'warning');
+                    return;
+                }
+
+                // Sort by timestamp (chronological order of the pattern)
+                sentLinks.sort(function(a, b) {
+                    var ta = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+                    var tb = b.timestamp ? new Date(b.timestamp).getTime() : 0;
+                    return ta - tb;
+                });
+
+                _graphToast('Simulating ' + sentLinks.length + ' pattern transaction' + (sentLinks.length > 1 ? 's' : '') + ' — filtered from ' + links.filter(function(l){return l.type==='SENT';}).length + ' total edges', 'info');
+                _showSimModal(aid, patterns, sentLinks);
+            }
+
+            // ── Animated pulse traveling along an SVG edge ────────────────
+            function _animateTransactionPulse(srcId, tgtId, color, duration) {
+                var nm  = window._graphNodeMap;
+                var g   = window._graphSvgG;
+                if (!nm || !g) return;
+                var src = nm[srcId], tgt = nm[tgtId];
+                if (!src || !tgt) return;
+                duration = duration || 900;
+                color    = color   || '#2dd4bf';
+
+                // Traveling glow circle
+                var dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
+                dot.setAttribute('r','7');
+                dot.setAttribute('fill', color);
+                dot.style.filter = 'drop-shadow(0 0 8px '+color+')';
+                dot.style.pointerEvents = 'none';
+                g.appendChild(dot);
+
+                // Trailing glow ring
+                var ring = document.createElementNS('http://www.w3.org/2000/svg','circle');
+                ring.setAttribute('r','12');
+                ring.setAttribute('fill','none');
+                ring.setAttribute('stroke', color);
+                ring.setAttribute('stroke-width','1.5');
+                ring.setAttribute('opacity','0.5');
+                ring.style.pointerEvents = 'none';
+                g.appendChild(ring);
+
+                var start = null;
+                function step(ts) {
+                    if (!start) start = ts;
+                    var p = Math.min((ts - start) / duration, 1);
+                    // ease-in-out cubic
+                    var t = p < 0.5 ? 4*p*p*p : 1-Math.pow(-2*p+2,3)/2;
+                    var x = src.x + (tgt.x - src.x) * t;
+                    var y = src.y + (tgt.y - src.y) * t;
+                    dot.setAttribute('cx', x); dot.setAttribute('cy', y);
+                    dot.setAttribute('r', String(7 - 3*(p > 0.75 ? (p-0.75)/0.25 : 0)));
+                    // ring lags slightly behind
+                    var pt = Math.max(0, p - 0.12);
+                    var te = pt < 0.5 ? 4*pt*pt*pt : 1-Math.pow(-2*pt+2,3)/2;
+                    ring.setAttribute('cx', src.x + (tgt.x-src.x)*te);
+                    ring.setAttribute('cy', src.y + (tgt.y-src.y)*te);
+                    ring.setAttribute('opacity', String(0.5 * (1 - p)));
+                    if (p < 1) { requestAnimationFrame(step); }
+                    else { try{g.removeChild(dot);}catch(e){} try{g.removeChild(ring);}catch(e){} }
+                }
+                requestAnimationFrame(step);
+
+                // Also flash the destination node
+                var dstNode = nm[tgtId];
+                if (dstNode && dstNode._c) {
+                    var origFilter = dstNode._c.style.filter;
+                    dstNode._c.style.filter = 'drop-shadow(0 0 14px '+color+')';
+                    setTimeout(function(){ dstNode._c.style.filter = origFilter; }, 600);
+                }
+            }
+
+            function _showSimModal(aid, patterns, steps) {
+                if (_simModal && _simModal.parentNode) _simModal.parentNode.removeChild(_simModal);
+
+                // ── Theme-aware compact HUD anchored to bottom of canvas ──────
+                var isLight = document.body.classList.contains('light-mode');
+                var TH = {
+                    bgGrad:    isLight
+                        ? 'linear-gradient(to top,rgba(241,245,249,0.98) 0%,rgba(241,245,249,0.93) 75%,transparent 100%)'
+                        : 'linear-gradient(to top,rgba(6,9,15,0.97) 0%,rgba(6,9,15,0.88) 80%,transparent 100%)',
+                    cardBg:    isLight ? 'rgba(0,0,0,0.04)'             : 'rgba(255,255,255,0.04)',
+                    cardBor:   isLight ? '1px solid rgba(0,0,0,0.09)'   : '1px solid rgba(255,255,255,0.07)',
+                    btnBg:     isLight ? 'rgba(0,0,0,0.06)'             : 'rgba(255,255,255,0.06)',
+                    btnBor:    isLight ? '1px solid rgba(0,0,0,0.12)'   : '1px solid rgba(255,255,255,0.10)',
+                    btnColor:  isLight ? '#374151'                       : '#94a3b8',
+                    closeBg:   isLight ? 'rgba(0,0,0,0.05)'             : 'rgba(255,255,255,0.06)',
+                    closeBor:  isLight ? '1px solid rgba(0,0,0,0.12)'   : '1px solid rgba(255,255,255,0.12)',
+                    closeClr:  isLight ? '#6b7280'                       : '#94a3b8',
+                    labelClr:  isLight ? '#6b7280'                       : '#6b7280',
+                    ctrClr:    isLight ? '#6b7280'                       : '#6b7280',
+                    progBg:    isLight ? 'rgba(0,0,0,0.08)'             : 'rgba(255,255,255,0.06)',
+                    sepClr:    isLight ? '#9ca3af'                       : '#4b5563',
+                    acctClr:   isLight ? '#0d9488'                       : '#2dd4bf',
+                    hintClr:   isLight ? '#9ca3af'                       : '#4b5563',
+                };
+
+                var canvasWrap = document.querySelector('.graph-canvas-wrap');
+                if (!canvasWrap) return;
+
+                var overlay = document.createElement('div');
+                overlay.id = 'sim-modal-overlay';
+                overlay.style.cssText = 'position:absolute;bottom:0;left:0;right:0;z-index:1200;'
+                    +'background:'+TH.bgGrad+';padding:14px 18px 16px;pointer-events:auto;';
+
+                var box = document.createElement('div');
+                box.style.cssText = 'display:flex;flex-direction:column;gap:10px;';
+
+                // header row
+                var patLabels = patterns.map(function(p){
+                    var lb = {round_tripping:'Round-Tripping',smurfing:'Smurfing',layering_chain:'Layering Chain'}[p.pattern]||p.pattern;
+                    var col = p.severity==='critical'?'#f43f5e':p.severity==='high'?'#fb923c':'#d97706';
+                    return '<span style="color:'+col+';font-weight:700;font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;">'+lb+'</span>';
+                }).join('<span style="color:'+TH.sepClr+';margin:0 6px;">·</span>');
+
+                var hdr = document.createElement('div');
+                hdr.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;';
+                hdr.innerHTML = '<div style="display:flex;align-items:center;gap:10px;">'
+                    +'<span style="font-size:0.6rem;color:#e879f9;text-transform:uppercase;letter-spacing:1.2px;font-weight:700;">Pattern Simulation</span>'
+                    +'<span style="font-size:0.75rem;font-weight:700;color:'+TH.acctClr+';font-family:IBM Plex Mono,monospace;">'+aid+'</span>'
+                    +patLabels+'</div>'
+                    +'<button id="sim-close-btn" style="background:'+TH.closeBg+';border:'+TH.closeBor+';'
+                    +'color:'+TH.closeClr+';border-radius:5px;padding:3px 10px;cursor:pointer;font-size:0.78rem;" '
+                    +'onclick="document.getElementById(\'sim-modal-overlay\').remove()">✕ Close</button>';
+                box.appendChild(hdr);
+
+                // progress bar
+                var prog = document.createElement('div');
+                prog.style.cssText = 'height:3px;background:'+TH.progBg+';border-radius:2px;overflow:hidden;';
+                prog.innerHTML = '<div id="sim-prog-fill" style="height:100%;background:linear-gradient(90deg,#e879f9,#2dd4bf);width:0%;transition:width 0.35s ease;border-radius:2px;"></div>';
+                box.appendChild(prog);
+
+                // current transaction card
+                var txCard = document.createElement('div');
+                txCard.id = 'sim-tx-card';
+                txCard.style.cssText = 'background:'+TH.cardBg+';border-radius:8px;padding:12px 16px;border:'+TH.cardBor+';min-height:56px;display:flex;align-items:center;gap:16px;';
+                txCard.innerHTML = '<span style="color:'+TH.hintClr+';font-size:0.75rem;">Press ▶ Play to begin…</span>';
+                box.appendChild(txCard);
+
+                // controls row
+                var ftr = document.createElement('div');
+                ftr.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
+                ftr.innerHTML = '<button id="sim-btn-play" style="background:#e879f9;color:#fff;border:none;border-radius:6px;'
+                    +'padding:6px 16px;cursor:pointer;font-size:0.75rem;font-family:IBM Plex Mono,monospace;font-weight:700;white-space:nowrap;">▶ Play</button>'
+                    +'<button id="sim-btn-prev" style="background:'+TH.btnBg+';border:'+TH.btnBor+';'
+                    +'color:'+TH.btnColor+';border-radius:6px;padding:6px 12px;cursor:pointer;font-size:0.75rem;font-family:IBM Plex Mono,monospace;">◀ Prev</button>'
+                    +'<button id="sim-btn-next" style="background:'+TH.btnBg+';border:'+TH.btnBor+';'
+                    +'color:'+TH.btnColor+';border-radius:6px;padding:6px 12px;cursor:pointer;font-size:0.75rem;font-family:IBM Plex Mono,monospace;">Next ▶</button>'
+                    +'<label style="font-size:0.65rem;color:'+TH.labelClr+';display:flex;align-items:center;gap:5px;margin-left:4px;">Speed'
+                    +'<input type="range" id="sim-speed-slider" min="400" max="2400" step="200" value="1200" '
+                    +'style="width:60px;accent-color:#e879f9;"></label>'
+                    +'<span id="sim-step-counter" style="font-size:0.68rem;color:'+TH.ctrClr+';margin-left:auto;font-family:IBM Plex Mono,monospace;">0 / '+steps.length+'</span>';
+                box.appendChild(ftr);
+
+                overlay.appendChild(box);
+                // Attach to canvas wrap (positioned:relative assumed) — fall back to body
+                var canvasWrap2 = document.querySelector('.graph-canvas-wrap');
+                if (canvasWrap2) {
+                    if (getComputedStyle(canvasWrap2).position === 'static') canvasWrap2.style.position = 'relative';
+                    canvasWrap2.appendChild(overlay);
+                } else {
+                    document.body.appendChild(overlay);
+                }
+                _simModal = overlay;
+
+                // ── Simulation state ──────────────────────────────────────────
+                var currentStep = -1;
+                var autoTimer   = null;
+
+                // Map pattern key → pulse color
+                var patternPulseColor = (function(){
+                    var top = patterns[0];
+                    if (!top) return '#2dd4bf';
+                    var map = {round_tripping:'#f43f5e',layering_chain:'#fb923c',smurfing:'#facc15',cycle_detected:'#e879f9',rapid_fan_in:'#a78bfa'};
+                    return map[(top.pattern||'').toLowerCase()] || '#2dd4bf';
+                })();
+
+                function _simInterval() {
+                    var sl = document.getElementById('sim-speed-slider');
+                    return sl ? parseInt(sl.value) : 1200;
+                }
+
+                function showStep(idx) {
+                    var l = steps[idx];
+                    if (!l) return;
+                    var src = l.source && l.source.id ? l.source.id : l.source;
+                    var tgt = l.target && l.target.id ? l.target.id : l.target;
+                    var amt = l.amount != null ? parseFloat(l.amount).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2}) : '—';
+                    var cur = l.currency || 'USD';
+                    var ts  = l.timestamp ? l.timestamp.replace('T',' ').substring(0,16) : '';
+                    var amtColor = l.amount >= 10000 ? '#f87171' : l.amount >= 5000 ? '#fb923c' : l.amount >= 1000 ? '#fbbf24' : '#34d399';
+                    var card = document.getElementById('sim-tx-card');
+                    if (card) {
+                        card.style.animation = 'none';
+                        card.innerHTML = '<div style="display:flex;flex-direction:column;gap:4px;flex:1;">'
+                            +'<div style="display:flex;align-items:center;gap:8px;">'
+                            +'<span style="font-size:0.85rem;font-weight:700;color:#2dd4bf;font-family:IBM Plex Mono,monospace;">'+src+'</span>'
+                            +'<span style="font-size:1.1rem;color:'+patternPulseColor+';">→</span>'
+                            +'<span style="font-size:0.85rem;font-weight:700;color:#2dd4bf;font-family:IBM Plex Mono,monospace;">'+tgt+'</span>'
+                            +'</div>'
+                            +(ts ? '<span style="font-size:0.62rem;color:#6b7280;">'+ts+'</span>' : '')
+                            +'</div>'
+                            +'<div style="text-align:right;white-space:nowrap;">'
+                            +'<div style="font-size:1.5rem;font-weight:700;color:'+amtColor+';font-family:var(--font-sans);">'+amt+'</div>'
+                            +'<div style="font-size:0.65rem;color:#6b7280;">'+cur+'</div></div>'
+                            +'<div style="font-size:0.6rem;color:#374151;font-family:IBM Plex Mono,monospace;align-self:flex-start;">'
+                            +'Step '+(idx+1)+'/'+steps.length+'</div>';
+                        // Trigger reflow for animation restart
+                        void card.offsetWidth;
+                        card.style.animation = 'xaiCardIn 0.25s ease both';
+                        card.style.borderColor = patternPulseColor+'55';
+                    }
+                    // Progress
+                    var pf = document.getElementById('sim-prog-fill');
+                    if (pf) pf.style.width = ((idx+1)/steps.length*100)+'%';
+                    var ctr = document.getElementById('sim-step-counter');
+                    if (ctr) ctr.textContent = (idx+1)+' / '+steps.length;
+
+                    // ── LIVE CANVAS ANIMATION ─────────────────────────────────
+                    var interval = _simInterval();
+                    _animateTransactionPulse(src, tgt, patternPulseColor, Math.min(interval * 0.75, 900));
+                    _simHighlightEdge(l);
+                }
+
+                function stopAuto() {
+                    if (autoTimer) clearInterval(autoTimer);
+                    autoTimer = null;
+                    var pb = document.getElementById('sim-btn-play');
+                    if (pb) { pb.textContent = '▶ Play'; pb.style.background = '#e879f9'; }
+                }
+
+                document.getElementById('sim-btn-play').addEventListener('click', function(){
+                    if (autoTimer) { stopAuto(); return; }
+                    if (currentStep >= steps.length - 1) currentStep = -1;
+                    this.textContent = '⏸ Pause'; this.style.background = '#7c3aed';
+                    autoTimer = setInterval(function(){
+                        currentStep++;
+                        showStep(currentStep);
+                        if (currentStep >= steps.length - 1) stopAuto();
+                    }, _simInterval());
+                });
+                document.getElementById('sim-btn-prev').addEventListener('click', function(){
+                    stopAuto(); if (currentStep > 0) { currentStep--; showStep(currentStep); }
+                });
+                document.getElementById('sim-btn-next').addEventListener('click', function(){
+                    stopAuto(); if (currentStep < steps.length-1) { currentStep++; showStep(currentStep); }
+                });
+                // Speed slider restarts auto-play at new speed if already playing
+                document.getElementById('sim-speed-slider').addEventListener('input', function(){
+                    if (autoTimer) { stopAuto(); document.getElementById('sim-btn-play').click(); }
+                });
+            }
+
+            function _simHighlightEdge(link) {
+                // Flash the corresponding edge on the SVG canvas
+                var c = document.getElementById('graph-canvas-container');
+                if (!c) return;
+                var src = link.source && link.source.id ? link.source.id : link.source;
+                var tgt = link.target && link.target.id ? link.target.id : link.target;
+                c.querySelectorAll('line[stroke]:not([stroke="transparent"])').forEach(function(line){
+                    var s = line._s, t = line._t;
+                    if (!s || !t) return;
+                    if (s.id===src && t.id===tgt) {
+                        var orig = line.getAttribute('stroke');
+                        var origW = line._baseWidth || '2';
+                        line.setAttribute('stroke', '#ffffff');
+                        line.setAttribute('stroke-width', '3.5');
+                        line.style.filter = 'drop-shadow(0 0 6px rgba(255,255,255,0.8))';
+                        setTimeout(function(){
+
+                            line.setAttribute('stroke', orig || '#2dd4bf');
+                            line.setAttribute('stroke-width', line._baseWidth || '2');
+                            line.style.filter = '';
+                        }, 900);
+                    }
+                });
+            }
+
+            // ─── HIGHLIGHT PATTERN ────────────────────────────────────────────
+            function graphActionHighlight() {
+                var aid = _graphCurrentAccountId();
+                if (!aid) { _graphToast('Load a graph first — enter an account ID', 'warning'); return; }
+                var riskData = window._lastRiskData || {};
+                var patterns = riskData.graph_patterns || [];
+                if (patterns.length === 0) { _graphToast('No patterns detected for this account', 'warning'); return; }
+
+                _graphHighlightActive = !_graphHighlightActive;
+                var btn = document.getElementById('btn-graph-highlight');
+                var c = document.getElementById('graph-canvas-container');
+                if (!c) return;
+
+                if (!_graphHighlightActive) {
+                    // Reset all nodes/edges to original appearance
+                    if (btn) { btn.textContent = '⬡ Highlight'; btn.style.background = 'transparent'; }
+                    c.querySelectorAll('circle').forEach(function(cc){ cc.style.filter = ''; cc.style.opacity = ''; });
+                    c.querySelectorAll('line[stroke]:not([stroke="transparent"])').forEach(function(line){ line.style.filter = ''; line.style.opacity = ''; });
+                    return;
+                }
+
+                if (btn) { btn.textContent = '⬡ Clear'; btn.style.background = 'rgba(250,204,21,0.12)'; }
+
+                // Build set of account IDs involved in any pattern from subgraph links
+                var links = window._lastSubgraphLinks || [];
+                var patternAccounts = new Set();
+                patternAccounts.add(aid); // focus always highlighted
+
+                // Use _graphAlerts to find co-pattern accounts
+                (_graphAlerts || []).forEach(function(a){
+                    if (a.account_id) patternAccounts.add(a.account_id);
+                });
+
+                // Dim everything first, then brighten pattern nodes/edges
+                c.querySelectorAll('circle').forEach(function(cc){ cc.style.opacity = '0.15'; cc.style.filter = ''; });
+                c.querySelectorAll('line[stroke]:not([stroke="transparent"])').forEach(function(l){ l.style.opacity = '0.08'; l.style.filter = ''; });
+
+                // Brighten pattern nodes
+                c.querySelectorAll('circle').forEach(function(cc){
+                    var r = parseFloat(cc.getAttribute('r') || 0);
+                    // check stroke color — focus node has cyan/teal stroke
+                    var stroke = cc.getAttribute('stroke') || '';
+                    var isFocus = r >= 13;
+                    // any node with a pattern color stroke gets highlighted
+                    var isPatternColored = /f43f5e|fb923c|facc15|e879f9|a78bfa|2dd4bf/.test(stroke);
+                    if (isFocus || isPatternColored) {
+                        cc.style.opacity = '1';
+                        cc.style.filter = 'drop-shadow(0 0 10px '+stroke+'cc)';
+                    }
+                });
+
+                // Brighten pattern-colored edges
+                c.querySelectorAll('line[stroke]:not([stroke="transparent"])').forEach(function(line){
+                    var stroke = line.getAttribute('stroke') || '';
+                    var isPatternEdge = /f43f5e|fb923c|facc15|e879f9|a78bfa/.test(stroke);
+                    if (isPatternEdge) {
+                        line.style.opacity = '1';
+                        line.setAttribute('stroke-width', '3');
+                        line.style.filter = 'drop-shadow(0 0 6px '+stroke+'bb)';
+                    }
+                });
+
+                _graphToast('Pattern nodes and edges highlighted. Click ⬡ Clear to reset.', 'info');
+            }
+
+            // ─── Store last risk data for simulation ──────────────────────────
+            var _origRenderGraphRiskProfile = renderGraphRiskProfile;
+            renderGraphRiskProfile = function(aid, risk, sgLinks) {
+                window._lastRiskData = risk;
+                return _origRenderGraphRiskProfile(aid, risk, sgLinks);
+            };
+
             // ─── KYC Hover Tooltip ───────────────────────────────────────────
+
             var _kycCache = {};
             var _kycTooltipEl = null;
 
@@ -6430,12 +7013,33 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
 
             function _kycTooltipHTML(d) {
                 var tierLabel = {1:"Tier 1 · Basic", 2:"Tier 2 · Enhanced", 3:"Tier 3 · Full EDD"}[d.kyc_tier] || ("Tier " + d.kyc_tier);
-                var dob = d.date_of_birth ? new Date(d.date_of_birth).toLocaleDateString("en-GB",{year:'numeric',month:'short',day:'numeric'}) : null;
+                var dob      = d.date_of_birth  ? new Date(d.date_of_birth).toLocaleDateString("en-GB",{year:'numeric',month:'short',day:'numeric'}) : null;
                 var approved = d.kyc_approved_at ? new Date(d.kyc_approved_at).toLocaleDateString("en-GB",{year:'numeric',month:'short',day:'numeric'}) : null;
                 var expires  = d.kyc_expires_at  ? new Date(d.kyc_expires_at).toLocaleDateString("en-GB",{year:'numeric',month:'short',day:'numeric'}) : null;
                 var pepBadge = d.is_pep ? '<span style="background:rgba(248,113,113,0.2);color:#f87171;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;">⚠ PEP</span>' : '';
 
-                return '<div style="margin-bottom:10px;">' +
+                // ── Status banners (frozen / watchlist) ──
+                var cid = d.customer_id || '';
+                var isFrozen    = window._graphFrozenAccounts    && window._graphFrozenAccounts.has(cid);
+                var isWatchlist = window._graphWatchlistAccounts && window._graphWatchlistAccounts.has(cid);
+                var statusBanner = '';
+                if (isFrozen) {
+                    statusBanner += '<div style="display:flex;align-items:center;gap:6px;background:rgba(244,63,94,0.15);'
+                        +'border:1px solid rgba(244,63,94,0.35);border-radius:6px;padding:5px 9px;margin-bottom:8px;">'
+                        +'<span style="font-size:13px;">\uD83D\uDD12</span>'
+                        +'<span style="font-size:10px;font-weight:700;color:#f43f5e;text-transform:uppercase;letter-spacing:0.07em;">Account Frozen</span>'
+                        +'</div>';
+                }
+                if (isWatchlist && !isFrozen) {
+                    statusBanner += '<div style="display:flex;align-items:center;gap:6px;background:rgba(251,146,60,0.13);'
+                        +'border:1px solid rgba(251,146,60,0.32);border-radius:6px;padding:5px 9px;margin-bottom:8px;">'
+                        +'<span style="font-size:13px;">\uD83D\uDC41</span>'
+                        +'<span style="font-size:10px;font-weight:700;color:#fb923c;text-transform:uppercase;letter-spacing:0.07em;">AML Watchlist</span>'
+                        +'</div>';
+                }
+
+                return statusBanner +
+                    '<div style="margin-bottom:10px;">' +
                     '<div style="font-size:9px;color:#2dd4bf;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:4px;">KYC Profile</div>' +
                     '<div style="font-size:13px;font-weight:700;color:var(--text-primary);margin-bottom:2px;">' + (d.full_name || d.customer_id) + '</div>' +
                     '<div style="font-size:10px;color:#64748b;font-family:IBM Plex Mono,monospace;">' + d.customer_id + '</div>' +
