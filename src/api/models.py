@@ -615,7 +615,7 @@ class AlertResponse(BaseModel):
     """Alert information"""
 
     alert_id: str
-    transaction_id: str
+    transaction_id: Optional[str] = None
     alert_type: str
     risk_level: str
     title: str

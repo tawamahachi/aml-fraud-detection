@@ -5572,6 +5572,7 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
              GRAPH NETWORK MODULE  (injected by inject_graph_ui.py)
              ═══════════════════════════════════════════════════ -->
         <style>
+            /* ── Graph layout ── */
             .graph-shell{display:flex;gap:16px;flex:1;min-height:0;height:calc(100vh - 130px);}
             .graph-canvas-wrap{flex:1;background:var(--bg-card);border:1px solid var(--border-dim);border-radius:var(--radius-md);position:relative;min-height:0;overflow:hidden;}
             #graph-canvas-container{position:absolute;inset:0;top:44px;}
@@ -5609,6 +5610,32 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
             .xai-verdict.medium{background:rgba(250,204,21,0.1);border:1px solid rgba(250,204,21,0.3);color:#fde047;}
             .xai-verdict.low{background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.3);color:#6ee7b7;}
             @keyframes xaiCardIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+            /* ── Panel collapse ── */
+            .graph-alerts-panel, .graph-profile-panel {
+                transition: width 0.28s cubic-bezier(0.4,0,0.2,1),
+                            min-width 0.28s cubic-bezier(0.4,0,0.2,1),
+                            opacity 0.22s ease;
+            }
+            .graph-alerts-panel.collapsed  { width:32px!important; min-width:32px; overflow:hidden; }
+            .graph-profile-panel.collapsed { width:32px!important; min-width:32px; overflow:hidden; }
+            .graph-alerts-panel.collapsed  #graph-alerts-list,
+            .graph-alerts-panel.collapsed  .graph-alerts-header { display:none; }
+            .graph-profile-panel.collapsed > *:not(.graph-panel-rail) { display:none; }
+            /* Rail — thin vertical strip visible when collapsed */
+            .graph-panel-rail {
+                display:none; flex-direction:column; align-items:center;
+                gap:6px; padding:12px 0; cursor:pointer; width:100%;
+            }
+            .collapsed .graph-panel-rail { display:flex; }
+            /* Collapse toggle button */
+            .panel-collapse-btn {
+                background:none; border:none; cursor:pointer;
+                color:var(--text-muted); font-size:1rem; line-height:1;
+                padding:2px 5px; border-radius:4px; flex-shrink:0;
+                transition:color 0.15s, background 0.15s;
+            }
+            .panel-collapse-btn:hover { color:var(--cyan); background:rgba(45,212,191,0.1); }
         </style>
         <script>
             var _graphSim = null;
@@ -6199,11 +6226,41 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 alertsPanel.innerHTML = [
                     '<div class="graph-alerts-header">',
                     '  <span style="font-size:0.65rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--cyan);">Graph Alerts</span>',
+                    '  <button class="panel-collapse-btn" title="Collapse panel" onclick="toggleGraphPanel(\'graph-alerts-panel\',this)">\u2039</button>',
                     '</div>',
                     '<div id="graph-alerts-list" style="flex:1;overflow-y:auto;padding:6px 0;">',
                     '  <div style="padding:20px 14px;font-size:0.72rem;color:var(--text-ghost);text-align:center;">Loading alerts\u2026</div>',
+                    '</div>',
+                    // Rail shown only when collapsed
+                    '<div class="graph-panel-rail" onclick="toggleGraphPanel(\'graph-alerts-panel\',null)" title="Expand panel">',
+                    '  <span style="font-size:0.8rem;color:var(--cyan);">\u203a</span>',
+                    '  <span style="writing-mode:vertical-rl;font-size:0.58rem;color:var(--text-muted);letter-spacing:0.1em;text-transform:uppercase;margin-top:4px;">Alerts</span>',
                     '</div>'
                 ].join('');
+
+                // Right profile panel — inject collapse button via DOM after construction
+                var profileCollapseBtn = document.createElement('button');
+                profileCollapseBtn.className = 'panel-collapse-btn';
+                profileCollapseBtn.title = 'Collapse panel';
+                profileCollapseBtn.textContent = '\u203a';
+                profileCollapseBtn.style.cssText = 'position:absolute;top:10px;left:8px;z-index:10;';
+                profileCollapseBtn.addEventListener('click', function(){
+                    window.toggleGraphPanel('graph-risk-profile', this);
+                });
+
+                var profileRail = document.createElement('div');
+                profileRail.className = 'graph-panel-rail';
+                profileRail.title = 'Expand panel';
+                profileRail.addEventListener('click', function(){
+                    window.toggleGraphPanel('graph-risk-profile', null);
+                });
+                profileRail.innerHTML = '<span style="font-size:0.8rem;color:var(--cyan);">\u2039</span>'
+                    +'<span style="writing-mode:vertical-rl;font-size:0.58rem;color:var(--text-muted);letter-spacing:0.1em;text-transform:uppercase;margin-top:4px;">Profile</span>';
+
+                profile.style.position = 'relative';
+                profile.appendChild(profileCollapseBtn);
+                profile.appendChild(profileRail);
+
 
                 shell.appendChild(alertsPanel);
                 shell.appendChild(canvasWrap);
@@ -6213,8 +6270,17 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 main.appendChild(div);
             })();
 
-            // ─── Graph Alerts Panel Logic ─────────────────────────────────────
-            var _graphAlerts = [];
+            // ─── Graph panel collapse toggle (window-scoped for onclick attrs) ──
+            window.toggleGraphPanel = function(panelId, btn) {
+                var panel = document.getElementById(panelId);
+                if (!panel) return;
+                var isCollapsed = panel.classList.contains('collapsed');
+                if (isCollapsed) {
+                    panel.classList.remove('collapsed');
+                } else {
+                    panel.classList.add('collapsed');
+                }
+            };
 
             function _severityStyle(sev) {
                 var map = {
