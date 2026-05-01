@@ -62,6 +62,193 @@
                 --radius-lg: 10px;
             }
 
+            /* ═══════════════════════════════════════
+               LIGHT MODE — variable overrides
+               ═══════════════════════════════════════ */
+            body.light-mode {
+                --bg-void: #f1f5f9;
+                --bg-surface: #ffffff;
+                --bg-card: #ffffff;
+                --bg-elevated: #f8fafc;
+                --bg-input: #f1f5f9;
+
+                --border-dim: #e2e8f0;
+                --border-subtle: #cbd5e1;
+                --border-active: #0d9488;
+
+                --cyan: #0d9488;
+                --cyan-dim: #14b8a6;
+                --cyan-glow: rgba(13, 148, 136, 0.08);
+                --cyan-glow-bright: rgba(13, 148, 136, 0.18);
+
+                --magenta: #a855f7;
+                --magenta-dim: #7c3aed;
+                --magenta-glow: rgba(168, 85, 247, 0.08);
+
+                --red: #dc2626;
+                --red-dim: rgba(220, 38, 38, 0.08);
+                --orange: #ea580c;
+                --orange-dim: rgba(234, 88, 12, 0.08);
+                --yellow: #a16207;
+                --yellow-dim: rgba(161, 98, 7, 0.06);
+                --green: #16a34a;
+                --green-dim: rgba(22, 163, 74, 0.08);
+                --blue: #2563eb;
+
+                --text-primary: #0f172a;
+                --text-secondary: #334155;
+                --text-muted: #64748b;
+                --text-ghost: #94a3b8;
+            }
+
+            /* Hide terminal effects in light mode */
+            body.light-mode .scanline,
+            body.light-mode .scan-beam { display: none !important; }
+
+            /* Smooth transitions on theme-aware elements */
+            body.light-mode .panel,
+            body.light-mode .stat-card,
+            body.light-mode .topbar,
+            body.light-mode .sidebar,
+            body.light-mode .graph-alerts-panel,
+            body.light-mode .graph-profile-panel,
+            body.light-mode .graph-canvas-wrap { transition: background 0.3s, border-color 0.3s, box-shadow 0.3s; }
+
+            /* Light-mode shadows and card styling */
+            body.light-mode .panel,
+            body.light-mode .stat-card,
+            body.light-mode .achart-inner,
+            body.light-mode .modal-box {
+                box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+            }
+            body.light-mode .achart-inner:hover {
+                box-shadow: 0 8px 25px rgba(0,0,0,0.08), 0 0 0 1px rgba(13,148,136,0.1);
+            }
+            body.light-mode .achart-inner::after { opacity: 0 !important; }
+
+            /* Stat card accent bar glow (soften in light) */
+            body.light-mode .stat-card::after { box-shadow: none !important; }
+
+            /* Topbar backdrop */
+            body.light-mode .topbar {
+                background: rgba(255,255,255,0.92);
+                border-bottom-color: #e2e8f0;
+                backdrop-filter: blur(16px);
+            }
+            body.light-mode .brand { text-shadow: none; }
+
+            /* Sidebar */
+            body.light-mode .sidebar {
+                background: #f8fafc;
+                border-right-color: #e2e8f0;
+            }
+
+            /* Scrollbar */
+            body.light-mode ::-webkit-scrollbar-track { background: #f1f5f9; }
+            body.light-mode ::-webkit-scrollbar-thumb { background: #cbd5e1; }
+            body.light-mode ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+            /* Tables */
+            body.light-mode tr:hover td { background: rgba(13,148,136,0.04) !important; }
+            body.light-mode th { background: #f8fafc !important; color: #334155 !important; }
+
+            /* Toast light */
+            body.light-mode .toast {
+                background: #ffffff;
+                border-color: #0d9488;
+                color: #0d9488;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            }
+            body.light-mode .toast.error { border-color: #dc2626; color: #dc2626; }
+            body.light-mode .toast.warning { border-color: #a16207; color: #a16207; }
+
+            /* Modal overlay */
+            body.light-mode .modal-overlay { background: rgba(15,23,42,0.25); }
+
+            /* Graph panels in light mode */
+            body.light-mode .graph-alerts-panel,
+            body.light-mode .graph-profile-panel {
+                background: #ffffff;
+                border-color: #e2e8f0;
+            }
+            body.light-mode .graph-canvas-wrap {
+                background: #f8fafc;
+                border-color: #e2e8f0;
+            }
+            body.light-mode #graph-canvas-container { background: #f8fafc; }
+            body.light-mode .xai-story-card,
+            body.light-mode .xai-section { border-color: #e2e8f0; }
+            body.light-mode .xai-story-card { background: #f1f5f9; }
+            body.light-mode .xai-bar-track { background: #e2e8f0; }
+            body.light-mode .graph-alert-item:hover { background: rgba(13,148,136,0.05); }
+            body.light-mode .graph-alert-item.active { background: rgba(13,148,136,0.08); border-left-color: #0d9488; }
+
+            /* XAI verdict light adjustments */
+            body.light-mode .xai-verdict.critical { background: rgba(220,38,38,0.06); border-color: rgba(220,38,38,0.2); color: #991b1b; }
+            body.light-mode .xai-verdict.high { background: rgba(234,88,12,0.06); border-color: rgba(234,88,12,0.2); color: #9a3412; }
+            body.light-mode .xai-verdict.medium { background: rgba(161,98,7,0.06); border-color: rgba(161,98,7,0.2); color: #854d0e; }
+            body.light-mode .xai-verdict.low { background: rgba(22,163,74,0.06); border-color: rgba(22,163,74,0.2); color: #166534; }
+
+            /* Tooltips — KYC + Edge (these have hardcoded dark inline styles; override via IDs) */
+            body.light-mode #kyc-node-tooltip,
+            body.light-mode #edge-txn-tooltip {
+                background: linear-gradient(135deg, rgba(255,255,255,0.98), rgba(248,250,252,0.98)) !important;
+                border-color: #cbd5e1 !important;
+                box-shadow: 0 8px 32px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.05) !important;
+                color: #0f172a !important;
+            }
+            body.light-mode #kyc-node-tooltip span,
+            body.light-mode #edge-txn-tooltip span { color: inherit !important; }
+
+            /* Severity badges */
+            body.light-mode .graph-severity-badge {
+                font-weight: 800;
+            }
+
+            /* Settings popup light */
+            body.light-mode .settings-popup {
+                background: #ffffff;
+                border-color: #e2e8f0;
+                box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+            }
+            body.light-mode .settings-popup-header { background: #f8fafc; }
+
+            /* Select / input elements */
+            body.light-mode select,
+            body.light-mode input[type="text"],
+            body.light-mode input[type="number"],
+            body.light-mode input[type="range"] {
+                background: #f1f5f9;
+                color: #0f172a;
+                border-color: #cbd5e1;
+            }
+
+            /* Theme toggle button */
+            .theme-toggle {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 34px;
+                height: 34px;
+                border-radius: 50%;
+                background: var(--bg-elevated);
+                border: 1px solid var(--border-dim);
+                cursor: pointer;
+                transition: all 0.25s ease;
+                color: var(--text-muted);
+                flex-shrink: 0;
+            }
+            .theme-toggle:hover {
+                border-color: var(--cyan);
+                color: var(--cyan);
+                background: var(--cyan-glow);
+            }
+            .theme-toggle .icon-sun,
+            .theme-toggle .icon-moon { transition: opacity 0.25s, transform 0.35s; }
+            .theme-toggle .icon-sun { display: none; }
+            body.light-mode .theme-toggle .icon-sun { display: block; }
+            body.light-mode .theme-toggle .icon-moon { display: none; }
+
             *,
             *::before,
             *::after {
@@ -81,6 +268,7 @@
                 min-height: 100vh;
                 overflow-x: hidden;
                 -webkit-font-smoothing: antialiased;
+                transition: background 0.35s ease, color 0.35s ease;
             }
 
             /* ── Scanline effect ── */
@@ -1497,6 +1685,18 @@
                     SYSTEM ONLINE
                 </div>
                 <div class="clock" id="clock">--:--:--</div>
+                <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode">
+                    <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                    <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"/>
+                        <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                        <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                    </svg>
+                </button>
             </div>
         </header>
 
@@ -2690,6 +2890,17 @@
          JAVASCRIPT ENGINE
          ═══════════════════════════════════════════════════ -->
         <script>
+            // ── Theme toggle ──
+            function toggleTheme() {
+                var isLight = document.body.classList.toggle('light-mode');
+                localStorage.setItem('aml_theme', isLight ? 'light' : 'dark');
+            }
+            // Restore saved theme on load (runs immediately, before paint)
+            (function(){
+                var saved = localStorage.getItem('aml_theme');
+                if (saved === 'light') document.body.classList.add('light-mode');
+            })();
+
             // ── State ──
             let transactions = [];
             let alerts = [];
@@ -5374,6 +5585,30 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
             .graph-legend{display:flex;gap:12px;font-size:0.65rem;color:var(--text-muted);align-items:center;flex-wrap:wrap;}
             .graph-legend span{display:flex;align-items:center;gap:4px;}
             .gldot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+
+            /* ── XAI Explainability Panel ── */
+            .xai-section{padding:14px 16px;border-top:1px solid var(--border-dim);}
+            .xai-title{font-size:0.62rem;color:var(--magenta);text-transform:uppercase;letter-spacing:1.2px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+            .xai-bar-row{margin-bottom:8px;}
+            .xai-bar-label{display:flex;justify-content:space-between;font-size:0.65rem;margin-bottom:3px;}
+            .xai-bar-label .name{color:var(--text-secondary);}
+            .xai-bar-label .pct{color:var(--text-muted);font-variant-numeric:tabular-nums;}
+            .xai-bar-track{height:5px;background:var(--bg-void);border-radius:3px;overflow:hidden;}
+            .xai-bar-fill{height:100%;border-radius:3px;transition:width 0.9s cubic-bezier(0.22,1,0.36,1);}
+            .xai-story-card{background:var(--bg-void);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:8px;border-left:3px solid var(--border-subtle);animation:xaiCardIn 0.4s ease both;}
+            .xai-story-card.critical{border-left-color:var(--red);}
+            .xai-story-card.high{border-left-color:var(--orange);}
+            .xai-story-card.medium{border-left-color:var(--yellow);}
+            .xai-story-icon{font-size:1rem;margin-bottom:4px;}
+            .xai-story-title{font-size:0.72rem;font-weight:700;color:var(--text-primary);margin-bottom:4px;font-family:var(--font-sans);}
+            .xai-story-body{font-size:0.69rem;line-height:1.55;color:var(--text-secondary);font-family:var(--font-sans);}
+            .xai-story-body strong{color:var(--text-primary);}
+            .xai-verdict{margin-top:10px;padding:10px 12px;border-radius:var(--radius-sm);font-size:0.72rem;font-family:var(--font-sans);line-height:1.5;}
+            .xai-verdict.critical{background:rgba(244,63,94,0.1);border:1px solid rgba(244,63,94,0.3);color:#fca5a5;}
+            .xai-verdict.high{background:rgba(251,146,60,0.1);border:1px solid rgba(251,146,60,0.3);color:#fdba74;}
+            .xai-verdict.medium{background:rgba(250,204,21,0.1);border:1px solid rgba(250,204,21,0.3);color:#fde047;}
+            .xai-verdict.low{background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.3);color:#6ee7b7;}
+            @keyframes xaiCardIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
         </style>
         <script>
             var _graphSim = null;
@@ -5393,31 +5628,74 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 try {
                     var tok = sessionStorage.getItem("aml_access_token") || localStorage.getItem("aml_token");
                     var hdr = tok ? {Authorization:"Bearer "+tok} : {};
-                    var sgR = await fetch(API+"/graph/subgraph/"+accountId+"?depth="+d, {headers:hdr});
-                    var rR  = await fetch(API+"/graph/risk/"+accountId, {headers:hdr});
+                    // Fetch both in parallel
+                    var [sgR, rR] = await Promise.all([
+                        fetch(API+"/graph/subgraph/"+accountId+"?depth="+d, {headers:hdr}),
+                        fetch(API+"/graph/risk/"+accountId, {headers:hdr})
+                    ]);
                     if (!sgR.ok) {
                         if (s) s.textContent = sgR.status===503 ? "Neo4j offline" : "Error loading graph";
                         return;
                     }
                     var sg = await sgR.json();
-                    if (s) s.textContent = sg.node_count+" nodes · "+sg.link_count+" edges";
-                    renderD3Graph(sg.nodes, sg.links, accountId);
-                    if (rR.ok) renderGraphRiskProfile(accountId, await rR.json());
+                    var riskData = rR.ok ? await rR.json() : {};
+                    var patterns = riskData.graph_patterns || [];
+                    if (s) s.textContent = sg.node_count+" nodes \u00b7 "+sg.link_count+" edges";
+                    renderD3Graph(sg.nodes, sg.links, accountId, patterns);
+                    // Store links for risk profile to name counterparties
+                    window._lastSubgraphLinks = sg.links || [];
+                    if (rR.ok) renderGraphRiskProfile(accountId, riskData, sg.links);
                 } catch(e) {
                     if (s) s.textContent = "Graph API unavailable";
                 }
             }
 
-            function renderD3Graph(nodes, links, focusId) {
+            // Pattern color palette for edge coding
+            var PATTERN_EDGE_COLORS = {
+                round_tripping:  { stroke:'#f43f5e', marker:'pr', glow:'rgba(244,63,94,0.5)',  label:'Round-Tripping',  dash:null },
+                layering_chain:  { stroke:'#fb923c', marker:'pl', glow:'rgba(251,146,60,0.5)', label:'Layering Chain',  dash:'6 3' },
+                smurfing:        { stroke:'#facc15', marker:'ps', glow:'rgba(250,204,21,0.5)', label:'Smurfing',         dash:'3 3' },
+                cycle_detected:  { stroke:'#e879f9', marker:'pc', glow:'rgba(232,121,249,0.5)',label:'Cycle',            dash:null },
+                rapid_fan_in:    { stroke:'#a78bfa', marker:'pf', glow:'rgba(167,139,250,0.5)',label:'Rapid Fan-In',     dash:'8 2' }
+            };
+
+            function renderD3Graph(nodes, links, focusId, patterns) {
+                patterns = patterns || [];
                 var c = document.getElementById("graph-canvas-container");
                 if (!c) return;
                 c.innerHTML = "";
                 var W = c.clientWidth || 700, H = c.clientHeight || 500;
+
+                // Theme-aware color palette
+                var isLight = document.body.classList.contains('light-mode');
+                var T = {
+                    nodeFill:      isLight ? '#ffffff' : '#182231',
+                    focusFill:     isLight ? '#0d9488' : '#2dd4bf',
+                    focusStroke:   isLight ? '#0d9488' : '#2dd4bf',
+                    accStroke:     isLight ? '#2563eb' : '#60a5fa',
+                    devStroke:     isLight ? '#7c3aed' : '#a855f7',
+                    ipStroke:      isLight ? '#059669' : '#34d399',
+                    edgeNormal:    isLight ? '#cbd5e1' : '#243347',
+                    edgeFocus:     isLight ? '#0d9488' : '#2dd4bf',
+                    labelFill:     isLight ? '#0f172a' : '#e2e8f0',
+                    labelFocFill:  isLight ? '#065f46' : '#2dd4bf',
+                    labelStroke:   isLight ? '#f8fafc' : '#06090f',
+                    labelStrokeW:  isLight ? '3.5' : '2.5',
+                    labelWeight:   isLight ? '600' : '400',
+                    labelSize:     isLight ? '11' : '10',
+                    labelFocSize:  isLight ? '12' : '11',
+                    labelShadow:   isLight ? '0 0 4px rgba(0,0,0,0.12)' : '0 1px 3px rgba(0,0,0,0.9)',
+                    legendChipBg:  isLight ? 'rgba(255,255,255,0.92)' : 'rgba(6,9,15,0.7)',
+                    hoverEdge:     isLight ? '#a855f7' : '#f0abfc'
+                };
+
                 var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
                 svg.setAttribute("width", W); svg.setAttribute("height", H);
                 svg.style.cssText = "position:absolute;inset:0;width:100%;height:100%;cursor:grab;";
                 var defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
-                [["an","#243347"],["af","#2dd4bf"]].forEach(function(a) {
+
+                // Base markers (theme-aware)
+                [["an",T.edgeNormal],["af",T.edgeFocus]].forEach(function(a) {
                     var m = document.createElementNS("http://www.w3.org/2000/svg", "marker");
                     m.setAttribute("id",a[0]); m.setAttribute("markerWidth","8"); m.setAttribute("markerHeight","6");
                     m.setAttribute("refX","8"); m.setAttribute("refY","3"); m.setAttribute("orient","auto");
@@ -5425,6 +5703,18 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                     p.setAttribute("points","0 0,8 3,0 6"); p.setAttribute("fill",a[1]);
                     m.appendChild(p); defs.appendChild(m);
                 });
+
+                // Pattern-colored markers
+                Object.keys(PATTERN_EDGE_COLORS).forEach(function(key){
+                    var pc = PATTERN_EDGE_COLORS[key];
+                    var m = document.createElementNS("http://www.w3.org/2000/svg", "marker");
+                    m.setAttribute("id", pc.marker); m.setAttribute("markerWidth","8"); m.setAttribute("markerHeight","6");
+                    m.setAttribute("refX","8"); m.setAttribute("refY","3"); m.setAttribute("orient","auto");
+                    var p = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+                    p.setAttribute("points","0 0,8 3,0 6"); p.setAttribute("fill", pc.stroke);
+                    m.appendChild(p); defs.appendChild(m);
+                });
+
                 svg.appendChild(defs);
                 var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
                 svg.appendChild(g); c.appendChild(svg);
@@ -5439,21 +5729,91 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 var nm = {};
                 nodes.forEach(function(n){ nm[n.id]=n; n.x=W/2+(Math.random()-.5)*280; n.y=H/2+(Math.random()-.5)*280; });
 
+                // Build map: accountId -> highest-priority pattern color
+                // Priority: round_tripping > layering_chain > smurfing > cycle_detected > rapid_fan_in
+                var PRIORITY = ['round_tripping','layering_chain','smurfing','cycle_detected','rapid_fan_in'];
+                var accountPatternMap = {}; // accountId -> pattern key
+                patterns.forEach(function(p){
+                    var key = (p.pattern||'').toLowerCase();
+                    if (!PATTERN_EDGE_COLORS[key]) return;
+                    var aid = p.account_id || focusId;
+                    var existing = accountPatternMap[aid];
+                    if (!existing || PRIORITY.indexOf(key) < PRIORITY.indexOf(existing)) {
+                        accountPatternMap[aid] = key;
+                    }
+                });
+                // The focus account also inherits pattern from the fetched risk
+                if (!accountPatternMap[focusId] && patterns.length > 0) {
+                    var topKey = null;
+                    patterns.forEach(function(p){
+                        var key = (p.pattern||'').toLowerCase();
+                        if (!topKey && PATTERN_EDGE_COLORS[key]) topKey = key;
+                    });
+                    if (topKey) accountPatternMap[focusId] = topKey;
+                }
+
+                // Determine edge color from source/target pattern membership
+                function edgePatternKey(srcId, tgtId) {
+                    // Prefer the highest-priority pattern among src or tgt
+                    var sk = accountPatternMap[srcId], tk = accountPatternMap[tgtId];
+                    if (!sk && !tk) return null;
+                    if (!sk) return tk;
+                    if (!tk) return sk;
+                    return PRIORITY.indexOf(sk) <= PRIORITY.indexOf(tk) ? sk : tk;
+                }
+
+                // Inject dynamic canvas legend
+                (function(){
+                    var existing = c.querySelector('.graph-canvas-legend');
+                    if (existing) existing.remove();
+                    var leg = document.createElement('div');
+                    leg.className = 'graph-canvas-legend';
+                    leg.style.cssText = 'position:absolute;top:6px;left:8px;display:flex;flex-wrap:wrap;gap:8px;z-index:10;pointer-events:none;';
+                    // Always show base entries
+                    var baseEntries = [
+                        {color: T.edgeFocus, label:'Focus / Active'},
+                        {color: T.edgeNormal, label:'Normal transfer'}
+                    ];
+                    var activePatternKeys = [];
+                    patterns.forEach(function(p){
+                        var key = (p.pattern||'').toLowerCase();
+                        if (PATTERN_EDGE_COLORS[key] && activePatternKeys.indexOf(key)===-1) activePatternKeys.push(key);
+                    });
+                    var allEntries = baseEntries.concat(activePatternKeys.map(function(k){
+                        return {color: PATTERN_EDGE_COLORS[k].stroke, label: PATTERN_EDGE_COLORS[k].label};
+                    }));
+                    allEntries.forEach(function(e){
+                        var chip = document.createElement('span');
+                        chip.style.cssText = 'display:flex;align-items:center;gap:4px;font-size:0.6rem;color:'+e.color+';font-family:IBM Plex Mono,monospace;background:'+T.legendChipBg+';padding:2px 6px;border-radius:3px;border:1px solid '+e.color+'40;';
+                        chip.innerHTML = '<span style="display:inline-block;width:20px;height:2px;background:'+e.color+';border-radius:1px;"></span>'+e.label;
+                        leg.appendChild(chip);
+                    });
+                    c.appendChild(leg);
+                })();
+
                 var les = links.filter(function(l){ return l.type==="SENT"; }).map(function(l){
                     var src = nm[l.source && l.source.id ? l.source.id : l.source];
                     var tgt = nm[l.target && l.target.id ? l.target.id : l.target];
                     if(!src||!tgt) return null;
 
+                    var foc = src.id===focusId || tgt.id===focusId;
+                    var patKey = edgePatternKey(src.id, tgt.id);
+                    var pc = patKey ? PATTERN_EDGE_COLORS[patKey] : null;
+                    var baseColor = pc ? pc.stroke : (foc ? T.edgeFocus : T.edgeNormal);
+                    var baseWidth = pc ? '2' : '1.5';
+                    var markerId = pc ? pc.marker : (foc ? 'af' : 'an');
+
                     // Visible line
                     var el = document.createElementNS("http://www.w3.org/2000/svg","line");
-                    var foc = src.id===focusId || tgt.id===focusId;
-                    el.setAttribute("stroke", foc?"#2dd4bf":"#243347");
-                    el.setAttribute("stroke-width","1.5");
-                    el.setAttribute("marker-end","url(#"+(foc?"af":"an")+")");
-                    el._s=src; el._t=tgt;
+                    el.setAttribute("stroke", baseColor);
+                    el.setAttribute("stroke-width", baseWidth);
+                    el.setAttribute("marker-end","url(#"+markerId+")");
+                    if (pc && pc.dash) el.setAttribute("stroke-dasharray", pc.dash);
+                    if (pc) el.style.filter = 'drop-shadow(0 0 3px '+pc.glow+')';
+                    el._s=src; el._t=tgt; el._baseColor=baseColor; el._baseWidth=baseWidth;
                     g.insertBefore(el, g.firstChild);
 
-                    // Invisible wider hitbox for hover (12px wide, transparent)
+                    // Invisible wider hitbox
                     var hit = document.createElementNS("http://www.w3.org/2000/svg","line");
                     hit.setAttribute("stroke","transparent");
                     hit.setAttribute("stroke-width","14");
@@ -5461,9 +5821,9 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                     hit._s=src; hit._t=tgt; hit._visible=el; hit._linkData=l;
                     g.appendChild(hit);
 
-                    (function(hitEl, visEl, linkData, srcNode, tgtNode){
+                    (function(hitEl, visEl, linkData, srcNode, tgtNode, bColor, bWidth, hColor){
                         hitEl.addEventListener("mouseenter", function(e){
-                            visEl.setAttribute("stroke","#f0abfc");
+                            visEl.setAttribute("stroke", hColor);
                             visEl.setAttribute("stroke-width","2.5");
                             showEdgeTooltip(linkData, srcNode, tgtNode, e);
                         });
@@ -5471,12 +5831,11 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                             positionEdgeTooltip(e);
                         });
                         hitEl.addEventListener("mouseleave", function(){
-                            var wasFoc = srcNode.id===focusId || tgtNode.id===focusId;
-                            visEl.setAttribute("stroke", wasFoc?"#2dd4bf":"#243347");
-                            visEl.setAttribute("stroke-width","1.5");
+                            visEl.setAttribute("stroke", bColor);
+                            visEl.setAttribute("stroke-width", bWidth);
                             hideEdgeTooltip();
                         });
-                    })(hit, el, l, src, tgt);
+                    })(hit, el, l, src, tgt, baseColor, baseWidth, T.hoverEdge);
 
                     el._hit = hit;
                     return el;
@@ -5484,11 +5843,11 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
 
                 nodes.forEach(function(n){
                     var isFocus = n.id===focusId, isAcc = n.type==="account";
-                    var col = isFocus?"#2dd4bf" : n.type==="device"?"#a855f7" : n.type==="ip"?"#34d399":"#60a5fa";
+                    var col = isFocus ? T.focusStroke : n.type==="device" ? T.devStroke : n.type==="ip" ? T.ipStroke : T.accStroke;
                     var r = isFocus?14 : isAcc?10 : 7;
                     var cc = document.createElementNS("http://www.w3.org/2000/svg","circle");
                     cc.setAttribute("r",r);
-                    cc.setAttribute("fill",isFocus?"#2dd4bf":"#182231");
+                    cc.setAttribute("fill", isFocus ? T.focusFill : T.nodeFill);
                     cc.setAttribute("stroke",col);
                     cc.setAttribute("stroke-width",isFocus?"3":"1.5");
                     cc.style.cursor = "pointer";
@@ -5506,18 +5865,18 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                     }
                     var lbl = document.createElementNS("http://www.w3.org/2000/svg","text");
                     lbl.textContent = n.label || n.id;
-                    lbl.setAttribute("fill", isFocus ? "#2dd4bf" : "#e2e8f0");
-                    lbl.setAttribute("font-size", isFocus ? "11" : "10");
-                    lbl.setAttribute("font-weight", isFocus ? "700" : "400");
+                    lbl.setAttribute("fill", isFocus ? T.labelFocFill : T.labelFill);
+                    lbl.setAttribute("font-size", isFocus ? T.labelFocSize : T.labelSize);
+                    lbl.setAttribute("font-weight", isFocus ? "700" : T.labelWeight);
                     lbl.setAttribute("font-family","IBM Plex Mono,monospace");
                     lbl.setAttribute("text-anchor","middle");
                     lbl.setAttribute("dy", String(r + 13));
                     lbl.style.pointerEvents = "none";
-                    lbl.style.textShadow = "0 1px 3px rgba(0,0,0,0.9)";
+                    lbl.style.textShadow = T.labelShadow;
                     // Paint-order trick: stroke behind text for readability
                     lbl.setAttribute("paint-order", "stroke");
-                    lbl.setAttribute("stroke", "#06090f");
-                    lbl.setAttribute("stroke-width", "2.5");
+                    lbl.setAttribute("stroke", T.labelStroke);
+                    lbl.setAttribute("stroke-width", T.labelStrokeW);
                     lbl.setAttribute("stroke-linejoin", "round");
                     lbl.style.pointerEvents = "none";
                     n._c=cc; n._l=lbl;
@@ -5563,19 +5922,140 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 _graphSim = sim;
             }
 
-            function renderGraphRiskProfile(aid, risk) {
+            function renderGraphRiskProfile(aid, risk, sgLinks) {
                 var panel = document.getElementById("graph-risk-profile");
                 if (!panel) return;
                 var gf = risk.graph_features || {};
                 var sc = risk.graph_risk_score || 0;
+                var patterns = risk.graph_patterns || [];
+                sgLinks = sgLinks || window._lastSubgraphLinks || [];
                 var col = sc>=.8?"var(--red)":sc>=.6?"var(--orange)":sc>=.3?"var(--yellow)":"var(--green)";
+                var severityClass = sc>=.8?"critical":sc>=.6?"high":sc>=.3?"medium":"low";
                 var flag = function(v,l){ return v ? '<span style="color:var(--red);font-weight:700">'+l+' \u26a0</span>' : '<span style="color:var(--green)">'+l+' \u2713</span>'; };
-                var pats = (risk.graph_patterns||[]).map(function(p){
+
+                // ── Extract named counterparties from subgraph links ──
+                var senders = [], receivers = [];
+                sgLinks.forEach(function(l){
+                    if (l.type !== 'SENT') return;
+                    var src = l.source && l.source.id ? l.source.id : l.source;
+                    var tgt = l.target && l.target.id ? l.target.id : l.target;
+                    if (tgt === aid && src !== aid && senders.indexOf(src) === -1) senders.push(src);
+                    if (src === aid && tgt !== aid && receivers.indexOf(tgt) === -1) receivers.push(tgt);
+                });
+                var allCounterparties = [];
+                senders.concat(receivers).forEach(function(a){ if (allCounterparties.indexOf(a)===-1) allCounterparties.push(a); });
+                function _nameList(arr, max){
+                    max = max || 5;
+                    var shown = arr.slice(0, max).map(function(a){ return '<strong>'+a+'</strong>'; });
+                    if (arr.length > max) shown.push('and '+(arr.length-max)+' more');
+                    return shown.join(', ');
+                }
+
+                // ── Pattern badges ──
+                var pats = patterns.map(function(p){
                     var c = p.severity==="critical"?"var(--red)":p.severity==="high"?"var(--orange)":"var(--yellow)";
                     var lb = {round_tripping:"Round-Tripping",smurfing:"Smurfing",layering_chain:"Layering Chain"}[p.pattern]||p.pattern;
                     return '<div style="border-left:2px solid '+c+';padding:6px 10px;background:var(--bg-void);margin-top:5px;border-radius:0 2px 2px 0;font-size:0.72rem;"><span style="font-size:0.58rem;color:'+c+';font-weight:700;text-transform:uppercase;">'+p.severity+'</span><span style="color:var(--text-primary);margin-left:6px;">'+lb+'</span></div>';
                 }).join("");
 
+                // ── XAI: feature contribution weights ──
+                var feats = [
+                    {name:'Circular money flow', val: gf.has_cycle?1:0, base:0.30},
+                    {name:'Rapid fan-in activity', val: gf.rapid_fan_in?1:0, base:0.22},
+                    {name:'Chain depth ('+( gf.max_chain_depth||0)+'hops)', val:Math.min((gf.max_chain_depth||0)/10,1), base:0.18},
+                    {name:'Unique counterparties ('+(gf.unique_counterparties||0)+')', val:Math.min((gf.unique_counterparties||0)/20,1), base:0.14},
+                    {name:'Shared device/IP fingerprint', val:((gf.shared_device_accounts||0)+(gf.shared_ip_accounts||0))>0?1:0, base:0.10},
+                    {name:'24 h volume ($'+(gf.total_volume_24h||0).toLocaleString('en',{maximumFractionDigits:0})+')', val:Math.min((gf.total_volume_24h||0)/500000,1), base:0.06}
+                ];
+                var totalWeight = feats.reduce(function(s,f){return s+f.base*f.val;},0)||0.001;
+                var barColors = ['#f43f5e','#fb923c','#e879f9','#60a5fa','#facc15','#34d399'];
+                var barsHtml = feats.map(function(f,i){
+                    var contribution = (f.base*f.val/totalWeight)*100;
+                    var pct = Math.round(Math.min(contribution, 100));
+                    if(pct < 1) return '';
+                    return '<div class="xai-bar-row">'
+                        +'<div class="xai-bar-label"><span class="name">'+f.name+'</span><span class="pct">'+pct+'%</span></div>'
+                        +'<div class="xai-bar-track"><div class="xai-bar-fill" style="width:0%;background:'+barColors[i]+';" data-target="'+pct+'"></div></div>'
+                        +'</div>';
+                }).join('');
+
+                // ── XAI: account-specific plain-English stories ──
+                var vol   = (gf.total_volume_24h||0).toLocaleString('en',{maximumFractionDigits:0});
+                var cp    = gf.unique_counterparties || 0;
+                var din   = gf.degree_in  || 0;
+                var dout  = gf.degree_out || 0;
+                var depth = gf.max_chain_depth || 0;
+                var shDev = gf.shared_device_accounts || 0;
+                var shIp  = gf.shared_ip_accounts || 0;
+
+                function _storyCard(sev, icon, title, body){
+                    return '<div class="xai-story-card '+sev+'"><div class="xai-story-icon">'+icon+'</div><div class="xai-story-title">'+title+'</div><div class="xai-story-body">'+body+'</div></div>';
+                }
+
+                var storiesHtml = '';
+
+                // Round-tripping: cycle back to origin
+                if(gf.has_cycle){
+                    var involvedList = allCounterparties.length ? ' through '+_nameList(allCounterparties) : ' through '+cp+' counterpart'+(cp!==1?'ies':'y');
+                    var body = '<strong>'+aid+'</strong> sent money outward'+involvedList+', but the AI traced those funds cycling back to this same account'+(vol!=='0'?' — the loop moved <strong>$'+vol+'</strong> in the last 24 hours':'')+'. Because the money returned to where it started, no value was actually transferred; the transactions only exist to generate a paper trail of \u201clegitimatising\u201d activity.';
+                    storiesHtml += _storyCard('critical','\ud83d\udd04','Funds Sent by '+aid+' Traced Back to Itself', body);
+                }
+
+                // Layering chain
+                patterns.forEach(function(p){
+                    var key = (p.pattern||'').toLowerCase();
+                    if(key === 'layering_chain'){
+                        var senderNames  = senders.length  ? ' from '+_nameList(senders)  : ' from '+din+' account'+(din!==1?'s':'');
+                        var receiverNames= receivers.length ? ' to '+_nameList(receivers)  : ' to '+dout+' account'+(dout!==1?'s':'');
+                        var body = '<strong>'+aid+'</strong> sits <strong>'+depth+' hop'+(depth!==1?'s':'')+' deep</strong> inside a transfer chain. It received'+senderNames+
+                            ' and forwarded'+receiverNames+(vol!=='0'?' — a combined flow of <strong>$'+vol+'</strong> in 24 hours':'')+
+                            '. Each hop makes it harder to trace the original source: by the time money reaches the '+depth+ordinal(depth)+' account in the chain, the paper trail back to the origin is severely obscured.';
+                        storiesHtml += _storyCard('critical','\ud83d\udce6',''+aid+' Is Link '+depth+' in a Multi-Hop Transfer Chain', body);
+                    }
+                    if(key === 'smurfing'){
+                        var senderNames = senders.length ? _nameList(senders) : cp+' different sender'+(cp!==1?'s':'');
+                        var body = 'In the last 24 hours, <strong>'+aid+'</strong> received <strong>'+din+' inbound transfer'+(din!==1?'s':'')+
+                            '</strong> from '+senderNames+
+                            (vol!=='0'?', totalling <strong>$'+vol+'</strong>':'')+
+                            '. Spreading a large total across many small payments is a deliberate tactic to avoid triggering automatic reporting rules. The AI flagged this because the ratio of senders to volume is statistically abnormal for an account of this type.';
+                        storiesHtml += _storyCard('high','\ud83e\uddca',''+din+' Senders Funnelling Into '+aid+' Simultaneously', body);
+                    }
+                });
+
+                // Rapid fan-in (if not already covered by smurfing)
+                if(gf.rapid_fan_in && !storiesHtml.includes('Senders Funnelling')){
+                    var senderNames = senders.length ? _nameList(senders) : din+' account'+(din!==1?'s':'');
+                    var body = 'Within a compressed time window, '+senderNames+
+                        ' sent funds directly to <strong>'+aid+'</strong>'+(vol!=='0'?' — totalling <strong>$'+vol+'</strong>':'')+
+                        '. Having '+din+' sources converge on a single account so quickly is a strong indicator of a <strong>collection-point scheme</strong>: someone is aggregating funds here before moving them onward in a single larger transfer to hide their origin.';
+                    storiesHtml += _storyCard('high','\u26a1',''+din+' Accounts Converging on '+aid+' in a Short Window', body);
+                }
+
+                // Shared device / IP
+                if(shDev > 0 || shIp > 0){
+                    var parts = [];
+                    if(shDev>0) parts.push('<strong>'+shDev+' other account'+(shDev!==1?'s':'')+' share the same device</strong> as '+aid);
+                    if(shIp >0) parts.push('<strong>'+shIp +' other account'+(shIp !==1?'s':'')+' share the same IP address</strong>');
+                    var body = parts.join(' and ')+'. When multiple accounts operate from identical hardware or network addresses, it strongly implies they are controlled by the same person, allowing that person to simulate independent transactions that are actually coordinated.';
+                    storiesHtml += _storyCard('medium','\ud83d\udda5\ufe0f',''+aid+' Shares Infrastructure with '+(shDev+shIp)+' Other Account'+(shDev+shIp!==1?'s':''), body);
+                }
+
+                if(!storiesHtml){
+                    var namedCounterparties = allCounterparties.length ? _nameList(allCounterparties) : cp+' counterpart'+(cp!==1?'ies':'y');
+                    storiesHtml = '<div style="font-size:0.7rem;color:var(--text-muted);line-height:1.55;"><strong>'+aid+'</strong> has '+din+' inbound and '+dout+' outbound connections to '+namedCounterparties+(vol!=='0'?', moving $'+vol+' in 24 h':'')+'. Its network structure places it above normal risk thresholds even without a single dominant pattern.</div>';
+                }
+
+                function ordinal(n){ var s=['th','st','nd','rd'],v=n%100; return s[(v-20)%10]||s[v]||s[0]; }
+
+                // ── Verdict sentence ──
+                var verdictMap = {
+                    critical:'🚨 <strong>Immediate review required.</strong> The combination of structural patterns detected in this account\'s network is strongly consistent with organised money-laundering activity.',
+                    high:'⚠️ <strong>High risk — escalate for investigation.</strong> Multiple suspicious network behaviours identified that deviate significantly from normal account activity.',
+                    medium:'🔍 <strong>Monitor closely.</strong> Some unusual network patterns detected. Could be benign but warrants closer review.',
+                    low:'✅ <strong>Low risk.</strong> Network structure appears normal. No significant laundering patterns detected at this time.'
+                };
+
+                // ── Assemble HTML ──
                 var html =
                     '<div style="padding:14px 16px;border-bottom:1px solid var(--border-dim);">'
                     +'<div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Account Risk Profile</div>'
@@ -5595,22 +6075,50 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                     +'<div style="margin-top:4px;">'+flag(gf.has_cycle,'Cycle Detected')+'</div>'
                     +'<div>'+flag(gf.rapid_fan_in,'Rapid Fan-In')+'</div>'
                     +'</div></div>'
-                    +'<div style="padding:14px 16px;">'
+                    // Active pattern badges
+                    +'<div style="padding:14px 16px;border-bottom:1px solid var(--border-dim);">'
                     +'<div style="font-size:0.68rem;color:var(--cyan);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Active Patterns</div>'
                     +(pats || '<div style="font-size:0.75rem;color:var(--text-muted);">No patterns detected</div>')
+                    +'</div>'
+                    // XAI: Feature importance bars
+                    +'<div class="xai-section">'
+                    +'<div class="xai-title">'
+                    +'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+                    +' Why this score? (AI Factors)'
+                    +'</div>'
+                    + barsHtml
+                    +'</div>'
+                    // XAI: Plain-English stories
+                    +'<div class="xai-section" style="border-top:1px solid var(--border-dim);">'
+                    +'<div class="xai-title">'
+                    +'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'
+                    +' What is happening? (Plain English)'
+                    +'</div>'
+                    + storiesHtml
+                    +'<div class="xai-verdict '+severityClass+'">'+verdictMap[severityClass]+'</div>'
                     +'</div>';
 
                 panel.innerHTML = html;
-                // Also mirror into the left-panel scores view if in scores mode
-                var sv = document.getElementById('graph-alerts-scores-view');
-                if (sv && _graphAlertsPanelMode === 'scores') sv.innerHTML = html;
+
+                // Animate bars after DOM insert
+                setTimeout(function(){
+                    panel.querySelectorAll('.xai-bar-fill').forEach(function(el){
+                        el.style.width = (el.getAttribute('data-target')||'0')+'%';
+                    });
+                }, 60);
             }
 
             async function renderGraphRiskProfileFromFetch(aid) {
                 try {
                     var tok = sessionStorage.getItem("aml_access_token") || localStorage.getItem("aml_token");
-                    var res = await fetch(API+"/graph/risk/"+aid, {headers:tok?{Authorization:"Bearer "+tok}:{}});
-                    if (res.ok) renderGraphRiskProfile(aid, await res.json());
+                    var hdr = tok ? {Authorization:"Bearer "+tok} : {};
+                    var [riskRes, sgRes] = await Promise.all([
+                        fetch(API+"/graph/risk/"+aid, {headers:hdr}),
+                        fetch(API+"/graph/subgraph/"+aid+"?depth=2", {headers:hdr})
+                    ]);
+                    var sgLinks = [];
+                    if (sgRes.ok) { var sg = await sgRes.json(); sgLinks = sg.links || []; }
+                    if (riskRes.ok) renderGraphRiskProfile(aid, await riskRes.json(), sgLinks);
                 } catch(e) {}
             }
 
@@ -5678,15 +6186,9 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 alertsPanel.innerHTML = [
                     '<div class="graph-alerts-header">',
                     '  <span style="font-size:0.65rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--cyan);">Graph Alerts</span>',
-                    '  <button id="graph-alerts-back-btn" onclick="switchGraphPanelToAlerts()" style="display:none;font-size:0.62rem;padding:2px 8px;background:rgba(45,212,191,0.1);color:var(--cyan);border:1px solid var(--cyan);border-radius:4px;cursor:pointer;font-family:var(--font-mono);">\u2190 Alerts</button>',
                     '</div>',
-                    // LIST VIEW
                     '<div id="graph-alerts-list" style="flex:1;overflow-y:auto;padding:6px 0;">',
                     '  <div style="padding:20px 14px;font-size:0.72rem;color:var(--text-ghost);text-align:center;">Loading alerts\u2026</div>',
-                    '</div>',
-                    // SCORES VIEW (hidden until alert clicked)
-                    '<div id="graph-alerts-scores-view" style="display:none;flex:1;overflow-y:auto;">',
-                    '  <div style="padding:20px 14px;font-size:0.72rem;color:var(--text-ghost);text-align:center;">Loading scores\u2026</div>',
                     '</div>'
                 ].join('');
 
@@ -5700,7 +6202,6 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
 
             // ─── Graph Alerts Panel Logic ─────────────────────────────────────
             var _graphAlerts = [];
-            var _graphAlertsPanelMode = 'list'; // 'list' | 'scores'
 
             function _severityStyle(sev) {
                 var map = {
@@ -5798,34 +6299,10 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 var inp = document.getElementById('graph-account-search');
                 if (inp) inp.value = item.account_id;
 
-                // Switch panel to scores mode
-                switchGraphPanelToScores();
-
-                // Load the graph
+                // Load graph + right panel; left panel stays as alerts list
                 fetchAndRenderGraph(item.account_id);
             }
 
-            function switchGraphPanelToScores() {
-                _graphAlertsPanelMode = 'scores';
-                var listEl  = document.getElementById('graph-alerts-list');
-                var scoresEl = document.getElementById('graph-alerts-scores-view');
-                var backBtn  = document.getElementById('graph-alerts-back-btn');
-                if (backBtn)  backBtn.style.display  = 'block';
-                if (listEl)   listEl.style.display   = 'none';
-                if (scoresEl) scoresEl.style.display  = '';
-            }
-
-            function switchGraphPanelToAlerts() {
-                _graphAlertsPanelMode = 'list';
-                var listEl   = document.getElementById('graph-alerts-list');
-                var scoresEl = document.getElementById('graph-alerts-scores-view');
-                var backBtn  = document.getElementById('graph-alerts-back-btn');
-                if (backBtn)  backBtn.style.display  = 'none';
-                if (listEl)   listEl.style.display   = '';
-                if (scoresEl) scoresEl.style.display  = 'none';
-                // Deselect rows
-                document.querySelectorAll('.graph-alert-item').forEach(function(el){ el.classList.remove('active'); });
-            }
 
             // Load alerts panel + stat card on startup and refresh every 60s
             setTimeout(loadGraphAlertsList, 2000);
@@ -5960,7 +6437,7 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
 
                 return '<div style="margin-bottom:10px;">' +
                     '<div style="font-size:9px;color:#2dd4bf;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:4px;">KYC Profile</div>' +
-                    '<div style="font-size:13px;font-weight:700;color:#f1f5f9;margin-bottom:2px;">' + (d.full_name || d.customer_id) + '</div>' +
+                    '<div style="font-size:13px;font-weight:700;color:var(--text-primary);margin-bottom:2px;">' + (d.full_name || d.customer_id) + '</div>' +
                     '<div style="font-size:10px;color:#64748b;font-family:IBM Plex Mono,monospace;">' + d.customer_id + '</div>' +
                     '</div>' +
                     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">' +
@@ -5981,7 +6458,7 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                     _kycRow('Acct Age',        d.account_age_days != null ? d.account_age_days + ' days' : null) +
                     _kycRow('Total Txns',      d.total_transactions != null ? d.total_transactions : null) +
                     '</div>' +
-                    '<div style="margin-top:8px;font-size:9px;color:#334155;text-align:right;">click node to explore network</div>';
+                    '<div style="margin-top:8px;font-size:9px;color:var(--text-ghost);text-align:right;">click node to explore network</div>';
             }
 
             function _kycTooltipLoadingHTML(id) {

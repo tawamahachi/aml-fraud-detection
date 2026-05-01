@@ -1,0 +1,39 @@
+Let me find the edge rendering code in `renderD3Graph`:
+
+Viewed aml_monitor.html:5430-5565
+
+Now I also need to see how `fetchAndRenderGraph` passes pattern data, and where the graph legend is defined so I can add pattern color entries:
+
+Viewed aml_monitor.html:5405-5435
+
+Now I have everything I need. The strategy is:
+
+1. Pass `patterns` to `renderD3Graph` by fetching risk first and forwarding the patterns array
+2. Build a **pattern→affected account set** map, then color each edge based on whether source/target accounts are in a pattern
+3. Add pattern color entries to the graph legend
+4. Add colored SVG arrow markers for each pattern color
+
+Edited aml_monitor.html
+
+Done. Here's what changed in the Graph Network tab:
+
+---
+
+## Edge Color-Coding — What was added
+
+### 🎨 Pattern → Color mapping
+
+| Pattern | Edge Color | Style | Arrow |
+|---|---|---|---|
+| **Round-Tripping** | 🔴 Red `#f43f5e` | Solid + red glow | ◀ Red arrowhead |
+| **Layering Chain** | 🟠 Orange `#fb923c` | Dashed `6 3` + orange glow | ◀ Orange arrowhead |
+| **Smurfing** | 🟡 Yellow `#facc15` | Dotted `3 3` + yellow glow | ◀ Yellow arrowhead |
+| **Cycle Detected** | 💜 Magenta `#e879f9` | Solid + magenta glow | ◀ Magenta arrowhead |
+| **Rapid Fan-In** | 🟣 Purple `#a78bfa` | Long-dash `8 2` + purple glow | ◀ Purple arrowhead |
+| Focus account edges | 🩵 Cyan | Solid | ◀ Cyan arrowhead |
+| Normal transfers | ⬛ Dim grey | Solid | ◀ Grey arrowhead |
+
+### How it works
+- **Priority ranking**: when a node is involved in multiple patterns, the highest-severity one wins (round-tripping > layering > smurfing > cycle > fan-in)
+- **Glowing drop-shadow** on patterned edges makes them visually pop against normal edges
+- A **dynamic canvas legend** appears in the top-left corner showing only the patterns that are *actually active* for the current account — it updates each time you load a different account

@@ -95,6 +95,21 @@ def seed(db):
             seen.add(cid)
             customers_to_create.append((cid, row.sender_country or "ZWE"))
 
+    # Also pull any pure-graph nodes from Neo4j (e.g. the ACC-xxx nodes from init_graph_db)
+    try:
+        from fraud_detection.graph_db import _get_driver
+        driver = _get_driver()
+        if driver:
+            with driver.session() as session:
+                res = session.run("MATCH (a:Account) RETURN a.id as id, a.country as country")
+                for r in res:
+                    cid = r["id"]
+                    if cid and cid not in seen and cid not in existing_ids:
+                        seen.add(cid)
+                        customers_to_create.append((cid, r.get("country") or "ZWE"))
+    except Exception as e:
+        print(f"Warning: Could not fetch graph nodes from Neo4j: {e}")
+
     print(f"Found {len(customers_to_create)} customer IDs with no KYC profile.")
 
     created = 0
