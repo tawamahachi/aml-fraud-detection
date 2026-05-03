@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>AML_MONITOR // SENTINEL</title>
+        <title>AML & Compliance Intelligent System</title>
         <link
             href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
             rel="stylesheet"
@@ -1647,7 +1647,7 @@
         <!-- ═══════════ TOPBAR ═══════════ -->
         <header class="topbar">
             <div class="topbar-left">
-                <span class="brand">AML Sentinel</span>
+                <span class="brand">AML &amp; Compliance Intelligent System</span>
                 <span class="version-tag">v3.0</span>
             </div>
             <nav class="topbar-center">
@@ -4826,7 +4826,7 @@ Match Confidence:   ${t.sanctions_confidence ? t.sanctions_confidence.toFixed(1)
 ${(t.explanations || []).map((e, i) => `${i + 1}. ${e}`).join("\n")}
 
 --- SYSTEM ---
-Platform:           AML Sentinel v3.0
+Platform:           AML & Compliance Intelligent System v3.0
 Engine:             Hybrid AI (Isolation Forest + LightGBM)
 Classification:     CONFIDENTIAL
 ================================================================================`.trim();
@@ -6584,25 +6584,17 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 if (links.length === 0) { _graphToast('No transaction edges to simulate', 'warning'); return; }
                 if (patterns.length === 0) { _graphToast('No patterns detected for this account', 'warning'); return; }
 
-                // ── Filter to ONLY pattern-involved edges ──────────────────────
-                // accountPatternMap tells us which account IDs carry a pattern.
-                // We only animate edges where BOTH endpoints are pattern accounts,
-                // so random neighbour transactions are excluded.
                 var pm = window._graphAccountPatternMap || {};
-                var patternAccountIds = Object.keys(pm);
 
-                var sentLinks = links.filter(function(l) {
+                var allSentLinks = links.filter(function(l) {
                     if (l.type !== 'SENT') return false;
                     var src = l.source && l.source.id ? l.source.id : l.source;
                     var tgt = l.target && l.target.id ? l.target.id : l.target;
-                    // Strict: both endpoints must be pattern accounts
                     return (pm[src] !== undefined) && (pm[tgt] !== undefined);
                 });
 
-                // Fallback: if strict filter yields nothing (sparse graph / pure-focus pattern),
-                // relax to at least one endpoint being the focus account in the pattern map
-                if (sentLinks.length === 0 && pm[aid] !== undefined) {
-                    sentLinks = links.filter(function(l) {
+                if (allSentLinks.length === 0 && pm[aid] !== undefined) {
+                    allSentLinks = links.filter(function(l) {
                         if (l.type !== 'SENT') return false;
                         var src = l.source && l.source.id ? l.source.id : l.source;
                         var tgt = l.target && l.target.id ? l.target.id : l.target;
@@ -6610,20 +6602,18 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                     });
                 }
 
-                if (sentLinks.length === 0) {
+                if (allSentLinks.length === 0) {
                     _graphToast('No pattern-specific transactions to simulate', 'warning');
                     return;
                 }
 
-                // Sort by timestamp (chronological order of the pattern)
-                sentLinks.sort(function(a, b) {
+                allSentLinks.sort(function(a, b) {
                     var ta = a.timestamp ? new Date(a.timestamp).getTime() : 0;
                     var tb = b.timestamp ? new Date(b.timestamp).getTime() : 0;
                     return ta - tb;
                 });
 
-                _graphToast('Simulating ' + sentLinks.length + ' pattern transaction' + (sentLinks.length > 1 ? 's' : '') + ' — filtered from ' + links.filter(function(l){return l.type==='SENT';}).length + ' total edges', 'info');
-                _showSimModal(aid, patterns, sentLinks);
+                _showSimModal(aid, patterns, allSentLinks, pm);
             }
 
             // ── Animated pulse traveling along an SVG edge ────────────────
@@ -6684,8 +6674,50 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 }
             }
 
-            function _showSimModal(aid, patterns, steps) {
+            function _showSimModal(aid, patterns, allSteps, pm) {
                 if (_simModal && _simModal.parentNode) _simModal.parentNode.removeChild(_simModal);
+                pm = pm || {};
+
+                // Deduplicated pattern keys for the filter pills
+                var patternKeys = [];
+                patterns.forEach(function(p) {
+                    if (p.pattern && patternKeys.indexOf(p.pattern) === -1) patternKeys.push(p.pattern);
+                });
+                var multiPattern = patternKeys.length > 1;
+
+                // Active pattern filter: null = ALL
+                var _activePatternKey = null;
+
+                // Derive steps for a given pattern key (null = all)
+                function _stepsForPattern(key) {
+                    if (!key) return allSteps;
+                    // Accounts whose pattern list contains this key
+                    var patAccounts = {};
+                    Object.keys(pm).forEach(function(accId) {
+                        var pats = pm[accId];
+                        if (!pats) return;
+                        var arr = Array.isArray(pats) ? pats : [pats];
+                        arr.forEach(function(p) {
+                            if ((p.pattern||p||'').toLowerCase() === key.toLowerCase()) patAccounts[accId] = true;
+                        });
+                    });
+                    var filtered = allSteps.filter(function(l) {
+                        var src = l.source && l.source.id ? l.source.id : l.source;
+                        var tgt = l.target && l.target.id ? l.target.id : l.target;
+                        return patAccounts[src] && patAccounts[tgt];
+                    });
+                    // Fallback: at least one endpoint
+                    if (filtered.length === 0) {
+                        filtered = allSteps.filter(function(l) {
+                            var src = l.source && l.source.id ? l.source.id : l.source;
+                            var tgt = l.target && l.target.id ? l.target.id : l.target;
+                            return patAccounts[src] || patAccounts[tgt];
+                        });
+                    }
+                    return filtered.length > 0 ? filtered : allSteps;
+                }
+
+                var steps = allSteps; // will be updated by pill selection
 
                 // ── Theme-aware compact HUD anchored to bottom of canvas ──────
                 var isLight = document.body.classList.contains('light-mode');
@@ -6744,6 +6776,81 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 prog.innerHTML = '<div id="sim-prog-fill" style="height:100%;background:linear-gradient(90deg,#e879f9,#2dd4bf);width:0%;transition:width 0.35s ease;border-radius:2px;"></div>';
                 box.appendChild(prog);
 
+                // ── Pattern filter pill row (only when >1 pattern) ────────────
+                var PATTERN_LABELS = {
+                    round_tripping:'Round-Tripping', smurfing:'Smurfing',
+                    layering_chain:'Layering Chain', cycle_detected:'Cycle',
+                    rapid_fan_in:'Rapid Fan-In'
+                };
+                var PATTERN_COLORS = {
+                    round_tripping:'#f43f5e', layering_chain:'#fb923c',
+                    smurfing:'#facc15', cycle_detected:'#e879f9', rapid_fan_in:'#a78bfa'
+                };
+
+                var pillRow = null;
+                if (multiPattern) {
+                    pillRow = document.createElement('div');
+                    pillRow.id = 'sim-pattern-pills';
+                    pillRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;';
+
+                    // helper to render pills
+                    function _renderPills() {
+                        pillRow.innerHTML = '<span style="font-size:0.6rem;color:'+TH.labelClr+';text-transform:uppercase;letter-spacing:0.08em;flex-shrink:0;">Filter:</span>';
+                        // ALL pill
+                        var allPill = document.createElement('button');
+                        allPill.textContent = 'All Patterns';
+                        var isAllActive = _activePatternKey === null;
+                        allPill.style.cssText = 'border:none;border-radius:20px;padding:2px 10px;cursor:pointer;font-size:0.62rem;font-weight:700;'
+                            +'background:'+(isAllActive ? '#e879f9' : TH.btnBg)+';'
+                            +'color:'+(isAllActive ? '#fff' : TH.btnColor)+';'
+                            +'transition:all 0.15s;';
+                        allPill.onclick = function() { _switchPattern(null); };
+                        pillRow.appendChild(allPill);
+
+                        patternKeys.forEach(function(key) {
+                            var col = PATTERN_COLORS[key] || '#2dd4bf';
+                            var lbl = PATTERN_LABELS[key] || key;
+                            var isActive = _activePatternKey === key;
+                            var pill = document.createElement('button');
+                            pill.textContent = lbl;
+                            pill.style.cssText = 'border:1px solid '+col+';border-radius:20px;padding:2px 10px;cursor:pointer;font-size:0.62rem;font-weight:700;'
+                                +'background:'+(isActive ? col : 'transparent')+';'
+                                +'color:'+(isActive ? '#fff' : col)+';'
+                                +'transition:all 0.15s;';
+                            pill.onclick = function() { _switchPattern(key); };
+                            pillRow.appendChild(pill);
+                        });
+                    }
+                    _renderPills();
+                    box.appendChild(pillRow);
+                }
+
+                // ── switch active pattern & reload steps ──────────────────────
+                function _switchPattern(key) {
+                    // Stop auto-play before switching
+                    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+                    var playBtn = document.getElementById('sim-btn-play');
+                    if (playBtn) playBtn.textContent = '▶ Play';
+
+                    _activePatternKey = key;
+                    steps = _stepsForPattern(key);
+                    currentStep = -1;
+
+                    // Reset card, progress, counter
+                    var card = document.getElementById('sim-tx-card');
+                    if (card) card.innerHTML = '<span style="color:'+TH.hintClr+';font-size:0.75rem;">Press ▶ Play to begin…</span>';
+                    var fill = document.getElementById('sim-prog-fill');
+                    if (fill) fill.style.width = '0%';
+                    var ctr = document.getElementById('sim-step-counter');
+                    if (ctr) ctr.textContent = '0 / ' + steps.length;
+
+                    // Update pulse color to match selected pattern
+                    patternPulseColor = (key && PATTERN_COLORS[key]) ? PATTERN_COLORS[key]
+                        : (PATTERN_COLORS[(patterns[0]||{}).pattern] || '#2dd4bf');
+
+                    if (pillRow) _renderPills();
+                }
+
                 // current transaction card
                 var txCard = document.createElement('div');
                 txCard.id = 'sim-tx-card';
@@ -6781,7 +6888,7 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 var currentStep = -1;
                 var autoTimer   = null;
 
-                // Map pattern key → pulse color
+                // Map pattern key → pulse color (starts with top pattern)
                 var patternPulseColor = (function(){
                     var top = patterns[0];
                     if (!top) return '#2dd4bf';

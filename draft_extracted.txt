@@ -1,0 +1,500 @@
+ P.O. Box BE 277. Ganges Road,  Belvedere, Harare. ZIMBABWE  Office: W102. First Floor. Admin-Block  Tel: 263-4-741422-37 Ext: 2331 P.O. Box BE 277. Ganges Road,  Belvedere, Harare. ZIMBABWE  Office: W102. First Floor. Admin-Block  Tel: 263-4-741422-37 Ext: 2331SIST UNDERGRADUATE UNITCOMPUTER SCIENCESIST UNDERGRADUATE UNITCOMPUTER SCIENCE
+ P.O. Box BE 277. Ganges Road, 
+ Belvedere, Harare. ZIMBABWE 
+ Office: W102. First Floor. Admin-Block 
+ Tel: 263-4-741422-37 Ext: 2331
+ P.O. Box BE 277. Ganges Road, 
+ Belvedere, Harare. ZIMBABWE 
+ Office: W102. First Floor. Admin-Block 
+ Tel: 263-4-741422-37 Ext: 2331
+SIST UNDERGRADUATE UNIT
+COMPUTER SCIENCE
+SIST UNDERGRADUATE UNIT
+COMPUTER SCIENCE
+ 
+BTech in Computer Science
+AML & Compliance System
+Project Documentation
+H220421Y
+MAHACHI TAWANDA
+Supervisor: Mr Chiwanza
+2025-2026
+CERTIFICATE 
+THIS IS TO CERTIFY THAT RESEARCH WORK EMBODIED IN THIS THESIS ENTITLED “AML & COMPLIANCE INTELLIGENT SYSTEMS” DONE BY TAWANDA MAHACHI (REGISTRATION NO: H220421Y) STUDYING AT HARARE INSTITUTE OF TECHNOLOGY FOR PARTIAL FULFILMENT OF BACHELOR OF TECHNOLOGY DEGREE IN COMPUTER SCIENCE TO BE AWARDED BY THE HARARE INSTITUTE OF TECHNOLOGY.THIS RESEARCH WORK HAS BEEN CARRIED OUT UNDER MY GUIDANCE AND SUPERVISION AND IT IS UP TO MY SATISFACTION.
+Student’s signature ……………………                                Date ..…./…..…/……….
+(Tawanda Mahachi) 
+Department of Computer Science 
+Harare Institute of Technology
+Supervisor’s signature …………………..       Date ……. /……..……/……
+(Mrs. A. Chiwanza)
+Department of Computer Science 
+Harare Institute of Technology
+P O Box BE 277
+Belvedere
+Harare, Zimbabwe
+PAPER PUBLICATION CERTIFICATE
+THIS IS TO CERTIFY THAT RESEARCH WORK EMBODIED IN THIS THESIS ENTITLED “AML & COMPLIANCE INTELLIGENT SYSTEMS” WAS CARRIED OUT BY STUDYING AT HARARE INSTITUTE OF TECHNOLOGY FOR PARTIAL FULFILMENT OF BACHELOR OF TECHNOLOGY DEGREE IN COMPUTER SCIENCE TO BE AWARDED TO TAWANDA MAHACHI (REGISTRATION NO: H220421Y) HARARE INSTITUTE OF TECHNOLOGY HAS PUBLISHED ARTICLE ENTITLED“AML & COMPLIANCE INTELLIGENT SYSTEMS” FOR PUBLICATION BY THE  HARARE INSTITUTE OF TECHNOLOGY SCHOOL OF INFORMATION SCIENCES AND TECHNOLOGY JOURNAL.
+Date: ……………………….
+ 
+Place: ………………………
+ 
+Mrs. A. Chiwanza
+Supervisor & Lecturer from CS Department, Harare Institute of Technology, Harare, Zimbabwe 
+Signature ………………………. 
+Stamp
+Name & Signature of Dean 
+………………………………………………………………………………………
+THESIS APPROVAL CERTIFICATE
+This is to certify that research work embodied in this thesis entitled “AML & COMPLIANCE INTELLIGENT SYSTEMS” was carried out by studying at Harare Institute of Technology for partial fulfilment of bachelor of technology degree in Computer Science to be awarded by Tawanda Mahachi(registration no: H220421Y) Harare Institute of Technology has published article entitled “AML & COMPLIANCE INTELLIGENT SYSTEMS” for publication by the  Harare Institute of Technology school of information sciences and technology journal.
+Date: 
+Place: 
+Examiners Signature and Name: 
+(………………………………………………………………) 
+(………………………………………………………………)
+STATEMENT OF ORIGINALITY 
+We hereby certify that we are the sole authors of this thesis and that neither any part of this thesis nor the whole of the thesis has been submitted for a degree to any other university or institution.
+We certify that, to the best of our knowledge, the current thesis does not infringe upon anyone’s copyright nor violate any proprietary rights and that any ideas, techniques, quotations or any other material from the work of other people included in our thesis, published or otherwise, are fully acknowledged in accordance with the standard referencing practices. Furthermore, to the extent that we have included copyrighted material that surpasses the boundary of fair dealing. We certify that we have obtained a written permission from the copyright owner(s)to include such material(s)in the current thesis and have included copies of such copyright clearances to our appendix
+We declare that this is a true copy of thesis, including any final revisions, as approved by thesis review committee.
+We have checked write up of the present thesis using anti-plagiarism database and it is in allowable limit. Even though later on in case of any complaint pertaining of plagiarism, we are sole responsible for the same and we understand that as per hit norms, the institute can even revoke bachelor of technology degree conferred to the student submitting this thesis.
+Date: 
+Place:
+ ………………………………………………… 
+Mr. T. Mahachi(H220421Y) Harare Institute Of Technology, Harare, Zimbabwe 
+………………………………………………… 
+Mrs. A. Chiwanza Harare Institute Of Technology, Harare, Zimbabwe
+ACKNOWLEDGEMENTS
+DEDICATION 
+I would like to dedicate this to my family, my mother, father and siblings who have provided me with emotional support and encouragement throughout this journey. Your unwavering belief in me has been a constant source of motivation.
+ABSTRACT
+TABLE OF CONTENTS 
+LIST OF APPENDICIES
+LIST OF FIGURES
+LIST OF TABLES
+CHAPTER 1: Introduction to the study 
+Introduction
+Financial crime, particularly money laundering (ML) and terrorist financing (TF), continues to pose serious threats to financial integrity and economic stability across the world. Zimbabwe is one of the affected nations, and recently national strategies show a shift from a narrow focus on technical compliance toward a more vigorous emphasis on operational effectiveness (Government of Zimbabwe, 2025). The National Anti - Money Laundering Strategy (2025-2029) states, "It's necessary that we incorporate modern analysis technologies to trace dirty money in real time. The progress in strengthening regulatory and Supervisory systems and having reached most of the objectives of FATF standards is noted. However, we lag in adopting modern analysis technologies for AML operational purposes, with investigations remaining more reactive than proactive. Hence, this proposed integrated technological solution combining predictive analytics, sanctions automation and digital intelligence will transform AML investigations from a slow, manual process into an intelligence - driven, proactive investigation. "
+Background to the problem/study
+In Zimbabwe, banks are supposed to report suspicious activity through the Financial Intelligence Unit's goAML platform, where both banks and DNFBPs (designated non - financial businesses and professions) report suspicious transactions (STRs) and cash threshold reports (CTRs) respectively (Financial Intelligence Unit, 2024). Though there has been an improvement to the country's compliance measures, these efforts are being hampered by the slow uptake of technology, especially among high - risk industries like the real estate sector, the gold trade and various informal financial operators (Government of Zimbabwe, 2025). A significant and persistent issue faced by Zimbabwe is the lack of investment in technology - based transaction monitoring, surveys conducted recently show that only about 84% of Zimbabwean banks have implemented any automated transaction monitoring (ATM) at all. And when ATMs are in place, almost all (84%) only make use of the simplest rule - based ATMs, a result of this is a significant number of false positives that are difficult for investigators to deal with and an inability of banks to detect intricate money laundering techniques because these rule - based systems are easily skirted by criminals through structuring transactions, fragmenting them or using a smurf (RBZ, 2024). This situation means that investigators have to manually match against sanctions lists, websites and customer information, leading to delays in the identification of suspicious activity.
+Problem Statement
+So the AML investigations are lagging the actual criminal activity and investigators (both within the FIU and private banks' compliance department) are essentially fighting a lost game, the main reasons why are due to 3 technical issues:
+The system is only capable of catching criminals after the money has left the country. Because investigations are only reactive and depend on the fact that we rely solely on post - incident reporting, asset recovery is nearly non - existent.
+Roughly 84% of our banks are still running on static, rule - based systems that were designed in the Stone Ages and can only detect what they're coded to look for. This means that these banks are essentially blind to methods like smurfing or low - and - slow transaction structuring, which can go completely unnoticed by these antiquated systems.
+Analysts are currently wading through endless piles of disconnected data and have to constantly toggle between their core banking software, international sanctions (OFAC, UN, etc. ) and various web search engines to uncover basic information, this manual process creates an impossible bottleneck that slows down case resolution and breeds human error.
+Aims
+The proposed study is to engineer an all - inclusive, intelligence - driven AML investigation platform that employs sophisticated machine learning and automated compliance tools to heighten the accuracy and effectiveness of anti - money laundering measures in the Zimbabwean financial sector
+Objectives
+The research is guided by the following specific objectives:
+To shift AML investigations from a passive, reactive approach toward a real-time, proactive and intelligence-driven model.
+To apply hybrid machine-learning techniques capable of identifying money laundering patterns that evade rules-based monitoring.
+To automate sanctions checks, data collection, and time-consuming compliance processes.
+Significance of the Project
+Zimbabwe's 2025 National Strategy for Anti - Money Laundering also promotes adopting advanced technology for improved AML and counter - terrorist financing (AML/CTF) outcomes ( Government of Zimbabwe, 2025).It's crucial since: 
+• Operational Efficiency Automating routine checks cuts down on workload, speeds up decision making. 
+• Higher Precision Machine learning algorithms are able to detect patterns missed by fixed rule sets, making for early detection of illicit and criminal activity. 
+• Information Integration When data related to a customer's transactions, sanctions list status, digital footprint and other details are compiled and accessible in one central hub, investigators get a fuller and better context for the overall customer risk profile.
+1.7. Hypotheses 
+A combined hybrid machine learning model incorporating automated sanctions screening would result in reduced numbers of false positive alerts and improved turnaround times for investigations compared to the traditional rules - based AML models in use today.
+1.8. Methodology 
+The study employs a quantitative experimental methodology centred on developing and testing a software prototype.
+Machine Learning Architecture
+The proposed system uses:
+Isolation Forest for anomaly detection
+LightGBM for supervised learning
+Both algorithms operate together to increase predictive precision and reduce noise.
+Data Processing
+Automated feature engineering and synthetic data generation will be used to produce realistic fraud scenarios while maintaining privacy and compliance.
+Automation Layer
+RESTful API connections will simulate robotic process automation (RPA) for sanctions screening, name matching, and digital footprint analysis.
+Scope
+The study focuses on the development of a backend prototype and web-based dashboard, including:
+Real-time fraud detection with sub-100ms processing latency
+Automated screening against UN, OFAC, and related sanctions lists
+Timelines
+Month 1: Requirements analysis and review of relevant literature
+Month 2: System design and database modelling
+Month 3: Development of machine-learning and compliance components
+Month 4: Dashboard development
+Month 5: System testing, evaluation, and documentation
+Conclusion 
+This chapter discussed the need for modernised AML systems in Zimbabwe, highlighting current technological shortcomings and the potential of AI-driven monitoring. The proposed solution aims to bridge the gap between regulatory compliance and operational effectiveness.
+CHAPTER 2: Literature Review 
+Introduction
+This chapter provides an overview of literature relating to AML technologies, Zimbabwe’s AML environment, and the theoretical foundations of the machine-learning techniques used in the proposed solution
+Synthesis of Literature
+2.2.1 The Zimbabwean AML Strategic Context
+Zimbabwe is covered by AML legislation in the form of the Money Laundering and Proceeds of Crime Act [Chapter 9:24], which reflects FATF recommendations. The country's ML/TF risk assessment in 2025 put the risk rating at medium given the predominant predicate offenses: smuggling, corruption and tax evasion (Government of Zimbabwe, 2025). Key legislative reform measures aimed at incorporating modern technological solutions into the AML processes - especially those related to transaction monitoring and criminal investigation - were recently undertaken. Although progress has been made in improving AML compliance in the banking industry, the gold - mining and real estate industries, along with sectors heavily involved in money lending and trade, pose high risks given the absence of any digital surveillance to detect suspicious activity and lax compliance protocols (FIU, 2024).
+2.2.2 Limitations of Rule-Based Monitoring Systems
+Most Zimbabwean banks rely on rule-based monitoring engines embedded in core banking systems. These typically include:
+Threshold-based alerts
+Transaction velocity checks
+Internal transfer monitoring
+Though it served as the foundation for AML monitoring, transaction monitoring based on rule - setting has generated too many false positives over time and remains ill - suited to the ever - evolving nature of money laundering behaviour (FATF, 2023). The two main money laundering techniques that it struggles with are structuring, the act of dividing transactions to bypass reporting threshold amounts and smurfing, the same crime by using intermediaries. Both require behavioural analytics beyond simple transaction rules to prevent. The problem with rules - based transaction monitoring is that transactions are flagged way too late to be investigated with any effectiveness.
+2.2.3 Transition Toward Machine Learning and Hybrid Approaches
+Studies show increasingly better ways of monitoring than rule - based detection, research says machine learning can do better. It can identify nonlinear and hidden patterns that rule - based models don't find (Bose et al. , 2021).  , Some researchers say hybrid models are better for fraud/anomaly detection in machine learning. For example, Isolation Forest and gradient - boosting models like LightGBM are powerful methods that combine supervised and unsupervised learning models (Zhang &, Chen, 2020). These systems adapt to new patterns over time and reduce the dependence on static thresholds.
+2.2.4 Integration of Automation Technologies
+Modern AML frameworks advocate the elimination of information silos by automating sanction screening, identity verification and adverse media checks (PwC, 2022). RPA and API - driven solutions offer the capability to fetch sanctions, thus providing more efficient and contextually relevant inquiries.
+Conclusion 
+Evidence of a wide technological gap in the AML monitoring environment of Zimbabwe exists. Old - fashioned systems are incapable of detecting contemporary, sophisticated financial crimes. The monitoring driven by artificial intelligence and automated sanction screening will therefore match the country's objectives and offer an option to better the effectiveness of AML.
+CHAPTER 3: Requirements Analysis 
+Introduction
+The chapter will then cover the detailed specifications required to build the anti - money laundering (AML) intelligence system. It'll begin by addressing the inadequacies of the existing practices of Financial Intelligence Units (FIUs) and banks in Zimbabwe. Afterwards, it'll present the results of a feasibility study with the intent of determining whether or not the system is technically, economically and operationally feasible. Lastly, the chapter provides the detailed requirements (both functional and non - functional) that'll be needed to build the proposed three - module AML intelligence system.
+Current system
+AML investigations in Zimbabwe currently hinge on the utilization of the goAML platform, which acts as the single point of entry for Suspicious Transaction Reports (STRs) and Cash Threshold Reports (CTRs). This structure creates a unified mechanism for reporting suspicious activity, but the subsequent internal investigation processes within the Zimbabwe Anti - Money Laundering Unit (AML Unit) are characterized by three main weaknesses: 
+Rules - Based Systems Inadequate An estimated 84% of the banks in Zimbabwe employ rules - based Automated Transaction Monitoring (ATM) systems. These systems primarily rely on set parameters (such as transaction amounts exceeding a specific threshold, e. g. , USD 10,000) which can be easily circumvented by sophisticated criminals. Techniques such as 'structuring' or 'smurfing, ' which involve breaking large transactions into smaller unflagged ones, pose a persistent challenge for these systems. 
+Manual Data Management Financial investigators spend significant time cross - referencing information from disparate and disconnected databases. For instance, an investigation typically involves the manual extraction of transactional data from one system. Subsequently, the investigators must conduct manual checks against sanctions databases such as the Office of Foreign Assets Control (OFAC) sanctions list or United Nations (UN) sanctions lists, which are often held in separate documents or portals. Finally, investigators use standard web browsers to carry out searches for adverse media reports. 
+Reactive Nature of Investigations In the current environment, the AML Unit adopts a largely reactive approach to investigations, initiating proceedings only once a suspicious activity report (SAR) has been received, often after the illicit funds have already been transferred within the financial system.
+Context level diagram
+Process Flow Diagram
+Feasibility Study
+This aspect evaluates how easily and affordably the solution can be implemented with the current budget and available infrastructure.
+Technical Feasibility
+The system is technically feasible. The Machine Learning model consists of Scikit - learn (Python) implementation of the Isolation Forest algorithm for sanctioning in normal operation and LightGBM for sanctioning under unusual operation. These libraries are standard and well documented, only requiring a CPU to operate. Machine Learning models have proven useful in identifying spam or illicit transactions in areas related to sanctions screening.Python will also be used to write RPA scripts to bypass the expensive RPA software license. Other than that, nothing additional is required. The system is designed to be run on a typical 16GB workstation computer running a Core i5 or i7, managing synthetic datasets with no required high - performance computing equipment.
+Economic Feasibility
+The prototype requires no further capital investment, making the economic feasibility high.
+Development Costs: The system relies on open-source software (Python, PostgreSQL, React), incurring zero licensing fees.
+Operational Value: The primary economic benefit is the reduced labor costs associated with investigations. The automated data collection and reduction in false positives lower the cost per alert for the FIU operation.
+Operational Feasibility
+The system is designed to integrate into the existing analyst workflow without requiring extensive retraining.
+User Interface: The web - based dashboard offers a single place to assess and screen a client, which will be familiar to staff already using other web - based interfaces such as goAML.
+Process Improvement: The automation of simple steps such as the sanctions search or web checks will remove the most repetitive, time - consuming parts of the analysts' jobs. Analysts are likely to find the system easy to accept and embrace in their work.
+Requirement Analysis
+Functional Requirements
+These requirements define what the system must do.
+Data Ingestion: The system must allow users to upload transaction datasets (CSV/JSON) or simulate a real-time data feed.
+Predictive Threat Detection: We must use the Isolation Forest algorithm to pinpoint fraudulent activity by identifying irregular deviations within a client's purchase history and assigning a calculated threat assessment level
+Automated Sanctions Screening: Subsequently, our system is required to systematically compare this data to curated sanctions lists (e. g. , UN and OFAC rosters), indicating either a "Match" or "No Match. " 
+Unified Reporting: The system must generate a consolidated alert report displaying the risk score and compliance status.
+Alert Management: , our analysts need the functionality to manage incoming alerts by modifying their disposition (e. g. , selecting "Escalate" or "Dismiss") and offering constructive feedback that can inform and improve the predictive algorithm's future performance.
+Non-functional Requirements
+These requirements define how the system performs.
+Performance: The fraud detection module should process individual transactions with a latency of under 100ms.
+Accuracy: The system should demonstrate a reduction in false positives compared to standard rule-based thresholds.
+Scalability: The architecture should support the modular addition of new data sources (e.g., a new sanctions list) without disrupting core functionality.
+Usability: The dashboard must be intuitive, requiring no more than three clicks to access full alert details
+Interface Requirements
+User Interfaces: A web-based frontend developed using a modern framework (e.g., React or Streamlit) to display the "Threat Dashboard."
+Hardware Interfaces: The system will interact with local storage for database management.
+Software Interfaces: The system will utilize REST APIs to communicate between the Python backend (Flask/FastAPI) and the frontend dashboard
+Technical Requirements
+Operating System: Windows 10/11 or Linux (Ubuntu).
+Programming Language: Python 3.9+ (Backend & ML), JavaScript (Frontend).
+Database: PostgreSQL or SQLite for structured transaction and alert data.
+Libraries: Scikit-learn, Pandas, NumPy, Beautiful Soup (for scraping).
+Assumptions
+It is assumed that a reliable internet connection is available for the Digital Footprint module to perform real-time web searches.
+It is assumed that the synthetic data used for testing accurately represents the statistical properties of real financial transactions in Zimbabwe.
+It is assumed that the available hardware has sufficient memory (RAM) to train the machine learning models on the test dataset
+Conclusion
+This chapter defined the limitations of the current manual AML framework and established the requirements for the new system. The feasibility study confirms that the project is viable using open-source tools. The specified functional requirements specifically the integration of predictive analytics and automated compliance form the blueprint for the design phase detailed in the next chapter
+CHAPTER 4: Design 
+Introduction 
+This chapter details the architectural and component-level design of the AML Intelligence System. It translates the requirements identified in Chapter 3 into technical specifications. The chapter covers the proposed solution architecture, UML system models, database schema, and the design of the core machine learning and automation algorithms.
+Proposed Solution 
+The proposed solution is a unified web-based platform comprising three integrated modules:
+Predictive Threat Detection Module: Uses unsupervised learning (Isolation Forest) to flag anomalous transactions.
+Automated Compliance Module: Uses script-based automation to screen entities against sanctions lists
+Solution Architecture
+The system follows a Three-Tier Architecture to ensure modularity and scalability.
+Presentation Layer (Frontend): A web dashboard that handles user interaction and data visualization.
+Application Layer (Backend): A Python-based API server (Middleware) that orchestrates the logic between the ML models, automated sanctions screening  and the database.
+Data Layer: A relational database to store transaction logs, alert history, and cached sanctions lists.
+System Design Models
+This section utilizes Unified Modeling Language (UML) diagrams to visualize the system's structure and behavior.
+UML- Activity Diagram
+UML- Class Diagram
+UML- ER Diagram
+UML- Sequence Diagram
+UML- Context Diagram
+UML- Use case Diagram
+Database Modelling
+The data layer of this system employs a Relational Database Management System (RDBMS), namely PostgreSQL. PostgreSQL provides a solid foundation for maintaining data integrity, establishing relationships between different entities within the intelligence system and enabling robust, complex queries across various intelligence modules. The schema is designed to be entity - oriented, facilitating the reconstruction of an entity's risk history over a period.The schema for the system's core entities and their essential attributes are presented below
+4.5.1 Core Entity & Transaction Tables
+Table: Entities
+The entities table serves as the primary registry of distinct actors, such as individuals or corporations, who are involved in the activities monitored by the system. This approach allows for the association of all recorded activities with a single, identifiable entity, thus enabling the development of historical risk assessments for each actor, than treating each event as an isolated incident.
+Field Name
+Data Type
+Constraint
+Description
+entity_id
+SERIAL
+Primary Key
+Unique auto - incrementing primary identifier
+name
+VARCHAR(255)
+Not Null
+Friendly/human name associated with the party or group.
+entity_type
+VARCHAR(50)
+Not Null
+Category of entity, e. g. 'Corporate', 'Individual' or 'NPO'
+current_risk_score
+DECIMAL(5,2)
+Default 0.00
+Risk score derived from activity
+created_at
+TIMESTAMP
+Default Now()
+First instance in time that the given party or group appeared in the transaction data
+.
+Table: Transactions
+This table stores the Raw transaction data from bank imports. Transactions record the attributes of both senders and receivers.
+Field Name
+Data Type
+Constraint
+Description
+transaction_id
+VARCHAR(100)
+Primary Key
+A unique transaction reference number generated by the source bank.
+sender_entity_id
+INT
+Foreign Key
+A link (Foreign Key) to the row in the `Entities` table for the sender of the funds..
+receiver_entity_id
+INT
+Foreign Key
+A link (Foreign Key) to the row in the `Entities` table for the receiver of the funds.
+amount
+DECIMAL(18,2)
+Not Null
+A numerical value that's the monetary amount of the transaction.
+currency
+CHAR(3)
+Not Null
+An ISO 3166-1 alpha-3 country code for the currency (e. g. , USD, ZWG).
+timestamp
+TIMESTAMP
+Not Null
+The timestamp of when the transaction was made.
+4.4.2 Alerting & Workflow Tables
+Table: Alerts
+This alert table acts as a central hub for all investigative work. When a machine learning alert is generated based on suspicious transactions or entities, a record in this table is created, serving as the parent record that links the ML results and findings of the other modules, like Compliance and Digital Footprint.
+.
+Field Name
+Data Type
+Constraint
+Description
+alert_id
+SERIAL
+Primary Key
+Unique ID for the investigative case.
+primary_entity_id
+INT
+Foreign Key
+The main entity being investigated in this alert context.
+triggering_transaction_id
+VARCHAR(100)
+Foreign Key
+(Optional) The specific transaction that triggered the anomaly detection, if applicable.
+alert_type
+VARCHAR(50)
+Not Null
+The category of the alert (e.g., 'Structuring Pattern', 'Sudden High Value', 'Sanctions Match').
+ml_score_at_trigger
+DECIMAL(5,2)
+Not Null
+The specific anomaly score generated by the ML model at the moment of creation.
+status
+VARCHAR(20)
+Default 'New'
+Current workflow status (e.g., 'New', 'In Progress', 'Closed-SAR Filed', 'Closed-False Positive').
+assigned_to_user_id
+INT
+Foreign Key
+Links to the Users table, indicating the analyst currently responsible for the case.
+created_at
+TIMESTAMP
+Default Now()
+The date and time the alert was generated.
+4.4.3 Module Result Tables
+Table: Sanctions_Hits (Compliance Module Output)
+This table stores positive matches found by the automated sanctions screening bots. A single alert might generate multiple hits across different lists.
+Field Name
+Data Type
+Constraint
+Description
+hit_id
+SERIAL
+Primary Key
+Unique ID for this specific sanctions match record.
+alert_id
+INT
+Foreign Key
+Links this result back to the parent Alert record.
+entity_id
+INT
+Foreign Key
+The specific entity that was screened and matched.
+list_source
+VARCHAR(100)
+Not Null
+The specific watchlist checked (e.g., 'OFAC SDN', 'UN Consolidated List', 'EU restrictive measures').
+matched_name
+VARCHAR(255)
+Not Null
+The exact name as it appears on the international sanctions list entry.
+match_confidence
+DECIMAL(5,2)
+Not Null
+A fuzzy match score (0-100%) indicating the degree of similarity between the input name and the list name.
+4.4.4 System Administration Tables
+Table: Users
+This table stores authentication details and role assignments for system access control.
+Field Name
+Data Type
+Constraint
+Description
+user_id
+SERIAL
+Primary Key
+Unique ID for the system user.
+username
+VARCHAR(50)
+Unique, Not Null
+The login username used for authentication.
+password_hash
+VARCHAR(255)
+Not Null
+The securely hashed version of the user's password.
+role
+VARCHAR(20)
+Not Null
+The user's access level (e.g., 'Analyst', 'Senior Analyst', 'Administrator').
+Table: Audit_Logs
+A critical component for financial compliance systems, this table maintains an immutable record of all significant system actions to ensure accountability and traceability.
+Field Name
+Data Type
+Constraint
+Description
+log_id
+BIGSERIAL
+Primary Key
+Unique ID for the audit log entry.
+user_id
+INT
+Foreign Key
+The user who performed the action (nullable for system-automated actions).
+action_type
+VARCHAR(50)
+Not Null
+The category of action (e.g., 'User Login', 'Alert Status Change', 'Model Retraining Initiated').
+target_id
+VARCHAR(50)
+Nullable
+The ID of the specific object being acted upon (e.g., the Alert ID corresponding to a status change).
+details
+TEXT
+Nullable
+A descriptive summary of the change or action (e.g., "Status changed from 'New' to 'In Progress'").
+timestamp
+TIMESTAMP
+Default Now()
+The exact date and time the action occurred.
+Algorithm Design
+4.6.1 Anomaly Detection (Isolation Forest)
+The system uses the Isolation Forest algorithm for the Predictive Module. The logic is as follows:
+Input: A dataset of transaction features (Amount, Frequency, Time of Day).
+Process: The algorithm randomly selects a feature and a split value to isolate data points.
+Logic: Anomalies (outliers) are isolated in fewer steps (shorter path lengths) than normal data points.
+Output: An anomaly score is assigned. Scores closer to -1 indicate high-risk anomalies.
+4.6.2 Fuzzy Matching for Sanctions
+The Compliance Module uses Fuzzy String Matching (e.g., Levenshtein Distance) to compare names.
+Input: Entity name from transaction (e.g., "Zim Horizon Logstics").
+Process: Compare input string against every name in the Sanctions List.
+Logic: Calculate a similarity percentage.
+Threshold: If similarity > 85%, flag as a "Potential Match."
+Interface Design
+The user interface is designed for clarity and speed.
+Dashboard Home: Displays high-level metrics (Total Alerts, High Risk Count) and a prioritized list of new alerts.
+Alert Details Page: A three-panel layout showing the Transaction Graph (Visual), Compliance Status (Green/Red indicator), and Digital Footprint Summary (Text list).
+Conclusion
+So in conclusion, there's this chapter on aml Intelligence system that was all set up and I made designs based on all those things that are there. In there there is like an AAML intelligence system that you integrate three components together within the samebackend system and design your database and algorithm such that you fulfill the 2 fast and accurate requirements and make the right UML diagram to set up for designand testing phases, here's how the DB design should look like. Note: I've chosen a more normalized design to accommodate for potential future scalability than taking an extreme denormalization that might limit its flexibility down the line.
+CHAPTER 5: System Testing
+Introduction
+The systems chapter addresses issues of bugs or unforeseen effects found in the code and it ensures that the tests run are the ones that were planned for by the authoring teams (i. e. Tests that achieve the set objectives as well as give the desired output). 
+Testing Categories and Results
+There are two different types of testing: black box testing, which takes no account of how the system is coded and white box testing, which examines the coding within a system. We've covered 3 types of white box tests and 1 type of black box test that focuses on verifying that: 
+1) there are no errors in the line of coding that make up the module, 
+2) the individual units or modules work together coherently, 
+3) the requirements have all been met as designed for the purpose of guiding development.
+.
+White Box Testing
+Internal logic of AML Fraud Detection System was tested using white box testing. Here, tests explicitly target specific code paths, conditions and state transitions within the software. Unlike black box testing, white box testing is less about observing the external outputs and more about ensuring the correctness of the algorithms and the program control flow. In our AML system, we sought to ensure that each of the internal components, like Authentication, Feature Engineering, Fraud Detection, Sanctions Matching, Transaction Decision Handling and Threshold Validation functioned as intended under simulated scenarios. Tests were written as automated unit tests stored in the tests/unit folder. Database sessions, query chains, models for fraud prediction and sanction data were mocked. This ensured that each code branch could be tested in isolation from external dependencies (live database, trained model, sanctions external API).
+.
+Black Box Testing
+Black box testing involves testing the system’s functionality without knowledge of the internal logic that governs the system, here the upload feature of the system is tested to see if it performs as expected.
+Types of Testing and Results
+Functional Testing
+My software tests involve functional, unit and API testing. Functional testing was done to make sure that all the features reach the intended functionality (i. e. Allowing to upload and analyse videos, displaying the output).
+Non-Functional Testing
+Non-functional tests were focussed on performance, privacy and usability. The results are shown below.
+Test Cases
+Levels of Testing and Results
+Unit Testing
+The unit test was focused on the isolated unit functionality of the test suite, covering: Authentication. Feature engineering. Hybrid fraud decision. Sanctions matching. Integrated result handling. Analyst manual decision. Threshold validation. The suite runs with 27 passed and 42% overall coverage of the source code. This evidence guarantees that the main internal parts of the application code work correctly.
+Integration Testing
+Unit tests cover the functional correctness of individual program units (methods/functions). System tests verify the correct operation of integrated subsystems that, together, carry out a system use case. For this transaction detection system, the major use case, in sequential order, is: Login → Screening → Storage → Alert creation → Alert recall → Analyst decision → Transaction state update. The expectation is that the system passes all use case tests if all individual unit tests pass. This use case describes a complete transactional cycle for suspicious activities detected.
+. 
+Validation Testing
+Validation testing is performed to confirm that the developed system satisfies the project requirements, as specified in the project requirements specification. For this project, major validations include detection of suspicious activities, blocking of sanctioned individuals, allow authorized users to retrieve and review alerts and enforce protection over administration features. Validation passes if the results derived from these validations align with the business objectives for an effective AML fraud detection system.
+. 
+System Testing
+System testing looks at the complete running product when it's up and running in its expected environment. For this level of testing, the entire AML system product is now the entity being tested, containing everything like the authentication, dashboard access, transaction screening, sanctions screening, alert management and admin control pieces all put together. From a high - level perspective, the system test should always start with authentication and from there, have test transactions, review generated alerts, perform a manual decision on the alerts and confirm the statistics in the dashboards. At the end of the test, a successful execution of all these system actions will show the AML workflow is fully operational from beginning to end.
+.
+Acceptance Testing
+To test for compliance and evaluate the overall acceptability of the AML system, the system was tested to confirm that it met the objectives laid out in the original project proposal and the business goals. We conducted some limited user acceptance testing with users and it was deemed as a satisfactory build which meets the functionality as described in the document.
+System Evaluation
+The system evaluation indicates that the AML Fraud Detection System has a strong modular structure and supports the core capabilities expected of an AML monitoring platform. The integration of authentication, fraud scoring, sanctions screening, alert generation, and analyst review provides a coherent operational workflow. The system’s strengths include role-based access control, a combined fraud-and-sanctions workflow, structured API endpoints, and a testable architecture.
+Conclusion
+The methodology described above represents the methodology used for testing AML/Compliance from a dual external and internal viewpoint. White box testing is done in isolated unit tests only when it's deemed critical to test the internal logic, such as the AML rules. Remaining testing methods, such as Black Box testing, Functional testing, non - Functional testing, Integration testing, validation, System and Acceptance tests, represent the process by which testing will be done external of the software and through its interfaces and functionalities. Unit test findings show that the main components work correctly. API and interface testing will document the remainder needed for the finished system's reporting. The overall test results show that the system works technically and it's a solid, valid system to continue end - to - end testing before documentation will be published.
+ 
+CHAPTER 6: Summary, Conclusions, and Recommendations 
+Introduction
+This chapter provides a summary of the study, reflecting on the objectives, findings, and overall system performance. It also highlights the key contributions of the project, identifies limitations encountered during development, and proposes recommendations for future improvements and further research.
+Limitations of the Project
+Despite the success of the system, several limitations were identified:
+The system was developed using synthetic datasets, which may not fully capture the complexity of real-world financial transactions. 
+Integration with live financial systems (e.g., goAML) was not implemented, limiting real-time deployment capabilities. 
+The machine learning models, while effective, require continuous training and tuning to maintain accuracy over time. 
+The prototype focuses primarily on backend functionality, with limited emphasis on advanced user interface features. 
+These limitations suggest that while the system is promising, further development is required before full-scale deployment.
+Scope of Future Work
+Future research could explore:
+The application of natural language processing (NLP) for analysing suspicious reports and news data 
+Real-time fraud detection using stream processing technologies 
+The impact of AI-driven AML systems on regulatory compliance and policy development
+Recommendations
+More appropriate to follow suggestions based on the findings and limitations of this study, such as implementing the system into real - world systems, like goAML, that we can link with various banks for processing in real time. Moreover, to evaluate the accuracy and scalability of the designed system properly, having access to anonymised real - world datasets will boost the training effectiveness of models. Lastly, some additional ML models or methods will improve the performance, e. g. By including deep learning and graph - based analysis approaches for identifying sophisticated money laundering schemes. However, this system can further enhance the user interface and dashboard for investigators. It could become interactive and easier to use by visualizing networks. Migrating it to cloud infrastructure such as Amazon Web Services or Google Cloud Platform will enable the processing of larger databases as well as provide the service for multiple banks in real time. Finally, developing mechanisms for continuous learning can help the models to train over time, allowing feedback based on analyst decisions.
+Summary 
+In conclusion, this study demonstrated that the integration of machine learning and automation into AML systems has the potential to significantly improve the effectiveness of financial crime detection and investigation. The developed prototype highlights how technology can bridge the gap between compliance requirements and operational efficiency.While the system is not without limitations, it provides a strong foundation for future development and real-world implementation. Ultimately, the adoption of such intelligent systems will be critical in strengthening Zimbabwe’s fight against money laundering and enhancing the integrity of its financial sector.
+BIBLIOGRAPHY
+APPENDIX
+APPENDIX I- User Manual
+APPENDIX II- Project Proposal
+APPENDIX III- Research Paper
+NB: Please take note of the following table for the formatting of the document;
+1
+Font Size Headings
+14
+2
+General document font size 
+12
+3
+Font type 
+Times New Roman
+4
+Font Colour 
+Black
+5
+Line spacing
+1.5
+6
+Document layout
+A4
+7
+Paragraph layout
+Justified
+8
+Please ensure your cover page has no numbering on it.
+Pre-document pages use Roman Numerals
+Rest of document starting from Chapter 1 use numbers, justified to the Right.
