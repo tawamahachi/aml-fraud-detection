@@ -37,6 +37,48 @@
             --font-sans: 'Space Grotesk', system-ui, sans-serif;
         }
 
+        /* ── Light Mode Overrides ── */
+        body.light-mode {
+            --bg-void:       #f1f5f9;
+            --bg-surface:    #ffffff;
+            --bg-card:       #ffffff;
+            --bg-elevated:   #f8fafc;
+            --bg-input:      #f1f5f9;
+
+            --border-dim:    #e2e8f0;
+            --border-subtle: #cbd5e1;
+            --border-active: #0d9488;
+
+            --cyan:          #0d9488;
+            --cyan-dim:      #14b8a6;
+            --cyan-glow:     rgba(13, 148, 136, 0.08);
+            --cyan-glow-bright: rgba(13, 148, 136, 0.18);
+
+            --red:           #dc2626;
+            --red-dim:       rgba(220, 38, 38, 0.08);
+            --orange:        #ea580c;
+            --yellow:        #a16207;
+            --green:         #16a34a;
+
+            --text-primary:  #0f172a;
+            --text-secondary:#334155;
+            --text-muted:    #64748b;
+        }
+
+        /* Hide terminal FX in light mode */
+        body.light-mode .scanline,
+        body.light-mode .grid-bg,
+        body.light-mode .radial-glow,
+        body.light-mode #particles-canvas { display: none !important; }
+
+        body.light-mode .login-card {
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 8px 32px rgba(0,0,0,0.06);
+        }
+
+        body.light-mode .btn-primary {
+            color: #ffffff;
+        }
+
         *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
         html, body {
@@ -445,9 +487,62 @@
             z-index: 0;
             opacity: 0.35;
         }
+
+        /* ── Theme toggle button ── */
+        .theme-toggle {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            color: var(--text-muted);
+        }
+        .theme-toggle:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+            background: var(--cyan-glow);
+        }
+        .theme-toggle .icon-sun { display: none; }
+        body.light-mode .theme-toggle .icon-sun { display: block; }
+        body.light-mode .theme-toggle .icon-moon { display: none; }
+    </style>
+
+    <script>
+        /* Restore saved theme immediately (before paint) to avoid flash */
+        (function() {
+            var saved = localStorage.getItem('aml_theme');
+            if (saved === 'light') document.documentElement.classList.add('pre-light');
+        })();
+    </script>
+    <style>
+        /* applied via JS after DOMContentLoaded so we just need the pre-light shim */
+        html.pre-light body { background: #f1f5f9 !important; }
     </style>
 </head>
 <body>
+
+<!-- Theme toggle (fixed top-right) -->
+<button class="theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()" title="Toggle light/dark mode" aria-label="Toggle theme">
+    <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+    </svg>
+    <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="5"/>
+        <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+        <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+    </svg>
+</button>
 
 <div class="grid-bg"></div>
 <div class="scanline"></div>
@@ -595,6 +690,19 @@
 <script>
 (function () {
     "use strict";
+
+    // ── Theme toggle ──────────────────────────────────────────────────────
+    function toggleTheme() {
+        var isLight = document.body.classList.toggle('light-mode');
+        localStorage.setItem('aml_theme', isLight ? 'light' : 'dark');
+    }
+    window.toggleTheme = toggleTheme;
+    // Restore saved theme on load
+    (function() {
+        var saved = localStorage.getItem('aml_theme');
+        if (saved === 'light') document.body.classList.add('light-mode');
+        document.documentElement.classList.remove('pre-light');
+    })();
 
     // ── Constants ──────────────────────────────────────────────────────────
     const TOKEN_KEY   = "aml_access_token";

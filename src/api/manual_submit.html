@@ -45,6 +45,64 @@
             --radius-lg: 10px;
         }
 
+        /* ── Light Mode Overrides ── */
+        body.light-mode {
+            --bg-void:       #f1f5f9;
+            --bg-surface:    #ffffff;
+            --bg-card:       #ffffff;
+            --bg-elevated:   #f8fafc;
+            --bg-input:      #f1f5f9;
+
+            --border-dim:    #e2e8f0;
+            --border-subtle: #cbd5e1;
+            --border-active: #0d9488;
+
+            --cyan:          #0d9488;
+            --cyan-dim:      #14b8a6;
+            --cyan-glow:     rgba(13, 148, 136, 0.08);
+
+            --red:           #dc2626;
+            --red-dim:       rgba(220, 38, 38, 0.08);
+            --orange:        #ea580c;
+            --orange-dim:    rgba(234, 88, 12, 0.08);
+            --yellow:        #a16207;
+            --yellow-dim:    rgba(161, 98, 7, 0.06);
+            --green:         #16a34a;
+            --green-dim:     rgba(22, 163, 74, 0.08);
+
+            --text-primary:  #0f172a;
+            --text-secondary:#334155;
+            --text-muted:    #64748b;
+        }
+
+        /* Hide terminal FX in light mode */
+        body.light-mode .scanline { display: none !important; }
+
+        /* Light-mode card shadows */
+        body.light-mode .card {
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+        }
+
+        /* Light-mode header */
+        body.light-mode header {
+            background: rgba(255,255,255,0.92);
+            border-bottom-color: #e2e8f0;
+            backdrop-filter: blur(16px);
+        }
+
+        /* Light-mode select/input */
+        body.light-mode input,
+        body.light-mode select {
+            background: #f1f5f9;
+            color: #0f172a;
+            border-color: #cbd5e1;
+        }
+
+        /* Submit button text colour in light mode */
+        body.light-mode .btn-submit {
+            color: #ffffff;
+        }
+
         *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
         html { font-size: 14px; }
 
@@ -350,6 +408,41 @@
             vertical-align: middle;
         }
         @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Theme toggle button ── */
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-dim);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+        .theme-toggle:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+            background: var(--cyan-glow);
+        }
+        .theme-toggle .icon-sun { display: none; }
+        body.light-mode .theme-toggle .icon-sun { display: block; }
+        body.light-mode .theme-toggle .icon-moon { display: none; }
+    </style>
+
+    <script>
+        /* Restore saved theme immediately (before paint) to avoid flash */
+        (function() {
+            var saved = localStorage.getItem('aml_theme');
+            if (saved === 'light') document.documentElement.classList.add('pre-light');
+        })();
+    </script>
+    <style>
+        html.pre-light body { background: #f1f5f9 !important; }
     </style>
 </head>
 <body>
@@ -360,6 +453,19 @@
     <nav class="header-nav" style="margin-left:auto; margin-right:12px;">
         <a href="/dashboard">← Dashboard</a>
     </nav>
+    <!-- Theme toggle -->
+    <button class="theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()" title="Toggle light/dark mode" aria-label="Toggle theme">
+        <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+    </button>
     <div class="pulse-dot"></div>
 </header>
 
@@ -485,6 +591,18 @@
 </div>
 
 <script>
+    // ── Theme toggle ──────────────────────────────────────────────────────────
+    function toggleTheme() {
+        var isLight = document.body.classList.toggle('light-mode');
+        localStorage.setItem('aml_theme', isLight ? 'light' : 'dark');
+    }
+    // Restore saved theme on load
+    (function() {
+        var saved = localStorage.getItem('aml_theme');
+        if (saved === 'light') document.body.classList.add('light-mode');
+        document.documentElement.classList.remove('pre-light');
+    })();
+
     const API = 'http://localhost:8000/api/v1';
 
     // ── Country list ──────────────────────────────────────────────────────────
