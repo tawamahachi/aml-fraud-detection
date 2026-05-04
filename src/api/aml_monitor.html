@@ -5993,14 +5993,37 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                     return '<div style="border-left:2px solid '+c+';padding:6px 10px;background:var(--bg-void);margin-top:5px;border-radius:0 2px 2px 0;font-size:0.72rem;"><span style="font-size:0.58rem;color:'+c+';font-weight:700;text-transform:uppercase;">'+p.severity+'</span><span style="color:var(--text-primary);margin-left:6px;">'+lb+'</span></div>';
                 }).join("");
 
+                // ── Currency-aware volume helper ──
+                // Zimbabwe dual-currency: show ZWL + USD breakdown with normalised equivalent
+                var volUsd = gf.volume_usd_24h || 0;
+                var volZwl = gf.volume_zwl_24h || 0;
+                var volNorm = gf.total_volume_24h_normalised_usd || gf.total_volume_24h || 0;
+                function _fmtCur(amount, cur) {
+                    var prefix = cur === 'ZWL' ? 'ZWL ' : 'US$ ';
+                    return prefix + amount.toLocaleString('en', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+                }
+                // Build a human-readable dual-currency string
+                var volParts = [];
+                if (volZwl > 0) volParts.push(_fmtCur(volZwl, 'ZWL'));
+                if (volUsd > 0) volParts.push(_fmtCur(volUsd, 'USD'));
+                var volDisplay = volParts.length ? volParts.join(' + ') : 'US$ 0';
+                // If mixed currencies, show normalised equiv
+                var volEquiv = '';
+                if (volZwl > 0 && volUsd > 0) {
+                    volEquiv = ' (\u2248 US$ ' + volNorm.toLocaleString('en', {maximumFractionDigits: 0}) + ')';
+                } else if (volZwl > 0 && volUsd === 0) {
+                    volEquiv = ' (\u2248 US$ ' + volNorm.toLocaleString('en', {maximumFractionDigits: 0}) + ')';
+                }
+                var volFull = volDisplay + volEquiv;
+
                 // ── XAI: feature contribution weights ──
                 var feats = [
                     {name:'Circular money flow', val: gf.has_cycle?1:0, base:0.30},
                     {name:'Rapid fan-in activity', val: gf.rapid_fan_in?1:0, base:0.22},
-                    {name:'Chain depth ('+( gf.max_chain_depth||0)+'hops)', val:Math.min((gf.max_chain_depth||0)/10,1), base:0.18},
+                    {name:'Chain depth ('+( gf.max_chain_depth||0)+' hops)', val:Math.min((gf.max_chain_depth||0)/10,1), base:0.18},
                     {name:'Unique counterparties ('+(gf.unique_counterparties||0)+')', val:Math.min((gf.unique_counterparties||0)/20,1), base:0.14},
                     {name:'Shared device/IP fingerprint', val:((gf.shared_device_accounts||0)+(gf.shared_ip_accounts||0))>0?1:0, base:0.10},
-                    {name:'24 h volume ($'+(gf.total_volume_24h||0).toLocaleString('en',{maximumFractionDigits:0})+')', val:Math.min((gf.total_volume_24h||0)/500000,1), base:0.06}
+                    {name:'24 h volume (\u2248 US$ '+volNorm.toLocaleString('en',{maximumFractionDigits:0})+')', val:Math.min(volNorm/500000,1), base:0.06}
                 ];
                 var totalWeight = feats.reduce(function(s,f){return s+f.base*f.val;},0)||0.001;
                 var barColors = ['#f43f5e','#fb923c','#e879f9','#60a5fa','#facc15','#34d399'];
@@ -6015,7 +6038,6 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 }).join('');
 
                 // ── XAI: account-specific plain-English stories ──
-                var vol   = (gf.total_volume_24h||0).toLocaleString('en',{maximumFractionDigits:0});
                 var cp    = gf.unique_counterparties || 0;
                 var din   = gf.degree_in  || 0;
                 var dout  = gf.degree_out || 0;
@@ -6032,7 +6054,7 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 // Round-tripping: cycle back to origin
                 if(gf.has_cycle){
                     var involvedList = allCounterparties.length ? ' through '+_nameList(allCounterparties) : ' through '+cp+' counterpart'+(cp!==1?'ies':'y');
-                    var body = '<strong>'+aid+'</strong> sent money outward'+involvedList+', but the AI traced those funds cycling back to this same account'+(vol!=='0'?' — the loop moved <strong>$'+vol+'</strong> in the last 24 hours':'')+'. Because the money returned to where it started, no value was actually transferred; the transactions only exist to generate a paper trail of \u201clegitimatising\u201d activity.';
+                    var body = '<strong>'+aid+'</strong> sent money outward'+involvedList+', but the AI traced those funds cycling back to this same account'+(volNorm>0?' \u2014 the loop moved <strong>'+volFull+'</strong> in the last 24 hours':'')+'. Because the money returned to where it started, no value was actually transferred; the transactions only exist to generate a paper trail of \u201clegitimatising\u201d activity.';
                     storiesHtml += _storyCard('critical','\ud83d\udd04','Funds Sent by '+aid+' Traced Back to Itself', body);
                 }
 
@@ -6043,7 +6065,7 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                         var senderNames  = senders.length  ? ' from '+_nameList(senders)  : ' from '+din+' account'+(din!==1?'s':'');
                         var receiverNames= receivers.length ? ' to '+_nameList(receivers)  : ' to '+dout+' account'+(dout!==1?'s':'');
                         var body = '<strong>'+aid+'</strong> sits <strong>'+depth+' hop'+(depth!==1?'s':'')+' deep</strong> inside a transfer chain. It received'+senderNames+
-                            ' and forwarded'+receiverNames+(vol!=='0'?' — a combined flow of <strong>$'+vol+'</strong> in 24 hours':'')+
+                            ' and forwarded'+receiverNames+(volNorm>0?' \u2014 a combined flow of <strong>'+volFull+'</strong> in 24 hours':'')+
                             '. Each hop makes it harder to trace the original source: by the time money reaches the '+depth+ordinal(depth)+' account in the chain, the paper trail back to the origin is severely obscured.';
                         storiesHtml += _storyCard('critical','\ud83d\udce6',''+aid+' Is Link '+depth+' in a Multi-Hop Transfer Chain', body);
                     }
@@ -6051,7 +6073,7 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                         var senderNames = senders.length ? _nameList(senders) : cp+' different sender'+(cp!==1?'s':'');
                         var body = 'In the last 24 hours, <strong>'+aid+'</strong> received <strong>'+din+' inbound transfer'+(din!==1?'s':'')+
                             '</strong> from '+senderNames+
-                            (vol!=='0'?', totalling <strong>$'+vol+'</strong>':'')+
+                            (volNorm>0?', totalling <strong>'+volFull+'</strong>':'')+
                             '. Spreading a large total across many small payments is a deliberate tactic to avoid triggering automatic reporting rules. The AI flagged this because the ratio of senders to volume is statistically abnormal for an account of this type.';
                         storiesHtml += _storyCard('high','\ud83e\uddca',''+din+' Senders Funnelling Into '+aid+' Simultaneously', body);
                     }
@@ -6061,7 +6083,7 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                 if(gf.rapid_fan_in && !storiesHtml.includes('Senders Funnelling')){
                     var senderNames = senders.length ? _nameList(senders) : din+' account'+(din!==1?'s':'');
                     var body = 'Within a compressed time window, '+senderNames+
-                        ' sent funds directly to <strong>'+aid+'</strong>'+(vol!=='0'?' — totalling <strong>$'+vol+'</strong>':'')+
+                        ' sent funds directly to <strong>'+aid+'</strong>'+(volNorm>0?' \u2014 totalling <strong>'+volFull+'</strong>':'')+
                         '. Having '+din+' sources converge on a single account so quickly is a strong indicator of a <strong>collection-point scheme</strong>: someone is aggregating funds here before moving them onward in a single larger transfer to hide their origin.';
                     storiesHtml += _storyCard('high','\u26a1',''+din+' Accounts Converging on '+aid+' in a Short Window', body);
                 }
@@ -6077,7 +6099,7 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
 
                 if(!storiesHtml){
                     var namedCounterparties = allCounterparties.length ? _nameList(allCounterparties) : cp+' counterpart'+(cp!==1?'ies':'y');
-                    storiesHtml = '<div style="font-size:0.7rem;color:var(--text-muted);line-height:1.55;"><strong>'+aid+'</strong> has '+din+' inbound and '+dout+' outbound connections to '+namedCounterparties+(vol!=='0'?', moving $'+vol+' in 24 h':'')+'. Its network structure places it above normal risk thresholds even without a single dominant pattern.</div>';
+                    storiesHtml = '<div style="font-size:0.7rem;color:var(--text-muted);line-height:1.55;"><strong>'+aid+'</strong> has '+din+' inbound and '+dout+' outbound connections to '+namedCounterparties+(volNorm>0?', moving '+volFull+' in 24 h':'')+'. Its network structure places it above normal risk thresholds even without a single dominant pattern.</div>';
                 }
 
                 function ordinal(n){ var s=['th','st','nd','rd'],v=n%100; return s[(v-20)%10]||s[v]||s[0]; }
@@ -6106,7 +6128,7 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
                     +'<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">Shared Devices</span><span>'+(gf.shared_device_accounts||0)+'</span></div>'
                     +'<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">Shared IPs</span><span>'+(gf.shared_ip_accounts||0)+'</span></div>'
                     +'<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">Chain Depth</span><span>'+(gf.max_chain_depth||0)+'</span></div>'
-                    +'<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">24h Volume</span><span>$'+(gf.total_volume_24h||0).toLocaleString('en',{maximumFractionDigits:0})+'</span></div>'
+                    +'<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">24h Volume</span><span style="font-size:0.68rem">'+volFull+'</span></div>'
                     +'<div style="margin-top:4px;">'+flag(gf.has_cycle,'Cycle Detected')+'</div>'
                     +'<div>'+flag(gf.rapid_fan_in,'Rapid Fan-In')+'</div>'
                     +'</div></div>'
@@ -7327,16 +7349,31 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
 
             function _edgeTooltipHTML(l, src, tgt) {
                 var amt = l.amount != null ? parseFloat(l.amount) : null;
-                var amtStr = amt != null ? amt.toLocaleString('en', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—';
                 var cur = l.currency || 'USD';
+                var amtStr = amt != null ? amt.toLocaleString('en', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—';
 
-                // Format amount with colour based on size
+                // Normalise to USD-equivalent for color thresholds
+                // (ZWL 125,000 ≈ $4,464 should not show as red like $125k would)
+                var amtUsdEquiv = amt;
+                if (amt != null && (cur === 'ZWL' || cur === 'ZIG')) {
+                    amtUsdEquiv = amt / 28;
+                }
+
+                // Format amount with colour based on USD-equivalent size
                 var amtColor = '#e2e8f0';
-                if (amt != null) {
-                    if (amt >= 10000) amtColor = '#f87171';
-                    else if (amt >= 5000) amtColor = '#fb923c';
-                    else if (amt >= 1000) amtColor = '#fbbf24';
+                if (amtUsdEquiv != null) {
+                    if (amtUsdEquiv >= 10000) amtColor = '#f87171';
+                    else if (amtUsdEquiv >= 5000) amtColor = '#fb923c';
+                    else if (amtUsdEquiv >= 1000) amtColor = '#fbbf24';
                     else amtColor = '#34d399';
+                }
+
+                // Currency prefix
+                var curPrefix = (cur === 'ZWL' || cur === 'ZIG') ? 'ZWL' : 'US$';
+                // Show USD equivalent for ZWL amounts
+                var equivLine = '';
+                if (amt != null && (cur === 'ZWL' || cur === 'ZIG')) {
+                    equivLine = '<div style="text-align:center;font-size:10px;color:#64748b;margin-top:2px;">\u2248 US$ ' + amtUsdEquiv.toLocaleString('en', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</div>';
                 }
 
                 // Format timestamp
@@ -7347,10 +7384,11 @@ Open Alerts: ${alerts.filter((a) => a.status === "OPEN").length}
 
                 return '<div style="margin-bottom:8px;">' +
                     '<div style="font-size:9px;color:#a855f7;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;">Transaction</div>' +
-                    '<div style="text-align:center;margin-bottom:8px;">' +
+                    '<div style="text-align:center;margin-bottom:2px;">' +
+                    '<span style="font-size:11px;color:#64748b;margin-right:4px;">' + curPrefix + '</span>' +
                     '<span style="font-size:20px;font-weight:700;color:' + amtColor + ';">' + amtStr + '</span>' +
-                    '<span style="font-size:11px;color:#64748b;margin-left:6px;">' + cur + '</span>' +
                     '</div>' +
+                    equivLine +
                     '</div>' +
                     '<div style="display:flex;align-items:center;gap:6px;padding:6px 8px;background:rgba(168,85,247,0.08);border-radius:6px;margin-bottom:8px;">' +
                     '<span style="font-size:10px;color:#60a5fa;font-weight:600;max-width:85px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + srcId + '">' + srcId + '</span>' +

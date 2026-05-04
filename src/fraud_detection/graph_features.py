@@ -21,6 +21,10 @@ logger = logging.getLogger(__name__)
 # Zero-value fallback (returned when Neo4j is unreachable)
 # ---------------------------------------------------------------------------
 
+# Zimbabwe dual-currency exchange rate (ZWL per 1 USD)
+# Used to normalise mixed-currency volumes to a single USD equivalent.
+ZWL_USD_RATE = 28
+
 ZEROED_FEATURES: Dict[str, Any] = {
     "degree_in":              0,
     "degree_out":             0,
@@ -31,6 +35,9 @@ ZEROED_FEATURES: Dict[str, Any] = {
     "max_chain_depth":        0,
     "rapid_fan_in":           False,
     "total_volume_24h":       0.0,
+    "volume_usd_24h":         0.0,
+    "volume_zwl_24h":         0.0,
+    "total_volume_24h_normalised_usd": 0.0,
     "graph_risk_score":       0.0,
 }
 
@@ -172,20 +179,43 @@ def _rapid_fan_in(account_id: str) -> bool:
     return bool(rows2 and rows2[0].get("n", 0) >= 5)
 
 
-def _total_volume_24h(account_id: str) -> float:
+def _volume_by_currency_24h(account_id: str) -> Dict[str, float]:
     """
-    Total USD amount sent BY this account in the last 24 hours.
-    High velocity volume is a structuring / layering signal.
+    Total amounts sent BY this account in the last 24 hours, grouped by
+    currency.  Returns e.g. ``{"USD": 18500.0, "ZWL": 350000.0}``.
+
+    Falls back to a single un-grouped sum (labelled ``USD``) if Neo4j
+    does not store a ``currency`` property on the :SENT relationship.
     """
     rows = _run(
         """
         MATCH (a:Account {id: $id})-[t:SENT]->(:Account)
         WHERE t.timestamp > datetime() - duration('P1D')
-        RETURN coalesce(sum(t.amount), 0.0) AS total
+        RETURN coalesce(t.currency, 'USD') AS currency,
+               coalesce(sum(t.amount), 0.0) AS total
         """,
         {"id": account_id},
     )
-    return float(rows[0]["total"]) if rows else 0.0
+    if not rows:
+        return {}
+    return {r["currency"]: float(r["total"]) for r in rows}
+
+
+def _total_volume_24h(account_id: str) -> float:
+    """
+    Total **USD-normalised** volume sent BY this account in 24 hours.
+
+    ZWL amounts are converted using the ZWL_USD_RATE so the composite
+    risk score operates on a single consistent unit.
+    """
+    by_cur = _volume_by_currency_24h(account_id)
+    total_usd = 0.0
+    for cur, amt in by_cur.items():
+        if cur in ("ZWL", "ZIG"):
+            total_usd += amt / ZWL_USD_RATE
+        else:
+            total_usd += amt
+    return round(total_usd, 2)
 
 
 # ---------------------------------------------------------------------------
@@ -267,6 +297,13 @@ def get_graph_features(account_id: str) -> Dict[str, Any]:
     t_start = time.perf_counter()
 
     try:
+        by_cur = _volume_by_currency_24h(account_id)
+        vol_usd = by_cur.get("USD", 0.0)
+        vol_zwl = sum(v for k, v in by_cur.items() if k in ("ZWL", "ZIG"))
+        normalised_usd = round(
+            vol_usd + vol_zwl / ZWL_USD_RATE, 2
+        )
+
         features: Dict[str, Any] = {
             "degree_in":              _degree_in(account_id),
             "degree_out":             _degree_out(account_id),
@@ -276,7 +313,10 @@ def get_graph_features(account_id: str) -> Dict[str, Any]:
             "has_cycle":              _has_cycle(account_id),
             "max_chain_depth":        _max_chain_depth(account_id),
             "rapid_fan_in":           _rapid_fan_in(account_id),
-            "total_volume_24h":       _total_volume_24h(account_id),
+            "total_volume_24h":       normalised_usd,  # backward compat
+            "volume_usd_24h":         round(vol_usd, 2),
+            "volume_zwl_24h":         round(vol_zwl, 2),
+            "total_volume_24h_normalised_usd": normalised_usd,
         }
     except Exception as exc:
         logger.warning(

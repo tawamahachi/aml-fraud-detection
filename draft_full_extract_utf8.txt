@@ -1,0 +1,946 @@
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal]  
+[Normal] 
+[Normal] BTech in Computer Science
+[Normal] 
+[Normal] AML & Compliance System
+[Normal] 
+[Normal] Project Documentation
+[Normal] 
+[Normal] H220421Y
+[Normal] MAHACHI TAWANDA
+[Normal] 
+[Normal] Supervisor: Mr Chiwanza
+[Normal] 
+[Normal] 2025-2026
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] CERTIFICATE 
+[Normal] 
+[Normal] THIS IS TO CERTIFY THAT RESEARCH WORK EMBODIED IN THIS THESIS ENTITLED “AML & COMPLIANCE INTELLIGENT SYSTEMS” DONE BY TAWANDA MAHACHI (REGISTRATION NO: H220421Y) STUDYING AT HARARE INSTITUTE OF TECHNOLOGY FOR PARTIAL FULFILMENT OF BACHELOR OF TECHNOLOGY DEGREE IN COMPUTER SCIENCE TO BE AWARDED BY THE HARARE INSTITUTE OF TECHNOLOGY.THIS RESEARCH WORK HAS BEEN CARRIED OUT UNDER MY GUIDANCE AND SUPERVISION AND IT IS UP TO MY SATISFACTION.
+[Normal] 
+[Normal] Student’s signature …………………… 	                               Date ..…./…..…/……….
+[Normal] (Tawanda Mahachi) 
+[Normal] Department of Computer Science 
+[Normal] Harare Institute of Technology
+[Normal] 
+[Normal] 
+[Normal] Supervisor’s signature …………………..		       Date ……. /……..……/……
+[Normal] (Mrs. A. Chiwanza)
+[Normal] Department of Computer Science 
+[Normal] Harare Institute of Technology
+[Normal] P O Box BE 277
+[Normal] Belvedere
+[Normal] Harare, Zimbabwe
+[Normal] 
+[Normal] PAPER PUBLICATION CERTIFICATE
+[Normal] 
+[Normal] THIS IS TO CERTIFY THAT RESEARCH WORK EMBODIED IN THIS THESIS ENTITLED “AML & COMPLIANCE INTELLIGENT SYSTEMS” WAS CARRIED OUT BY STUDYING AT HARARE INSTITUTE OF TECHNOLOGY FOR PARTIAL FULFILMENT OF BACHELOR OF TECHNOLOGY DEGREE IN COMPUTER SCIENCE TO BE AWARDED TO TAWANDA MAHACHI (REGISTRATION NO: H220421Y) HARARE INSTITUTE OF TECHNOLOGY HAS PUBLISHED ARTICLE ENTITLED“AML & COMPLIANCE INTELLIGENT SYSTEMS” FOR PUBLICATION BY THE  HARARE INSTITUTE OF TECHNOLOGY SCHOOL OF INFORMATION SCIENCES AND TECHNOLOGY JOURNAL.
+[Normal] 
+[Normal] Date: ……………………….
+[Normal]  
+[Normal] Place: ………………………
+[Normal]  
+[Normal] Mrs. A. Chiwanza
+[Normal] Supervisor & Lecturer from CS Department, Harare Institute of Technology, Harare, Zimbabwe 
+[Normal] Signature ………………………. 
+[Normal] Stamp
+[Normal] 
+[Normal] Name & Signature of Dean 
+[Normal] 
+[Normal] ………………………………………………………………………………………
+[Normal] 
+[Normal] THESIS APPROVAL CERTIFICATE
+[Normal] 
+[Normal] This is to certify that research work embodied in this thesis entitled “AML & COMPLIANCE INTELLIGENT SYSTEMS” was carried out by studying at Harare Institute of Technology for partial fulfilment of bachelor of technology degree in Computer Science to be awarded by Tawanda Mahachi(registration no: H220421Y) Harare Institute of Technology has published article entitled “AML & COMPLIANCE INTELLIGENT SYSTEMS” for publication by the  Harare Institute of Technology school of information sciences and technology journal.
+[Normal] 
+[Normal] Date: 
+[Normal] 
+[Normal] Place: 
+[Normal] 
+[Normal] Examiners Signature and Name: 
+[Normal] 
+[Normal] (………………………………………………………………) 
+[Normal] 
+[Normal] (………………………………………………………………)
+[Normal] 
+[Normal] STATEMENT OF ORIGINALITY 
+[Normal] 
+[Normal] We hereby certify that we are the sole authors of this thesis and that neither any part of this thesis nor the whole of the thesis has been submitted for a degree to any other university or institution.
+[Normal] We certify that, to the best of our knowledge, the current thesis does not infringe upon anyone’s copyright nor violate any proprietary rights and that any ideas, techniques, quotations or any other material from the work of other people included in our thesis, published or otherwise, are fully acknowledged in accordance with the standard referencing practices. Furthermore, to the extent that we have included copyrighted material that surpasses the boundary of fair dealing. We certify that we have obtained a written permission from the copyright owner(s)to include such material(s)in the current thesis and have included copies of such copyright clearances to our appendix
+[Normal] We declare that this is a true copy of thesis, including any final revisions, as approved by thesis review committee.
+[Normal] We have checked write up of the present thesis using anti-plagiarism database and it is in allowable limit. Even though later on in case of any complaint pertaining of plagiarism, we are sole responsible for the same and we understand that as per hit norms, the institute can even revoke bachelor of technology degree conferred to the student submitting this thesis.
+[Normal] Date: 
+[Normal] Place:
+[Normal]  ………………………………………………… 
+[Normal] Mr. T. Mahachi(H220421Y) Harare Institute Of Technology, Harare, Zimbabwe 
+[Normal] ………………………………………………… 
+[Normal] Mrs. A. Chiwanza Harare Institute Of Technology, Harare, Zimbabwe
+[Normal] 
+[Normal] 
+[Normal] ACKNOWLEDGEMENTS
+[Normal] 
+[Normal] 
+[Normal] DEDICATION 
+[Normal] 
+[Normal] I would like to dedicate this to my family, my mother, father and siblings who have provided me with emotional support and encouragement throughout this journey. Your unwavering belief in me has been a constant source of motivation.
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] ABSTRACT
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] TABLE OF CONTENTS 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] LIST OF APPENDICIES
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] LIST OF FIGURES
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] LIST OF TABLES
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] CHAPTER 1: Introduction to the study 
+[List Paragraph] Introduction
+[List Paragraph] Financial crime, particularly money laundering (ML) and terrorist financing (TF), continues to pose serious threats to financial integrity and economic stability across the world. Zimbabwe is one of the affected nations, and recently national strategies show a shift from a narrow focus on technical compliance toward a more vigorous emphasis on operational effectiveness (Government of Zimbabwe, 2025). The National Anti - Money Laundering Strategy (2025-2029) states, "It's necessary that we incorporate modern analysis technologies to trace dirty money in real time. The progress in strengthening regulatory and Supervisory systems and having reached most of the objectives of FATF standards is noted. However, we lag in adopting modern analysis technologies for AML operational purposes, with investigations remaining more reactive than proactive. Hence, this proposed integrated technological solution combining predictive analytics, sanctions automation and digital intelligence will transform AML investigations from a slow, manual process into an intelligence - driven, proactive investigation. "
+[List Paragraph] 
+[List Paragraph] Background to the problem/study
+[List Paragraph] In Zimbabwe, banks are supposed to report suspicious activity through the Financial Intelligence Unit's goAML platform, where both banks and DNFBPs (designated non - financial businesses and professions) report suspicious transactions (STRs) and cash threshold reports (CTRs) respectively (Financial Intelligence Unit, 2024). Though there has been an improvement to the country's compliance measures, these efforts are being hampered by the slow uptake of technology, especially among high - risk industries like the real estate sector, the gold trade and various informal financial operators (Government of Zimbabwe, 2025). A significant and persistent issue faced by Zimbabwe is the lack of investment in technology - based transaction monitoring, surveys conducted recently show that only about 84% of Zimbabwean banks have implemented any automated transaction monitoring (ATM) at all. And when ATMs are in place, almost all (84%) only make use of the simplest rule - based ATMs, a result of this is a significant number of false positives that are difficult for investigators to deal with and an inability of banks to detect intricate money laundering techniques because these rule - based systems are easily skirted by criminals through structuring transactions, fragmenting them or using a smurf (RBZ, 2024). This situation means that investigators have to manually match against sanctions lists, websites and customer information, leading to delays in the identification of suspicious activity.
+[Normal] 
+[List Paragraph] Problem Statement
+[Normal (Web)] So, the AML investigations are lagging the actual criminal activity and investigators (both within the FIU and private banks' compliance department) are essentially fighting a lost game, the main reasons why are due to 3 technical issues:
+[Normal (Web)] The system is only capable of catching criminals after the money has left the country. Because investigations are only reactive and depend on the fact that we rely solely on post - incident reporting, asset recovery is nearly non - existent.
+[Normal (Web)] Roughly 84% of our banks are still running on static, rule - based systems that were designed in the Stone Ages and can only detect what they're coded to look for. This means that these banks are essentially blind to methods like smurfing or low - and - slow transaction structuring, which can go completely unnoticed by these antiquated systems.
+[Normal (Web)] Analysts are currently wading through endless piles of disconnected data and have to constantly toggle between their core banking software, international sanctions (OFAC, UN, etc. ) and various web search engines to uncover basic information, this manual process creates an impossible bottleneck that slows down case resolution and breeds human error.
+[Normal (Web)] 
+[List Paragraph] Aims
+[Normal (Web)] The proposed study is to engineer an all - inclusive, intelligence - driven AML investigation platform that employs sophisticated machine learning and automated compliance tools to heighten the accuracy and effectiveness of anti - money laundering measures in the Zimbabwean financial sector
+[List Paragraph] 
+[List Paragraph] 
+[Normal] 
+[Normal] 
+[List Paragraph] Objectives
+[Normal] The research is guided by the following specific objectives:
+[Normal] To shift AML investigations from a passive, reactive approach toward a real-time, proactive and intelligence-driven model.
+[Normal] To apply hybrid machine-learning techniques capable of identifying money laundering patterns that evade rules-based monitoring.
+[List Paragraph] To automate sanctions checks, data collection, and time-consuming compliance processes.
+[List Paragraph] To implement Graph Network Analytics to detect complex, multi-party money laundering typologies (like round-tripping and smurfing) that evade linear transaction monitoring
+[List Paragraph] 
+[List Paragraph] Significance of the Project
+[Normal (Web)] Zimbabwe's 2025 National Strategy for Anti - Money Laundering also promotes adopting advanced technology for improved AML and counter - terrorist financing (AML/CTF) outcomes ( Government of Zimbabwe, 2025).It's crucial since: 
+[Normal (Web)] • Operational Efficiency Automating routine checks cuts down on workload, speeds up decision making. 
+[Normal (Web)] • Higher Precision Machine learning algorithms are able to detect patterns missed by fixed rule sets, making for early detection of illicit and criminal activity. 
+[Normal (Web)] • Information Integration When data related to a customer's transactions, sanctions list status, digital footprint and other details are compiled and accessible in one central hub, investigators get a fuller and better context for the overall customer risk profile.
+[Normal (Web)] 1.7. Hypotheses 
+[Normal (Web)] A combined hybrid machine learning model incorporating automated sanctions screening would result in reduced numbers of false positive alerts and improved turnaround times for investigations compared to the traditional rules - based AML models in use today.
+[Normal (Web)] 1.8. Methodology 
+[Normal (Web)] The study employs a quantitative experimental methodology centred on developing and testing a software prototype.
+[Normal] Machine Learning Architecture
+[Normal] The proposed system uses:
+[Normal] Isolation Forest for anomaly detection
+[Normal] LightGBM for supervised learning
+[Normal] Both algorithms operate together to increase predictive precision and reduce noise.
+[Normal] Data Processing
+[Normal] Automated feature engineering and synthetic data generation will be used to produce realistic fraud scenarios while maintaining privacy and compliance.
+[Normal] Automation Layer
+[Normal] RESTful API connections will simulate robotic process automation (RPA) for sanctions screening, name matching, and digital footprint analysis.
+[Normal] Graph Analytics (Neo4j) 
+[Normal] The system maps relationships between entities, devices, and Ips. Give a clear view of connections between accounts how the accounts have been interacting.
+[Normal] 
+[List Paragraph] Scope
+[Normal] The study focuses on the development of a backend prototype and web-based dashboard, including:
+[Normal] Real-time fraud detection with sub-100ms processing latency
+[Normal] Automated screening against UN, OFAC, and related sanctions lists
+[Normal] 
+[Normal] 
+[List Paragraph] Timelines
+[Normal] Month 1: Requirements analysis and review of relevant literature
+[Normal] Month 2: System design and database modelling
+[Normal] Month 3: Development of machine-learning and compliance components
+[Normal] Month 4: Dashboard development
+[Normal] Month 5: System testing, evaluation, and documentation
+[Normal] 
+[List Paragraph] Conclusion 
+[List Paragraph] This chapter discussed the need for modernised AML systems in Zimbabwe, highlighting current technological shortcomings and the potential of AI-driven monitoring. The proposed solution aims to bridge the gap between regulatory compliance and operational effectiveness.
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] CHAPTER 2: Literature Review 
+[List Paragraph] Introduction
+[Normal] This chapter provides an overview of literature relating to AML technologies, Zimbabwe’s AML environment, and the theoretical foundations of the machine-learning techniques used in the proposed solution
+[Normal] 
+[List Paragraph] Synthesis of Literature
+[Normal] 2.2.1 The Zimbabwean AML Strategic Context
+[Normal] Zimbabwe is covered by AML legislation in the form of the Money Laundering and Proceeds of Crime Act [Chapter 9:24], which reflects FATF recommendations. The country's ML/TF risk assessment in 2025 put the risk rating at medium given the predominant predicate offenses: smuggling, corruption and tax evasion (Government of Zimbabwe, 2025). Key legislative reform measures aimed at incorporating modern technological solutions into the AML processes - especially those related to transaction monitoring and criminal investigation - were recently undertaken. Although progress has been made in improving AML compliance in the banking industry, the gold - mining and real estate industries, along with sectors heavily involved in money lending and trade, pose high risks given the absence of any digital surveillance to detect suspicious activity and lax compliance protocols (FIU, 2024).
+[Normal] 2.2.2 Limitations of Rule-Based Monitoring Systems
+[Normal] Most Zimbabwean banks rely on rule-based monitoring engines embedded in core banking systems. These typically include:
+[Normal] Threshold-based alerts
+[Normal] Transaction velocity checks
+[Normal] Internal transfer monitoring
+[Normal (Web)] Though it served as the foundation for AML monitoring, transaction monitoring based on rule - setting has generated too many false positives over time and remains ill - suited to the ever - evolving nature of money laundering behaviour (FATF, 2023). The two main money laundering techniques that it struggles with are structuring, the act of dividing transactions to bypass reporting threshold amounts and smurfing, the same crime by using intermediaries. Both require behavioural analytics beyond simple transaction rules to prevent. The problem with rules - based transaction monitoring is that transactions are flagged way too late to be investigated with any effectiveness.
+[Normal] 2.2.3 Transition Toward Machine Learning and Hybrid Approaches
+[Normal] Studies show increasingly better ways of monitoring than rule - based detection, research says machine learning can do better. It can identify nonlinear and hidden patterns that rule - based models don't find (Bose et al. , 2021).  , Some researchers say hybrid models are better for fraud/anomaly detection in machine learning. For example, Isolation Forest and gradient - boosting models like LightGBM are powerful methods that combine supervised and unsupervised learning models (Zhang &, Chen, 2020). These systems adapt to new patterns over time and reduce the dependence on static thresholds.
+[Normal] 
+[List Paragraph] Integration of Automation Technologies
+[Normal (Web)] Modern AML frameworks advocate the elimination of information silos by automating sanction screening, identity verification and adverse media checks (PwC, 2022). RPA and API - driven solutions offer the capability to fetch sanctions, thus providing more efficient and contextually relevant inquiries.
+[Normal (Web)] Graph Theory and Network Analysis in AML
+[Normal (Web)] Traditional AML systems focus on individual transactions, which makes them miss complex schemes like layering and round-tripping that rely on networks of accounts rather than single suspicious actions (FATF, 2023).Graph theory helps solve this by modelling financial systems as connected networks, revealing hidden patterns such as multi-step flows and clusters (Savage et al., 2016). Tools like Neo4j make it possible to quickly analyse these relationships, outperforming traditional databases in detecting things like money mule networks (Robinson et al., 2015; Van Vlasselaer et al., 2017).Combining graph analytics with machine learning now offers a more complete and effective way to detect financial crime.
+[Normal (Web)] 
+[Normal (Web)] 
+[List Paragraph] Conclusion 
+[Normal (Web)] Evidence of a wide technological gap in the AML monitoring environment of Zimbabwe exists. Old - fashioned systems are incapable of detecting contemporary, sophisticated financial crimes. The monitoring driven by artificial intelligence and automated sanction screening will therefore match the country's objectives and offer an option to better the effectiveness of AML.
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] CHAPTER 3: Requirements Analysis 
+[List Paragraph] Introduction
+[Normal (Web)] The chapter will then cover the detailed specifications required to build the anti - money laundering (AML) intelligence system. It'll begin by addressing the inadequacies of the existing practices of Financial Intelligence Units (FIUs) and banks in Zimbabwe. Afterwards, it'll present the results of a feasibility study with the intent of determining whether or not the system is technically, economically and operationally feasible. Lastly, the chapter provides the detailed requirements (both functional and non - functional) that'll be needed to build the proposed three - module AML intelligence system.
+[List Paragraph] Current system
+[List Paragraph] AML investigations in Zimbabwe currently hinge on the utilization of the goAML platform, which acts as the single point of entry for Suspicious Transaction Reports (STRs) and Cash Threshold Reports (CTRs). This structure creates a unified mechanism for reporting suspicious activity, but the subsequent internal investigation processes within the Zimbabwe Anti - Money Laundering Unit (AML Unit) are characterized by three main weaknesses: 
+[Normal (Web)] Rules - Based Systems Inadequate An estimated 84% of the banks in Zimbabwe employ rules - based Automated Transaction Monitoring (ATM) systems. These systems primarily rely on set parameters (such as transaction amounts exceeding a specific threshold, e. g. , USD 10,000) which can be easily circumvented by sophisticated criminals. Techniques such as 'structuring' or 'smurfing, ' which involve breaking large transactions into smaller unflagged ones, pose a persistent challenge for these systems. 
+[Normal (Web)] Manual Data Management Financial investigators spend significant time cross - referencing information from disparate and disconnected databases. For instance, an investigation typically involves the manual extraction of transactional data from one system. Subsequently, the investigators must conduct manual checks against sanctions databases such as the Office of Foreign Assets Control (OFAC) sanctions list or United Nations (UN) sanctions lists, which are often held in separate documents or portals. Finally, investigators use standard web browsers to carry out searches for adverse media reports. 
+[Normal (Web)] Reactive Nature of Investigations In the current environment, the AML Unit adopts a largely reactive approach to investigations, initiating proceedings only once a suspicious activity report (SAR) has been received, often after the illicit funds have already been transferred within the financial system.
+[Normal (Web)] 
+[Normal] Context level diagram
+
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[Normal] 
+[Normal] Process Flow Diagram
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] Feasibility Study
+[Normal (Web)] This aspect evaluates how easily and affordably the solution can be implemented with the current budget and available infrastructure.
+[List Paragraph] Technical Feasibility
+[Normal (Web)] The system is technically feasible. The Machine Learning model consists of Scikit - learn (Python) implementation of the Isolation Forest algorithm for sanctioning in normal operation and LightGBM for sanctioning under unusual operation. These libraries are standard and well documented, only requiring a CPU to operate. Machine Learning models have proven useful in identifying spam or illicit transactions in areas related to sanctions screening. Python will also be used to write RPA scripts to bypass the expensive RPA software license. Other than that, nothing additional is required. The system is designed to be run on a typical 16GB workstation computer running a Core i5 or i7, managing synthetic datasets with no required high - performance computing equipment.
+[List Paragraph] Economic Feasibility
+[Normal (Web)] The prototype requires no further capital investment, making the economic feasibility high.
+[Normal] Development Costs: The system relies on open-source software (Python, PostgreSQL, React), incurring zero licensing fees.
+[Normal (Web)] Operational Value: The primary economic benefit is the reduced labor costs associated with investigations. The automated data collection and reduction in false positives lower the cost per alert for the FIU operation.
+[Normal (Web)] 
+[Normal (Web)] 
+[Normal (Web)] 
+[Normal (Web)] 
+[List Paragraph] Operational Feasibility
+[Normal] The system is designed to integrate into the existing analyst workflow without requiring extensive retraining.
+[List Paragraph] User Interface: The web - based dashboard offers a single place to assess and screen a client, which will be familiar to staff already using other web - based interfaces such as goAML.
+[List Paragraph] Process Improvement: The automation of simple steps such as the sanctions search or web checks will remove the most repetitive, time - consuming parts of the analysts' jobs. Analysts are likely to find the system easy to accept and embrace in their work.
+[List Paragraph] 
+[List Paragraph] Requirement Analysis
+[List Paragraph] Functional Requirements
+[Normal] These requirements define what the system must do.
+[Normal] Data Ingestion: The system must allow users to upload transaction datasets (CSV/JSON) or simulate a real-time data feed.
+[Normal] Predictive Threat Detection: We must use the Isolation Forest algorithm to pinpoint fraudulent activity by identifying irregular deviations within a client's purchase history and assigning a calculated threat assessment level
+[Normal] Automated Sanctions Screening: Subsequently, our system is required to systematically compare this data to curated sanctions lists (e. g. , UN and OFAC rosters), indicating either a "Match" or "No Match. " 
+[Normal] Unified Reporting: The system must generate a consolidated alert report displaying the risk score and compliance status.
+[Normal] Alert Management: , our analysts need the functionality to manage incoming alerts by modifying their disposition (e. g. , selecting "Escalate" or "Dismiss") and offering constructive feedback that can inform and improve the predictive algorithm's future performance.
+[Normal] Graph-Based Structural Pattern Detection: The system must maintain a persistent graph representation of transactional relationships ad must execute automated typology detection queries against this graph for each screened transaction.
+[Normal] Explainable AI (XAI) Output Generation: For each screened transaction, the system must automatically generate a set of plain- English, human- readable explanatory statements that articulate the specific factors that contributed to the transaction’s risk classification and final disposition.
+[List Paragraph] Non-functional Requirements
+[Normal] These requirements define how the system performs.
+[Normal] Performance: The fraud detection module should process individual transactions with a latency of under 100ms.
+[Normal] Accuracy: The system should demonstrate a reduction in false positives compared to standard rule-based thresholds.
+[Normal] Scalability: The architecture should support the modular addition of new data sources (e.g., a new sanctions list) without disrupting core functionality.
+[List Paragraph] Usability: The dashboard must be intuitive, requiring no more than three clicks to access full alert details
+[List Paragraph] Interface Requirements
+[Normal] User Interfaces: A web-based frontend developed using a modern framework (e.g., React or Streamlit) to display the "Threat Dashboard."
+[Normal] Hardware Interfaces: The system will interact with local storage for database management.
+[List Paragraph] Software Interfaces: The system will utilize REST APIs to communicate between the Python backend (Flask/FastAPI) and the frontend dashboard
+[List Paragraph] 
+[List Paragraph] Technical Requirements
+[Normal] Operating System: Windows 10/11 or Linux (Ubuntu).
+[Normal] Programming Language: Python 3.9+ (Backend & ML), JavaScript (Frontend).
+[Normal] Database: PostgreSQL or SQLite for structured transaction and alert data.
+[Normal] Libraries: Scikit-learn, Pandas, NumPy, Beautiful Soup (for scraping).
+[Normal] Graph Database: Neo4j Community Edition (version 5.x or later) is required for the Graph Network Analytics Engine. 
+[Normal] Frontend Visualisation Library: D3.js (Data-Driven Documents) is required for rendering the interactive transaction network graph on the investigator dashboard
+[Normal] Fail-Open Architecture Requirement: The system must be designed to continue processing transactions and generating ML-based risk scores even if the Graph Database becomes temporarily unavailable. 
+[List Paragraph] Assumptions
+[Normal] It is assumed that a reliable internet connection is available for the Digital Footprint module to perform real-time web searches.
+[Normal] It is assumed that the synthetic data used for testing accurately represents the statistical properties of real financial transactions in Zimbabwe.
+[List Paragraph] It is assumed that the available hardware has sufficient memory (RAM) to train the machine learning models on the test dataset
+[List Paragraph] 
+[List Paragraph] Conclusion
+[Normal] This chapter defined the limitations of the current manual AML framework and established the requirements for the new system. The feasibility study confirms that the project is viable using open-source tools. The specified functional requirements specifically the integration of predictive analytics and automated compliance form the blueprint for the design phase detailed in the next chapter
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] CHAPTER 4: Design 
+[List Paragraph] Introduction 
+[List Paragraph] This chapter details the architectural and component-level design of the AML Intelligence System. It translates the requirements identified in Chapter 3 into technical specifications. The chapter covers the proposed solution architecture, UML system models, database schema, and the design of the core machine learning and automation algorithms.
+[List Paragraph] 
+[Normal] Proposed Solution 
+[Normal (Web)] The proposed solution is a single web-based platform made up of three closely connected modules that work together as one AML Intelligence System:
+[Normal (Web)] Predictive Threat Detection:
+This module uses a mix of machine learning techniques to spot suspicious activity. It combines an Isolation Forest (to detect unusual behaviour) with a LightGBM model (to recognise known fraud patterns). Together, they generate a risk score for each transaction, which is then merged into a final decision. To make the results easier to understand, the system also includes explainable AI that translates complex outputs into clear fraud labels like Structuring, Velocity Anomaly, High-Risk Destination, and KYC Incompleteness.
+[Normal (Web)] Automated Compliance and Sanctions Screening:
+This part automatically checks transaction participants against major global sanctions lists such as the OFAC, UN, and EU lists. It uses a combination of exact matching, fuzzy matching, and phonetic techniques (like Soundex) to catch name variations, spelling differences, or typos—making it much harder for sanctioned individuals to slip through.
+[Normal (Web)] Graph Network Analytics Engine:
+This module looks at the bigger picture by analysing how accounts are connected. Using a graph database like Neo4j, it maps relationships between transactions and identifies patterns such as smurfing, layering chains, and round-tripping. It then adjusts the overall risk score based on these network patterns, ensuring that organised financial crime is flagged even when individual transactions seem normal.
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] Solution Architecture
+[Normal] The system follows a Three-Tier Architecture to ensure modularity and scalability.
+[Normal] Presentation Layer (Frontend): A web dashboard that handles user interaction and data visualization.
+[Normal] Application Layer (Backend): A Python-based API server (Middleware) that orchestrates the logic between the ML models, automated sanctions screening  and the database.
+[Normal] Data Layer: A relational database to store transaction logs, alert history, and cached sanctions lists.
+[Normal] 
+[Normal] 
+[Normal] System Design Models
+[List Paragraph] This section utilizes Unified Modelling Language (UML) diagrams to visualize the system's structure and behaviour.
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] UML- Activity Diagram
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] UML- Class Diagram
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] UML- ER Diagram
+[List Paragraph] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[List Paragraph] UML- Sequence Diagram
+[List Paragraph] 
+[List Paragraph] UML- Context Diagram
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] UML- Use case Diagram
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] Database Modelling
+[Normal (Web)] The data layer of this system employs a Relational Database Management System (RDBMS), namely PostgreSQL. PostgreSQL provides a solid foundation for maintaining data integrity, establishing relationships between different entities within the intelligence system and enabling robust, complex queries across various intelligence modules. The schema is designed to be entity - oriented, facilitating the reconstruction of an entity's risk history over a period. The schema for the system's core entities and their essential attributes are presented below
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[Normal] 4.5.1 Core Entity & Transaction Tables
+[List Paragraph] Table: Entities
+[List Paragraph] The entities table serves as the primary registry of distinct actors, such as individuals or corporations, who are involved in the activities monitored by the system. This approach allows for the association of all recorded activities with a single, identifiable entity, thus enabling the development of historical risk assessments for each actor, then treating each event as an isolated incident.
+[List Paragraph] 
+[List Paragraph] Table: Transactions
+[List Paragraph] This table stores the Raw transaction data from bank imports. Transactions record the attributes of both senders and receivers.
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 4.4.2 Alerting & Workflow Tables
+[List Paragraph] Table: Alerts
+[List Paragraph] This alert table acts as a central hub for all investigative work. When a machine learning alert is generated based on suspicious transactions or entities, a record in this table is created, serving as the parent record that links the ML results and findings of the other modules, like Compliance and Digital Footprint.
+[List Paragraph] .
+[List Paragraph] 
+[Normal] 4.4.3 Module Result Tables
+[List Paragraph] Table: Sanctions Hits (Compliance Module Output)
+[List Paragraph] This table stores positive matches found by the automated sanctions screening bots. A single alert might generate multiple hits across different lists.
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 4.4.4 System Administration Tables
+[List Paragraph] Table: Users
+[List Paragraph] This table stores authentication details and role assignments for system access control.
+[List Paragraph] 
+[List Paragraph] Table: Audit_Logs
+[List Paragraph] A critical component for financial compliance systems, this table maintains an immutable record of all significant system actions to ensure accountability and traceability.
+[Normal] 
+[Normal] 4.5.3 Graph Database Schema (Neo4j)
+[Normal] In addition to the relational schema described above, the system employs a second, purpose-built data store: a Neo4j graph database. While the PostgreSQL relational database is optimised for storing structured records and supporting alert workflow management, Neo4j is specifically architected for the high-performance traversal of relationship networks — a capability that relational databases cannot efficiently replicate for multi-hop path queries. The graph schema is defined by three Node labels and four Relationship types, as described below.
+[Normal] Node Labels:
+[Normal] 
+[Normal] 
+[Normal] Relationship Types:
+[Normal] The graph is populated incrementally: each time a transaction is screened by the system, a MERGE operation (an idempotent upsert) writes the new Account-SENT-Account relationship and, where available, the associated USES_DEVICE and USES_IP linkages. The use of MERGE ensures that re-submitting a transaction already present in the graph does not create duplicate nodes or edges, maintaining the integrity of the network representation.
+[Normal] 
+[Normal] Algorithm Design
+[Normal] 4.6.1 Anomaly Detection (Isolation Forest)
+[Normal] The system uses the Isolation Forest algorithm for the Predictive Module. The logic is as follows:
+[Normal] Input: A dataset of transaction features (Amount, Frequency, Time of Day).
+[Normal] Process: The algorithm randomly selects a feature and a split value to isolate data points.
+[Normal] Logic: Anomalies (outliers) are isolated in fewer steps (shorter path lengths) than normal data points.
+[Normal] Output: An anomaly score is assigned. Scores closer to -1 indicate high-risk anomalies.
+[Normal] 4.6.2 Fuzzy Matching for Sanctions
+[Normal] The Compliance Module uses Fuzzy String Matching (e.g., Levenshtein Distance) to compare names.
+[Normal] Input: Entity name from transaction (e.g., "Zim Horizon Logstics").
+[Normal] Process: Compare input string against every name in the Sanctions List.
+[Normal] Logic: Calculate a similarity percentage.
+[Normal] Threshold: If similarity > 85%, flag as a "Potential Match."
+[Normal] 4.6.3 Graph Feature Extraction 
+[Normal] When a transaction comes in, the system looks beyond the transaction itself and analyses how the account behaves within the wider network. Using queries in Neo4j, it calculates key features that describe how connected the account is and whether its behaviour looks suspicious.
+[Normal] For example, it checks things like:
+[List Paragraph] how many accounts are sending to or receiving from it, 
+[Normal] whether it shares devices or IP addresses with other accounts, 
+[Normal] and whether money is moving in loops, long chains, or rapid bursts. 
+[Normal] These patterns help reveal common laundering tactics such as smurfing (many small deposits), layering (spreading funds across accounts), and round-tripping (money cycling back to its source).
+[Normal] All of these signals are combined into a single graph risk score (from 0 to 1). Strong indicators—like circular money flows or many senders in a short time—are given the most weight, since they are clear signs of organised laundering. This final score is then used to adjust the overall risk of the transaction.
+[Normal] Top of Form
+[Normal] Bottom of Form
+[Normal] 4.6.4 Ensemble Decision Logic and Graph Risk Adjustment 
+[Normal] The system decides how risky a transaction is by combining insights from three sources: anomaly detection, fraud prediction, and network (graph) analysis. It does this in two clear steps.
+[Normal] Stage1—Machine	Learning	Decision:
+First, it looks at the scores from the two ML models. If both flag the transaction as suspicious, it’s marked high risk. If neither does, it’s considered low risk. If they disagree, the system leans on the more reliable supervised model but raises the case to medium risk so it can be reviewed by a human.
+[Normal] Stage2—Graph-Based Adjustment:
+Next, the system checks the bigger picture using network patterns from Neo4j. If it detects strong signs of organised laundering—like circular money flows or many accounts sending funds quickly—it boosts the risk level, even if the ML models were unsure.
+[Normal] In short, even if a transaction looks normal on its own, clear network-level red flags can still push it to high risk, ensuring serious threats aren’t overlooked.
+[Normal] 
+[Normal] Interface Design
+[Normal] The user interface is designed for clarity and speed.
+[Normal] Dashboard Home: Displays high-level metrics (Total Alerts, High Risk Count) and a prioritized list of new alerts.
+[Normal] Alert Details Page: A three-panel layout showing the Transaction Graph (Visual), Compliance Status (Green/Red indicator), and Digital Footprint Summary (Text list).
+[Normal] Conclusion
+[Normal] So, in conclusion, there's this chapter on aml Intelligence system that was all set up and I made designs based on all those things that are there. In there there is like an AAML intelligence system that you integrate three components together within the same backend system and design your database and algorithm such that you fulfil the 2 fast and accurate requirements and make the right UML diagram to set up for design and testing phases, here's how the DB design should look like. Note: I've chosen a more normalized design to accommodate for potential future scalability than taking an extreme denormalization that might limit its flexibility down the line.
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] CHAPTER 5: System Testing
+[List Paragraph] Introduction
+[Normal (Web)] The systems chapter addresses issues of bugs or unforeseen effects found in the code and it ensures that the tests run are the ones that were planned for by the authoring teams (i. e. Tests that achieve the set objectives as well as give the desired output). 
+[List Paragraph] Testing Categories and Results
+[List Paragraph] There are two different types of testing: black box testing, which takes no account of how the system is coded and white box testing, which examines the coding within a system. We've covered 3 types of white box tests and 1 type of black box test that focuses on verifying that: 
+[List Paragraph] 1) there are no errors in the line of coding that make up the module, 
+[List Paragraph] 2) the individual units or modules work together coherently, 
+[List Paragraph] 3) the requirements have all been met as designed for the purpose of guiding development.
+[List Paragraph] .
+[List Paragraph] White Box Testing
+[Normal (Web)] The AML Fraud Detection System was tested using white box testing, focusing on internal code paths, logic, and state transitions rather than just outputs. Each core component—such as authentication, feature engineering, fraud detection, sanctions matching, and decision handling—was tested using automated unit tests. External dependencies like databases, models, and APIs were mocked so that each part could be tested independently. A key focus was validating the system’s fail-open design, ensuring it keeps running even if part of the system fails. For example, when the Neo4j connection was deliberately shut down, the system correctly handled the error, logged it, and continued processing transactions using ML-only scoring. It still delivered results within the required 100ms and automatically restored full functionality once the database connection came back.
+[List Paragraph] .
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] Black Box Testing
+[Normal] Black box testing involves testing the system’s functionality without knowledge of the internal logic that governs the system, here the upload feature of the system is tested to see if it performs as expected.
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] Types of Testing and Results
+[List Paragraph] Functional Testing
+[Normal (Web)] My software tests involve functional, unit and API testing. Functional testing was done to make sure that all the features reach the intended functionality (i. e. Allowing to upload and analyse videos, displaying the output).
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] Non-Functional Testing
+[List Paragraph] Non-functional tests were focussed on performance, privacy and usability. The results are shown below.
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] Test Cases
+[List Paragraph] 
+[List Paragraph] Levels of Testing and Results
+[List Paragraph] Unit Testing
+[Normal (Web)] The unit test was focused on the isolated unit functionality of the test suite, covering: Authentication. Feature engineering. Hybrid fraud decision. Sanctions matching. Integrated result handling. Analyst manual decision. Threshold validation. The suite runs with 27 passed and 42% overall coverage of the source code. This evidence guarantees that the main internal parts of the application code work correctly.
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] Integration Testing
+[Normal (Web)] Unit tests were used to check that individual functions work correctly, while system tests ensured that all parts of the system work together as expected. The main workflow tested was: login → transaction screening → data storage → alert creation → alert review → analyst decision → transaction update. If each unit works properly, the full process should run smoothly end to end.
+[Normal (Web)] An additional integration test focused on the graph component using Neo4j. After each transaction is screened, the system must update the graph so future analyses benefit from richer network data. The full pipeline—from screening to graph update and alert creation—was tested using simulated scenarios like layering chains and smurfing networks. These tests confirmed that both the detection logic and the alert system work correctly across the entire system.
+[Normal (Web)] 
+[List Paragraph] . 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] Validation Testing
+[Normal (Web)] Validation testing is performed to confirm that the developed system satisfies the project requirements, as specified in the project requirements specification. For this project, major validations include detection of suspicious activities, blocking of sanctioned individuals, allow authorized users to retrieve and review alerts and enforce protection over administration features. Validation passes if the results derived from these validations align with the business objectives for an effective AML fraud detection system.
+[List Paragraph] . 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] System Testing
+[Normal (Web)] System testing looks at the complete running product when it's up and running in its expected environment. For this level of testing, the entire AML system product is now the entity being tested, containing everything like the authentication, dashboard access, transaction screening, sanctions screening, alert management and admin control pieces all put together. From a high - level perspective, the system test should always start with authentication and from there, have test transactions, review generated alerts, perform a manual decision on the alerts and confirm the statistics in the dashboards. At the end of the test, a successful execution of all these system actions will show the AML workflow is fully operational from beginning to end.
+[List Paragraph] .
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] Acceptance Testing
+[Normal (Web)] To test for compliance and evaluate the overall acceptability of the AML system, the system was tested to confirm that it met the objectives laid out in the original project proposal and the business goals. We conducted some limited user acceptance testing with users and it was deemed as a satisfactory build which meets the functionality as described in the document.
+[List Paragraph] System Evaluation
+[List Paragraph] The system evaluation indicates that the AML Fraud Detection System has a strong modular structure and supports the core capabilities expected of an AML monitoring platform. The integration of authentication, fraud scoring, sanctions screening, alert generation, and analyst review provides a coherent operational workflow. The system’s strengths include role-based access control, a combined fraud-and-sanctions workflow, structured API endpoints, and a testable architecture.
+[Normal] 
+[List Paragraph] Conclusion
+[Normal (Web)] The methodology described above represents the methodology used for testing AML/Compliance from a dual external and internal viewpoint. White box testing is done in isolated unit tests only when it's deemed critical to test the internal logic, such as the AML rules. Remaining testing methods, such as Black Box testing, Functional testing, non - Functional testing, Integration testing, validation, System and Acceptance tests, represent the process by which testing will be done external of the software and through its interfaces and functionalities. Unit test findings show that the main components work correctly. API and interface testing will document the remainder needed for the finished system's reporting. The overall test results show that the system works technically and it's a solid, valid system to continue end - to - end testing before documentation will be published.
+[Normal] 
+[Normal]  
+[Normal] 
+[Normal] 
+[Normal] CHAPTER 6: Summary, Conclusions, and Recommendations 
+[List Paragraph] Introduction
+[List Paragraph] This chapter provides a summary of the study, reflecting on the objectives, findings, and overall system performance. It also highlights the key contributions of the project, identifies limitations encountered during development, and proposes recommendations for future improvements and further research.
+[List Paragraph] Limitations of the Project
+[List Paragraph] Despite the success of the system, several limitations were identified:
+[List Paragraph] The system was developed using synthetic datasets, which may not fully capture the complexity of real-world financial transactions. 
+[List Paragraph] Integration with live financial systems (e.g., goAML) was not implemented, limiting real-time deployment capabilities. 
+[List Paragraph] The machine learning models, while effective, require continuous training and tuning to maintain accuracy over time. 
+[List Paragraph] The prototype focuses primarily on backend functionality, with limited emphasis on advanced user interface features. 
+[List Paragraph] These limitations suggest that while the system is promising, further development is required before full-scale deployment.
+[List Paragraph] 
+[List Paragraph] Scope of Future Work
+[List Paragraph] Future research could explore:
+[List Paragraph] The application of natural language processing (NLP) for analysing suspicious reports and news data 
+[List Paragraph] Real-time fraud detection using stream processing technologies 
+[List Paragraph] The impact of AI-driven AML systems on regulatory compliance and policy development
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] 
+[List Paragraph] Recommendations
+[Normal (Web)] The next step would be to move this system beyond a prototype and integrate it into real-world platforms like goAML, allowing banks to process transactions in real time. Access to anonymised real transaction data would also improve how well the models learn and scale.
+[Normal (Web)] While the current system uses Neo4j to detect patterns like smurfing and layering, a strong improvement would be adopting Graph Neural Networks (GNNs). These models can learn complex network patterns directly from data, making it possible to detect new and evolving money laundering techniques instead of relying only on predefined rules.
+[Normal (Web)] Scaling the system is another key area. Moving to cloud-based services like Amazon Neptune or Neo4j AuraDB—or broader platforms such as Amazon Web Services and Google Cloud Platform—would allow it to handle large volumes of transactions and even connect multiple banks.
+[Normal (Web)] Finally, improving the user interface with interactive network visualisations would make investigations easier, and adding continuous learning (based on analyst feedback) would help the system adapt and improve over time.
+[List Paragraph] 
+[List Paragraph] Summary 
+[Normal (Web)] In conclusion, this study demonstrated that the integration of machine learning and automation into AML systems has the potential to significantly improve the effectiveness of financial crime detection and investigation. The developed prototype highlights how technology can bridge the gap between compliance requirements and operational efficiency. While the system is not without limitations, it provides a strong foundation for future development and real-world implementation. Ultimately, the adoption of such intelligent systems will be critical in strengthening Zimbabwe’s fight against money laundering and enhancing the integrity of its financial sector.
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] BIBLIOGRAPHY
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] APPENDIX
+[Normal] APPENDIX I- User Manual
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] APPENDIX II- Project Proposal
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] APPENDIX III- Research Paper
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] 
+[Normal] NB: Please take note of the following table for the formatting of the document;
+[List Paragraph] 
+[List Paragraph] Please ensure your cover page has no numbering on it.
+[List Paragraph] Pre-document pages use Roman Numerals
+[List Paragraph] Rest of document starting from Chapter 1 use numbers, justified to the Right.

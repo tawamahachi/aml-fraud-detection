@@ -519,6 +519,10 @@ class GraphFeatures(BaseModel):
     max_chain_depth:        int   = 0
     rapid_fan_in:           bool  = False
     total_volume_24h:       float = 0.0
+    # Per-currency breakdown (Zimbabwe dual-currency aware)
+    volume_usd_24h:         float = 0.0
+    volume_zwl_24h:         float = 0.0
+    total_volume_24h_normalised_usd: float = 0.0
     graph_risk_score:       float = 0.0
 
 
