@@ -1,0 +1,127 @@
+<mxfile host="65bd71144e">
+    <diagram id="Seq-Diagram-System" name="Sequence Diagram - Proposed AML System">
+        <mxGraphModel dx="1400" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1300" pageHeight="900" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                
+                <!-- Lifelines -->
+                <mxCell id="s_bank" value="Core&lt;br&gt;Banking" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;size=60;" parent="1" vertex="1">
+                    <mxGeometry x="80" y="80" width="100" height="700" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="s_aml" value="AML Process&lt;br&gt;Controller" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;size=60;" parent="1" vertex="1">
+                    <mxGeometry x="280" y="80" width="100" height="700" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="s_sanctions" value="Sanctions&lt;br&gt;Screening" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;size=60;" parent="1" vertex="1">
+                    <mxGeometry x="480" y="80" width="100" height="700" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="s_graph" value="Graph Network&lt;br&gt;Analytics" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;size=60;" parent="1" vertex="1">
+                    <mxGeometry x="680" y="80" width="100" height="700" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="s_ml" value="ML Threat&lt;br&gt;Detection" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;size=60;" parent="1" vertex="1">
+                    <mxGeometry x="880" y="80" width="100" height="700" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="s_co" value="Compliance&lt;br&gt;Officer" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;size=60;" parent="1" vertex="1">
+                    <mxGeometry x="1080" y="80" width="100" height="700" as="geometry"/>
+                </mxCell>
+
+                <!-- Messages -->
+
+                <!-- 1. Submit Tx -->
+                <mxCell id="s_m1" value="1. submitTransaction(data)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="130" y="180" as="sourcePoint"/>
+                        <mxPoint x="330" y="180" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 2. Sanctions Check -->
+                <mxCell id="s_m2" value="2. checkWatchlists(entities)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="330" y="240" as="sourcePoint"/>
+                        <mxPoint x="530" y="240" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                
+                <mxCell id="s_m3" value="3. return matchResult" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="530" y="290" as="sourcePoint"/>
+                        <mxPoint x="330" y="290" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 4. Graph Analytics -->
+                <mxCell id="s_m4" value="4. analyzeNetwork(nodes)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="330" y="340" as="sourcePoint"/>
+                        <mxPoint x="730" y="340" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                
+                <mxCell id="s_m5" value="5. return graphFeatures" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="730" y="390" as="sourcePoint"/>
+                        <mxPoint x="330" y="390" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 6. ML Scoring -->
+                <mxCell id="s_m6" value="6. predictAnomalies(features)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="330" y="440" as="sourcePoint"/>
+                        <mxPoint x="930" y="440" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                
+                <mxCell id="s_m7" value="7. return modelRiskScore" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="930" y="490" as="sourcePoint"/>
+                        <mxPoint x="330" y="490" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- Internal Self-Message: Aggregate -->
+                <mxCell id="s_m8" value="8. aggregateScores()" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=orthogonalEdgeStyle;curved=0;rounded=0;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="330" y="530" as="sourcePoint"/>
+                        <mxPoint x="330" y="560" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="370" y="530"/>
+                            <mxPoint x="370" y="560"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 9. Officer Review -->
+                <mxCell id="s_m9" value="9. escalateHighRiskAlert(XAI)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="330" y="610" as="sourcePoint"/>
+                        <mxPoint x="1130" y="610" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                
+                <!-- 10. Officer Decision -->
+                <mxCell id="s_m10" value="10. submitDecision(SAR / Reject)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="1130" y="680" as="sourcePoint"/>
+                        <mxPoint x="330" y="680" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+                <!-- 11. Final Status back to Core Banking -->
+                <mxCell id="s_m11" value="11. returnFinalTxStatus()" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="330" y="730" as="sourcePoint"/>
+                        <mxPoint x="130" y="730" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

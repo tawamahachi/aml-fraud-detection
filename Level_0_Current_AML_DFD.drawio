@@ -1,0 +1,82 @@
+<mxfile host="Electron" modified="2023-11-01T00:00:00.000Z" agent="Mozilla/5.0" version="22.0.8" type="device">
+  <diagram id="Level0_DFD" name="Level 0 DFD">
+    <mxGraphModel dx="1200" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- External Entities -->
+        <mxCell id="E1" value="Banks / FIs" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="50" y="100" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="E2" value="External Sanctions&#10;DBs (OFAC, UN)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="580" y="400" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="E3" value="Web / Adverse&#10;Media" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="580" y="550" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="E4" value="Law Enforcement" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="50" y="700" width="120" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Processes -->
+        <mxCell id="P1" value="1.0&#10;Receive &amp; Store&#10;Reports" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#ffffff;strokeColor=#000000;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="300" y="80" width="100" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="P2" value="2.0&#10;Extract Target&#10;Data (Manual)" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#ffffff;strokeColor=#000000;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="300" y="230" width="100" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="P3" value="3.0&#10;Cross-Reference&#10;Sanctions" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#ffffff;strokeColor=#000000;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="300" y="380" width="100" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="P4" value="4.0&#10;Check Adverse&#10;Media (Manual)" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#ffffff;strokeColor=#000000;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="300" y="530" width="100" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="P5" value="5.0&#10;Initiate Reactive&#10;Action" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#ffffff;strokeColor=#000000;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="300" y="680" width="100" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- Data Stores -->
+        <mxCell id="D1" value="D1 : goAML Database" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="550" y="100" width="160" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Flows -->
+        <mxCell id="F1" value="STRs &amp; CTRs" style="endArrow=classic;html=1;entryX=0;entryY=0.5;exitX=1;exitY=0.5;strokeColor=#5B6770;fontColor=#333333;" edge="1" parent="1" source="E1" target="P1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="F2" value="Raw Reports" style="endArrow=classic;html=1;entryX=0;entryY=0.5;exitX=1;exitY=0.5;strokeColor=#5B6770;fontColor=#333333;" edge="1" parent="1" source="P1" target="D1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="F3" value="Historical Data" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;entryX=1;entryY=0.5;exitX=0.5;exitY=1;strokeColor=#5B6770;fontColor=#333333;" edge="1" parent="1" source="D1" target="P2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="F4" value="Extracted Entities" style="endArrow=classic;html=1;entryX=0.5;entryY=0;exitX=0.5;exitY=1;strokeColor=#5B6770;fontColor=#333333;" edge="1" parent="1" source="P2" target="P3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="F5" value="Queries" style="endArrow=classic;html=1;entryX=0;entryY=0.25;exitX=1;exitY=0.25;strokeColor=#5B6770;fontColor=#333333;" edge="1" parent="1" source="P3" target="E2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="F6" value="Matches" style="endArrow=classic;html=1;entryX=1;entryY=0.75;exitX=0;exitY=0.75;strokeColor=#5B6770;fontColor=#333333;" edge="1" parent="1" source="E2" target="P3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="F7" value="Vetted Entities" style="endArrow=classic;html=1;entryX=0.5;entryY=0;exitX=0.5;exitY=1;strokeColor=#5B6770;fontColor=#333333;" edge="1" parent="1" source="P3" target="P4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="F8" value="Queries" style="endArrow=classic;html=1;entryX=0;entryY=0.25;exitX=1;exitY=0.25;strokeColor=#5B6770;fontColor=#333333;" edge="1" parent="1" source="P4" target="E3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="F9" value="Media Reports" style="endArrow=classic;html=1;entryX=1;entryY=0.75;exitX=0;exitY=0.75;strokeColor=#5B6770;fontColor=#333333;" edge="1" parent="1" source="E3" target="P4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="F10" value="Compiled SAR" style="endArrow=classic;html=1;entryX=0.5;entryY=0;exitX=0.5;exitY=1;strokeColor=#5B6770;fontColor=#333333;" edge="1" parent="1" source="P4" target="P5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="F11" value="Post-Transfer&#10;Investigation Report" style="endArrow=classic;html=1;entryX=1;entryY=0.5;exitX=0;exitY=0.5;strokeColor=#5B6770;fontColor=#333333;" edge="1" parent="1" source="P5" target="E4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

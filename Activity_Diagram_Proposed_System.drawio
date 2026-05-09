@@ -1,0 +1,186 @@
+<mxfile host="65bd71144e">
+    <diagram id="Act-Diagram-System" name="Activity Diagram - Proposed AML System">
+        <mxGraphModel dx="1400" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="1100" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                
+                <!-- Start Node -->
+                <mxCell id="n_start" value="" style="ellipse;html=1;fillColor=#000000;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="535" y="40" width="30" height="30" as="geometry"/>
+                </mxCell>
+
+                <!-- Action 1 -->
+                <mxCell id="n_a1" value="Receive Transaction&lt;br&gt;Data" style="rounded=1;whiteSpace=wrap;html=1;arcSize=40;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="490" y="110" width="120" height="60" as="geometry"/>
+                </mxCell>
+                
+                <!-- Action 2 -->
+                <mxCell id="n_a2" value="Parse &amp;amp; Validate&lt;br&gt;Data" style="rounded=1;whiteSpace=wrap;html=1;arcSize=40;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="490" y="210" width="120" height="60" as="geometry"/>
+                </mxCell>
+
+                <!-- Fork Sync Bar -->
+                <mxCell id="n_fork" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="350" y="310" width="400" height="10" as="geometry"/>
+                </mxCell>
+
+                <!-- Parallel Actions -->
+                <mxCell id="n_a3_1" value="Automated Sanctions&lt;br&gt;Screening" style="rounded=1;whiteSpace=wrap;html=1;arcSize=40;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="350" y="360" width="110" height="60" as="geometry"/>
+                </mxCell>
+                
+                <mxCell id="n_a3_2" value="Graph Network&lt;br&gt;Analytics" style="rounded=1;whiteSpace=wrap;html=1;arcSize=40;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="495" y="360" width="110" height="60" as="geometry"/>
+                </mxCell>
+                
+                <mxCell id="n_a3_3" value="Predictive ML&lt;br&gt;Scoring" style="rounded=1;whiteSpace=wrap;html=1;arcSize=40;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="640" y="360" width="110" height="60" as="geometry"/>
+                </mxCell>
+
+                <!-- Join Sync Bar -->
+                <mxCell id="n_join" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="350" y="460" width="400" height="10" as="geometry"/>
+                </mxCell>
+
+                <!-- Action 4 -->
+                <mxCell id="n_a4" value="Aggregate Risk&lt;br&gt;Scores" style="rounded=1;whiteSpace=wrap;html=1;arcSize=40;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="490" y="510" width="120" height="60" as="geometry"/>
+                </mxCell>
+
+                <!-- Decision 1 -->
+                <mxCell id="n_dec1" value="Score &amp;gt;&lt;br&gt;Threshold?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="500" y="610" width="100" height="100" as="geometry"/>
+                </mxCell>
+
+                <!-- Action 5 No -->
+                <mxCell id="n_a5_no" value="Approve&lt;br&gt;Transaction" style="rounded=1;whiteSpace=wrap;html=1;arcSize=40;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="300" y="630" width="120" height="60" as="geometry"/>
+                </mxCell>
+
+                <!-- End Node 1 -->
+                <mxCell id="n_end1" value="" style="ellipse;shape=doubleEllipse;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#000000;strokeWidth=2;" parent="1" vertex="1">
+                    <mxGeometry x="345" y="730" width="30" height="30" as="geometry"/>
+                </mxCell>
+
+                <!-- Action 5 Yes -->
+                <mxCell id="n_a5_yes" value="Generate Alert &amp;amp;&lt;br&gt;XAI Report" style="rounded=1;whiteSpace=wrap;html=1;arcSize=40;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="490" y="760" width="120" height="60" as="geometry"/>
+                </mxCell>
+
+                <!-- Action 6 -->
+                <mxCell id="n_a6" value="Compliance Officer&lt;br&gt;Review" style="rounded=1;whiteSpace=wrap;html=1;arcSize=40;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="490" y="860" width="120" height="60" as="geometry"/>
+                </mxCell>
+
+                <!-- Decision 2 -->
+                <mxCell id="n_dec2" value="Is True&lt;br&gt;Positive?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="500" y="960" width="100" height="100" as="geometry"/>
+                </mxCell>
+
+                <!-- Action 7 Yes -->
+                <mxCell id="n_a7_yes" value="File SAR / Block&lt;br&gt;Entity" style="rounded=1;whiteSpace=wrap;html=1;arcSize=40;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="300" y="980" width="120" height="60" as="geometry"/>
+                </mxCell>
+
+                <!-- Action 7 No -->
+                <mxCell id="n_a7_no" value="Mark False Positive&lt;br&gt;&amp;amp; Update Rules" style="rounded=1;whiteSpace=wrap;html=1;arcSize=40;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="680" y="980" width="120" height="60" as="geometry"/>
+                </mxCell>
+
+                <!-- End Node 2 (SAR) -->
+                <mxCell id="n_end2" value="" style="ellipse;shape=doubleEllipse;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#000000;strokeWidth=2;" parent="1" vertex="1">
+                    <mxGeometry x="345" y="1080" width="30" height="30" as="geometry"/>
+                </mxCell>
+
+                <!-- End Node 3 (False Pos) -->
+                <mxCell id="n_end3" value="" style="ellipse;shape=doubleEllipse;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#000000;strokeWidth=2;" parent="1" vertex="1">
+                    <mxGeometry x="725" y="1080" width="30" height="30" as="geometry"/>
+                </mxCell>
+
+                <!-- EDGES -->
+
+                <mxCell id="n_e1" value="" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="n_start" target="n_a1" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e2" value="" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="n_a1" target="n_a2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e3" value="" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="n_a2" target="n_fork" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e4" value="" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.125;exitY=1;entryX=0.5;entryY=0;" parent="1" source="n_fork" target="n_a3_1" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e5" value="" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="n_fork" target="n_a3_2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e6" value="" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.875;exitY=1;entryX=0.5;entryY=0;" parent="1" source="n_fork" target="n_a3_3" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e7" value="" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0.125;entryY=0;" parent="1" source="n_a3_1" target="n_join" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e8" value="" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="n_a3_2" target="n_join" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e9" value="" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0.875;entryY=0;" parent="1" source="n_a3_3" target="n_join" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e10" value="" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="n_join" target="n_a4" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e11" value="" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="n_a4" target="n_dec1" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e12" value="[Low Risk]" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=#ffffff;" parent="1" source="n_dec1" target="n_a5_no" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e13" value="" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="n_a5_no" target="n_end1" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e14" value="[High Risk]" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;labelBackgroundColor=#ffffff;" parent="1" source="n_dec1" target="n_a5_yes" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e15" value="" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="n_a5_yes" target="n_a6" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e16" value="" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="n_a6" target="n_dec2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e17" value="[Yes]" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=#ffffff;" parent="1" source="n_dec2" target="n_a7_yes" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e18" value="" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="n_a7_yes" target="n_end2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e19" value="[No]" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=1;exitY=0.5;entryX=0;entryY=0.5;labelBackgroundColor=#ffffff;" parent="1" source="n_dec2" target="n_a7_no" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="n_e20" value="" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="n_a7_no" target="n_end3" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

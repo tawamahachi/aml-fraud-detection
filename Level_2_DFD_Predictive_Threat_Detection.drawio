@@ -1,0 +1,58 @@
+<mxfile host="65bd71144e">
+    <diagram id="Level2-P4" name="Level 2 DFD - 4.0 Predictive Threat Detection">
+        <mxGraphModel dx="1140" dy="804" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="850" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="D1" value="D1: Transaction DB" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=1;right=0;top=1;bottom=1;fillColor=#f5f5f5;strokeColor=#666666;align=center;" parent="1" vertex="1">
+                    <mxGeometry x="40" y="220" width="140" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="D1_line" value="" style="endArrow=none;html=1;exitX=0.15;exitY=1;exitDx=0;exitDy=0;entryX=0.15;entryY=0;entryDx=0;entryDy=0;" parent="D1" source="D1" target="D1" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="P5" value="5.0 Generate Alerts&lt;br&gt;&amp;amp; XAI" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=0;" parent="1" vertex="1">
+                    <mxGeometry x="790" y="450" width="140" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="P4_1" value="4.1" style="swimlane;html=1;childLayout=stackLayout;horizontal=1;startSize=30;rounded=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=0;" parent="1" vertex="1">
+                    <mxGeometry x="260" y="200" width="140" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="P4_1_desc" value="Extract &amp;amp; Transform&lt;br&gt;Features" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=4;whiteSpace=wrap;overflow=hidden;rotatable=0;" parent="P4_1" vertex="1">
+                    <mxGeometry y="30" width="140" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="P4_2" value="4.2" style="swimlane;html=1;childLayout=stackLayout;horizontal=1;startSize=30;rounded=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=0;" parent="1" vertex="1">
+                    <mxGeometry x="500" y="200" width="140" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="P4_2_desc" value="Execute ML Models&lt;br&gt;(LightGBM / iForest)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=4;whiteSpace=wrap;overflow=hidden;rotatable=0;" parent="P4_2" vertex="1">
+                    <mxGeometry y="30" width="140" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="P4_3" value="4.3" style="swimlane;html=1;childLayout=stackLayout;horizontal=1;startSize=30;rounded=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=0;" parent="1" vertex="1">
+                    <mxGeometry x="790" y="190" width="140" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="P4_3_desc" value="Aggregate &amp;amp; Normalize&lt;br&gt;Risk Scores" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=4;whiteSpace=wrap;overflow=hidden;rotatable=0;" parent="P4_3" vertex="1">
+                    <mxGeometry y="30" width="140" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="D5" value="Model Registry" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=1;right=0;top=1;bottom=1;fillColor=#ffffff;strokeColor=#000000;align=center;" parent="1" vertex="1">
+                    <mxGeometry x="510" y="380" width="120" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="D5_line" value="" style="endArrow=none;html=1;exitX=0.15;exitY=1;exitDx=0;exitDy=0;entryX=0.15;entryY=0;entryDx=0;entryDy=0;" parent="D5" source="D5" target="D5" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="f1" value="Stored Tx Data" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;entryX=0;entryY=0.5;entryDx=0;entryDy=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;labelBackgroundColor=#fff;" parent="1" source="D1" target="P4_1" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="f2" value="Feature Vectors" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;entryX=0;entryY=0.5;entryDx=0;entryDy=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;labelBackgroundColor=#fff;" parent="1" source="P4_1" target="P4_2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="f3" value="Load Trained Weights" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;entryX=0.5;entryY=1;entryDx=0;entryDy=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;labelBackgroundColor=#fff;" parent="1" source="D5" target="P4_2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="f4" value="Raw Model Scores" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;entryX=0;entryY=0.5;entryDx=0;entryDy=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;labelBackgroundColor=#fff;" parent="1" source="P4_2" target="P4_3" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="f5" value="Normalized Risk Score" style="endArrow=classic;html=1;edgeStyle=orthogonalEdgeStyle;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;labelBackgroundColor=#fff;" parent="1" source="P4_3" target="P5" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

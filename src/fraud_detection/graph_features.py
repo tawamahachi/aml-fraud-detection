@@ -225,53 +225,61 @@ def _total_volume_24h(account_id: str) -> float:
 def _compute_risk_score(features: Dict[str, Any]) -> float:
     """
     Combine raw graph features into a single 0.0–1.0 composite score.
-
-    Weights are AML-informed heuristics tuned so that:
-      - Round-tripping alone  → 0.45
-      - Round-trip + fan-in   → 0.75
-      - Any of the above + counterparties → 0.80+
+    Updated to enforce stronger penalties for structural money laundering patterns (layering, shared IDs)
+    and utilize transaction volume as a strong risk multiplier to avoid false positives on zero-volume testing.
     """
-    score = 0.0
+    base_score = 0.0
 
-    # Boolean flags (high-weight AML signals)
+    # Boolean flags (structural signals)
     if features["has_cycle"]:
-        score += 0.45        # Round-trip = strongest indicator
+        base_score += 0.50        # Round-trip
     if features["rapid_fan_in"]:
-        score += 0.30        # Smurfing signal
+        base_score += 0.40        # Smurfing
 
     # Chain depth (layering)
     depth = features["max_chain_depth"]
     if depth >= 5:
-        score += 0.15
+        base_score += 0.60
     elif depth >= 3:
-        score += 0.10
+        base_score += 0.35
 
     # Shared infrastructure (mule network)
     if features["shared_device_accounts"] >= 3:
-        score += 0.10
+        base_score += 0.40
     elif features["shared_device_accounts"] >= 1:
-        score += 0.05
+        base_score += 0.15
 
     if features["shared_ip_accounts"] >= 3:
-        score += 0.08
+        base_score += 0.40
     elif features["shared_ip_accounts"] >= 1:
-        score += 0.03
+        base_score += 0.15
 
     # High counterparty count
     if features["unique_counterparties"] >= 20:
-        score += 0.07
+        base_score += 0.15
     elif features["unique_counterparties"] >= 10:
-        score += 0.05
+        base_score += 0.10
     elif features["unique_counterparties"] >= 5:
-        score += 0.03
+        base_score += 0.05
 
-    # Volume in 24 h
+    # Volume Multiplier
+    # Zero/negligible volume suppresses structural risks safely. 
+    # High volume preserves or amplifies the base structural risk.
     vol = features["total_volume_24h"]
+    multiplier = 0.2  # Extremely low volume heavily suppresses structural risk
+    
     if vol >= 50_000:
-        score += 0.10
-    elif vol >= 20_000:
-        score += 0.05
+        multiplier = 1.5  # Amplify risk for high volume
+    elif vol >= 10_000:
+        multiplier = 1.0  # Normal evaluation
+    elif vol >= 1_000:
+        multiplier = 0.8  # Slight suppression for lower volumes
+    elif vol >= 100:
+        multiplier = 0.5  # Moderate suppression
 
+    # Final score calculation
+    score = base_score * multiplier
+    
     return round(min(score, 1.0), 4)
 
 

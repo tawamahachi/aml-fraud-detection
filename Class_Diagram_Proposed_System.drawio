@@ -1,0 +1,101 @@
+<mxfile host="Electron" modified="2023-05-05T00:00:00.000Z" agent="Mozilla/5.0" etag="" version="21.2.8" type="device">
+  <diagram id="class_diag_1" name="AML Class Diagram">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="850" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        
+        <!-- Override styles directly on elements to ensure exact UML styling -->
+        <mxCell id="c_aml_real" value="&lt;p style=&quot;margin:0px;margin-top:6px;text-align:center;&quot;&gt;&lt;b&gt;AMLController&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; color=&quot;#888888&quot; style=&quot;margin: 4px 0px;&quot;/&gt;&lt;p style=&quot;margin:0px;margin-left:8px;font-size:11px;&quot;&gt;- txQueue: Queue&lt;br/&gt;- riskThreshold: Float&lt;/p&gt;&lt;hr size=&quot;1&quot; color=&quot;#888888&quot; style=&quot;margin: 4px 0px;&quot;/&gt;&lt;p style=&quot;margin:0px;margin-left:8px;font-size:11px;&quot;&gt;+ evaluateTransaction(tx: Transaction): RiskResult&lt;br/&gt;+ aggregateScores(): Float&lt;br/&gt;- triggerSAR(alert: Object)&lt;/p&gt;" style="html=1;whiteSpace=wrap;overflow=hidden;rounded=0;strokeColor=#333333;fillColor=#fff9e6;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="440" y="50" width="240" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Sanctions Screening -->
+        <mxCell id="c_sanction" value="&lt;p style=&quot;margin:0px;margin-top:6px;text-align:center;&quot;&gt;&lt;b&gt;SanctionsEngine&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; color=&quot;#888888&quot; style=&quot;margin: 4px 0px;&quot;/&gt;&lt;p style=&quot;margin:0px;margin-left:8px;font-size:11px;&quot;&gt;- sourceAPIs: List&lt;br/&gt;- fuzzyMatchThreshold: Float&lt;/p&gt;&lt;hr size=&quot;1&quot; color=&quot;#888888&quot; style=&quot;margin: 4px 0px;&quot;/&gt;&lt;p style=&quot;margin:0px;margin-left:8px;font-size:11px;&quot;&gt;+ screenEntities(names: List): MatchResult&lt;br/&gt;+ updateLists()&lt;/p&gt;" style="html=1;whiteSpace=wrap;overflow=hidden;rounded=0;strokeColor=#333333;fillColor=#e6f9ff;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="120" y="280" width="220" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Graph Analytics -->
+        <mxCell id="c_graph" value="&lt;p style=&quot;margin:0px;margin-top:6px;text-align:center;&quot;&gt;&lt;b&gt;GraphAnalyticsEngine&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; color=&quot;#888888&quot; style=&quot;margin: 4px 0px;&quot;/&gt;&lt;p style=&quot;margin:0px;margin-left:8px;font-size:11px;&quot;&gt;- dbSession: GraphSession&lt;br/&gt;- searchDepth: Int = 3&lt;/p&gt;&lt;hr size=&quot;1&quot; color=&quot;#888888&quot; style=&quot;margin: 4px 0px;&quot;/&gt;&lt;p style=&quot;margin:0px;margin-left:8px;font-size:11px;&quot;&gt;+ computeCentrality(nodeId: ID): Float&lt;br/&gt;+ detectCycles(nodeId: ID): Boolean&lt;br/&gt;+ extractSubGraph(): NetworkData&lt;/p&gt;" style="html=1;whiteSpace=wrap;overflow=hidden;rounded=0;strokeColor=#333333;fillColor=#e6f9ff;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="450" y="280" width="220" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- ML Threat Detection -->
+        <mxCell id="c_ml" value="&lt;p style=&quot;margin:0px;margin-top:6px;text-align:center;&quot;&gt;&lt;b&gt;MLPredictionEngine&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; color=&quot;#888888&quot; style=&quot;margin: 4px 0px;&quot;/&gt;&lt;p style=&quot;margin:0px;margin-left:8px;font-size:11px;&quot;&gt;- xgboostModel: Model&lt;br/&gt;- isolationForest: Model&lt;/p&gt;&lt;hr size=&quot;1&quot; color=&quot;#888888&quot; style=&quot;margin: 4px 0px;&quot;/&gt;&lt;p style=&quot;margin:0px;margin-left:8px;font-size:11px;&quot;&gt;+ predictRiskScore(features: Vector): Float&lt;br/&gt;+ explainPrediction(): SHAPValues&lt;/p&gt;" style="html=1;whiteSpace=wrap;overflow=hidden;rounded=0;strokeColor=#333333;fillColor=#e6f9ff;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="780" y="280" width="200" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Transaction -->
+        <mxCell id="c_tx" value="&lt;p style=&quot;margin:0px;margin-top:6px;text-align:center;&quot;&gt;&lt;b&gt;Transaction&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; color=&quot;#888888&quot; style=&quot;margin: 4px 0px;&quot;/&gt;&lt;p style=&quot;margin:0px;margin-left:8px;font-size:11px;&quot;&gt;+ txId: String&lt;br/&gt;+ amount: Decimal&lt;br/&gt;+ currency: String&lt;br/&gt;+ timestamp: DateTime&lt;br/&gt;+ status: TxStatus&lt;/p&gt;&lt;hr size=&quot;1&quot; color=&quot;#888888&quot; style=&quot;margin: 4px 0px;&quot;/&gt;&lt;p style=&quot;margin:0px;margin-left:8px;font-size:11px;&quot;&gt;+ suspend()&lt;br/&gt;+ approve()&lt;/p&gt;" style="html=1;whiteSpace=wrap;overflow=hidden;rounded=0;strokeColor=#333333;fillColor=#e6ffe6;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="120" y="520" width="180" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Customer -->
+        <mxCell id="c_cust" value="&lt;p style=&quot;margin:0px;margin-top:6px;text-align:center;&quot;&gt;&lt;b&gt;Customer&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; color=&quot;#888888&quot; style=&quot;margin: 4px 0px;&quot;/&gt;&lt;p style=&quot;margin:0px;margin-left:8px;font-size:11px;&quot;&gt;+ customerId: String&lt;br/&gt;+ name: String&lt;br/&gt;+ kycLevel: String&lt;br/&gt;+ riskRating: Float&lt;br/&gt;+ watchlisted: Boolean&lt;/p&gt;&lt;hr size=&quot;1&quot; color=&quot;#888888&quot; style=&quot;margin: 4px 0px;&quot;/&gt;&lt;p style=&quot;margin:0px;margin-left:8px;font-size:11px;&quot;&gt;+ updateRisk(score: Float)&lt;br/&gt;+ flagCustomer()&lt;/p&gt;" style="html=1;whiteSpace=wrap;overflow=hidden;rounded=0;strokeColor=#333333;fillColor=#e6ffe6;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="470" y="520" width="180" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Alert -->
+        <mxCell id="c_alert" value="&lt;p style=&quot;margin:0px;margin-top:6px;text-align:center;&quot;&gt;&lt;b&gt;ComplianceAlert&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; color=&quot;#888888&quot; style=&quot;margin: 4px 0px;&quot;/&gt;&lt;p style=&quot;margin:0px;margin-left:8px;font-size:11px;&quot;&gt;+ alertId: String&lt;br/&gt;+ severity: Int&lt;br/&gt;+ details: String&lt;br/&gt;+ xaiSummary: String&lt;br/&gt;+ status: AlertStatus&lt;/p&gt;&lt;hr size=&quot;1&quot; color=&quot;#888888&quot; style=&quot;margin: 4px 0px;&quot;/&gt;&lt;p style=&quot;margin:0px;margin-left:8px;font-size:11px;&quot;&gt;+ assignOfficer(id: String)&lt;br/&gt;+ closeAlert(reason: String)&lt;/p&gt;" style="html=1;whiteSpace=wrap;overflow=hidden;rounded=0;strokeColor=#333333;fillColor=#ffe6e6;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="800" y="520" width="180" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Edges -->
+        
+        <!-- AMLController -> SanctionsEngine (Composition) -->
+        <mxCell id="e_aml_sanction" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=diamondThin;endFill=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#333333;" edge="1" parent="1" source="c_aml_real" target="c_sanction">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="560" y="220" />
+              <mxPoint x="230" y="220" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- AMLController -> GraphAnalyticsEngine (Composition) -->
+        <mxCell id="e_aml_graph" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=diamondThin;endFill=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#333333;" edge="1" parent="1" source="c_aml_real" target="c_graph">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- AMLController -> MLPredictionEngine (Composition) -->
+        <mxCell id="e_aml_ml" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=diamondThin;endFill=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#333333;" edge="1" parent="1" source="c_aml_real" target="c_ml">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="560" y="220" />
+              <mxPoint x="880" y="220" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Transaction -> AMLController (Dependency) -->
+        <mxCell id="e_tx_aml" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=0;dashed=1;exitX=0.25;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=#333333;" edge="1" parent="1" source="c_tx" target="c_aml_real">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="70" y="520" />
+              <mxPoint x="70" y="115" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Transaction -> Customer (Association) -->
+        <mxCell id="e_tx_cust" value="&lt;font style=&quot;font-size: 11px;&quot;&gt;sender / receiver&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;strokeColor=#333333;" edge="1" parent="1" source="c_tx" target="c_cust">
+          <mxGeometry x="-0.1" y="-10" relative="1" as="geometry">
+             <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- AMLController -> Alert (Creates/Dependency) -->
+        <mxCell id="e_aml_alert" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#333333;" edge="1" parent="1" source="c_aml_real" target="c_alert">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1030" y="115" />
+              <mxPoint x="1030" y="470" />
+              <mxPoint x="890" y="470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

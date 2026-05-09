@@ -1,0 +1,93 @@
+<mxfile host="Electron" modified="2023-05-05T00:00:00.000Z" agent="Mozilla/5.0" etag="" version="21.2.8" type="device">
+  <diagram id="use_case_diag_prop" name="Proposed AML Use Case Diagram">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="850" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        
+        <!-- System Boundary -->
+        <mxCell id="sys_boundary" value="&lt;b&gt;Proposed AML Intelligence System&lt;/b&gt;" style="swimlane;whiteSpace=wrap;html=1;startSize=23;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="280" y="80" width="360" height="600" as="geometry" />
+        </mxCell>
+
+        <!-- Actors -->
+        <mxCell id="actor_core" value="Core Banking&lt;br&gt;System" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="120" y="200" width="40" height="80" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="actor_officer" value="Compliance&lt;br&gt;Officer" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="760" y="440" width="40" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="actor_admin" value="System Admin" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="760" y="160" width="40" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Use Cases -->
+        <mxCell id="uc_process_tx" value="Process &amp; Evaluate&lt;br&gt;Transaction" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="100" y="80" width="140" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc_sanctions" value="Screen against&lt;br&gt;Sanctions" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="20" y="200" width="140" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc_graph" value="Perform Graph&lt;br&gt;Analysis" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="180" y="200" width="140" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc_ml" value="Execute ML Threat&lt;br&gt;Detection" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="100" y="290" width="140" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc_alert" value="Review &amp; Investigate&lt;br&gt;Alerts" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="100" y="400" width="140" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc_sar" value="File Suspicious&lt;br&gt;Activity Report (SAR)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="100" y="500" width="140" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc_update_sanctions" value="Update Sanctions&lt;br&gt;Lists" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="200" y="20" width="140" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Associations (Actor -> Use Case) -->
+        <mxCell id="edge_core_tx" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#333333;" edge="1" parent="1" source="actor_core" target="uc_process_tx">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_officer_alert" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#333333;" edge="1" parent="1" source="actor_officer" target="uc_alert">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_officer_sar" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#333333;" edge="1" parent="1" source="actor_officer" target="uc_sar">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_admin_update" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#333333;" edge="1" parent="1" source="actor_admin" target="uc_update_sanctions">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Includes (Use Case -> Use Case) -->
+        <mxCell id="inc_sanctions" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;dashed=1;strokeColor=#333333;fontSize=10;" edge="1" parent="1" source="uc_process_tx" target="uc_sanctions">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="inc_graph" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;dashed=1;strokeColor=#333333;fontSize=10;" edge="1" parent="1" source="uc_process_tx" target="uc_graph">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="inc_ml" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;dashed=1;strokeColor=#333333;fontSize=10;" edge="1" parent="1" source="uc_process_tx" target="uc_ml">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Extends (Use Case -> Use Case) -->
+        <mxCell id="ext_sar" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;dashed=1;strokeColor=#333333;fontSize=10;" edge="1" parent="1" source="uc_sar" target="uc_alert">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

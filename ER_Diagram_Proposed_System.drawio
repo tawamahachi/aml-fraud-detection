@@ -1,0 +1,51 @@
+<mxfile host="65bd71144e">
+    <diagram id="ER-Diagram-System" name="ER Diagram - Proposed AML System">
+        <mxGraphModel dx="887" dy="670" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="850" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="er_cust" value="&lt;b&gt;Customer&lt;/b&gt;&lt;hr&gt;&lt;br&gt;&lt;u&gt;customer_id (PK)&lt;/u&gt;&lt;br&gt;full_name&lt;br&gt;date_of_birth&lt;br&gt;nationality&lt;br&gt;kyc_status&lt;br&gt;base_risk_score" style="shape=rectangle;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#ffffff;strokeColor=#000000;spacingLeft=10;spacingTop=10;spacingRight=10;" parent="1" vertex="1">
+                    <mxGeometry x="80" y="80" width="160" height="150" as="geometry"/>
+                </mxCell>
+                <mxCell id="er_acc" value="&lt;b&gt;Account&lt;/b&gt;&lt;hr&gt;&lt;br&gt;&lt;u&gt;account_id (PK)&lt;/u&gt;&lt;br&gt;customer_id (FK)&lt;br&gt;account_type&lt;br&gt;balance&lt;br&gt;currency&lt;br&gt;status" style="shape=rectangle;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#ffffff;strokeColor=#000000;spacingLeft=10;spacingTop=10;spacingRight=10;" parent="1" vertex="1">
+                    <mxGeometry x="80" y="320" width="160" height="160" as="geometry"/>
+                </mxCell>
+                <mxCell id="er_tx" value="&lt;b&gt;Transaction&lt;/b&gt;&lt;hr&gt;&lt;br&gt;&lt;u&gt;tx_id (PK)&lt;/u&gt;&lt;br&gt;sender_acc_id (FK)&lt;br&gt;receiver_acc_id (FK)&lt;br&gt;amount&lt;br&gt;tx_type&lt;br&gt;timestamp" style="shape=rectangle;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#ffffff;strokeColor=#000000;spacingLeft=10;spacingTop=10;spacingRight=10;" parent="1" vertex="1">
+                    <mxGeometry x="420" y="140" width="160" height="150" as="geometry"/>
+                </mxCell>
+                <mxCell id="er_wl" value="&lt;b&gt;Watchlist_Record&lt;/b&gt;&lt;hr&gt;&lt;br&gt;&lt;u&gt;watchlist_id (PK)&lt;/u&gt;&lt;br&gt;entity_name&lt;br&gt;aliases&lt;br&gt;sanction_list_name&lt;br&gt;update_date" style="shape=rectangle;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#ffffff;strokeColor=#000000;spacingLeft=10;spacingTop=10;spacingRight=10;" parent="1" vertex="1">
+                    <mxGeometry x="780" y="80" width="160" height="140" as="geometry"/>
+                </mxCell>
+                <mxCell id="er_match" value="&lt;b&gt;Screening_Match&lt;/b&gt;&lt;hr&gt;&lt;br&gt;&lt;u&gt;match_id (PK)&lt;/u&gt;&lt;br&gt;tx_id (FK)&lt;br&gt;watchlist_id (FK)&lt;br&gt;match_score&lt;br&gt;match_algorithm" style="shape=rectangle;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#ffffff;strokeColor=#000000;spacingLeft=10;spacingTop=10;spacingRight=10;" parent="1" vertex="1">
+                    <mxGeometry x="780" y="320" width="150" height="140" as="geometry"/>
+                </mxCell>
+                <mxCell id="er_alert" value="&lt;b&gt;Alert&lt;/b&gt;&lt;hr&gt;&lt;br&gt;&lt;u&gt;alert_id (PK)&lt;/u&gt;&lt;br&gt;tx_id (FK)&lt;br&gt;overall_risk_score&lt;br&gt;xai_explanation&lt;br&gt;status (Open/Closed)" style="shape=rectangle;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#ffffff;strokeColor=#000000;spacingLeft=10;spacingTop=10;spacingRight=10;" parent="1" vertex="1">
+                    <mxGeometry x="420" y="380" width="160" height="140" as="geometry"/>
+                </mxCell>
+                <mxCell id="er_sar" value="&lt;b&gt;Suspicious_Act_Report&lt;/b&gt;&lt;hr&gt;&lt;br&gt;&lt;u&gt;sar_id (PK)&lt;/u&gt;&lt;br&gt;alert_id (FK)&lt;br&gt;filed_by_officer&lt;br&gt;filing_date&lt;br&gt;fincen_reference" style="shape=rectangle;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#ffffff;strokeColor=#000000;spacingLeft=10;spacingTop=10;spacingRight=10;" parent="1" vertex="1">
+                    <mxGeometry x="650" y="540" width="160" height="140" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_cust_acc" value="Owns" style="endArrow=classic;startArrow=diamond;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="er_cust" target="er_acc" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_acc_tx" value="Originates / Receives" style="endArrow=classic;startArrow=diamond;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" parent="1" source="er_acc" target="er_tx" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_tx_alert" value="Generates" style="endArrow=classic;startArrow=diamond;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="er_tx" target="er_alert" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_alert_sar" value="Escalates To" style="endArrow=classic;startArrow=diamond;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0;entryY=0.5;exitDx=0;exitDy=0;" parent="1" source="er_alert" target="er_sar" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_tx_match" value="Screened Against" style="endArrow=classic;startArrow=diamond;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" parent="1" source="er_tx" target="er_match" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e_wl_match" value="Matched In" style="endArrow=classic;startArrow=diamond;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="er_wl" target="er_match" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

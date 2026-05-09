@@ -1,0 +1,70 @@
+<mxfile host="65bd71144e">
+    <diagram id="Old_System_Use_Case" name="Old System Use Case Diagram">
+        <mxGraphModel dx="2082" dy="893" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="Boundary" value="Current Zimbabwe AML Investigation System" style="swimlane;whiteSpace=wrap;html=1;startSize=30;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" parent="1" vertex="1">
+                    <mxGeometry x="230" y="190" width="370" height="570" as="geometry"/>
+                </mxCell>
+                <mxCell id="UC1" value="Submit STRs &amp; CTRs&#xa;via goAML" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#333333;" parent="Boundary" vertex="1">
+                    <mxGeometry x="100" y="60" width="160" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="UC2" value="Circumvent Detection&#xa;(Structuring / Smurfing)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;dashed=1;" parent="Boundary" vertex="1">
+                    <mxGeometry x="100" y="140" width="160" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="UC3" value="Manually Extract Data&#xa;from goAML" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#333333;" parent="Boundary" vertex="1">
+                    <mxGeometry x="120" y="220" width="160" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="UC4" value="Manually Cross-Reference&#xa;OFAC / UN Sanctions" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#333333;" parent="Boundary" vertex="1">
+                    <mxGeometry x="40" y="300" width="160" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="UC5" value="Perform Manual Adverse&#xa;Media Searches" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#333333;" parent="Boundary" vertex="1">
+                    <mxGeometry x="40" y="380" width="160" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="UC6" value="Initiate Proceedings&#xa;Reactively" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;" parent="Boundary" vertex="1">
+                    <mxGeometry x="30" y="465" width="160" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="Actor_Bank" value="Banks / FIs&#xa;(Rules-Based ATMs)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="100" y="310" width="40" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="Actor_Criminal" value="Sophisticated&#xa;Criminal" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="100" y="450" width="40" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="Actor_Investigator" value="AML Unit&#xa;Investigator" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="680" y="440" width="40" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="E1" style="edgeStyle=none;rounded=0;html=1;endArrow=none;strokeColor=#5B6770;" parent="1" source="Actor_Bank" target="UC1" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="E2" style="edgeStyle=none;rounded=0;html=1;endArrow=none;strokeColor=#5B6770;dashed=1;" parent="1" source="Actor_Criminal" target="UC2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="Note1" value="Exploits flat, rules-based&#xa;thresholds (e.g. &lt; $10k)" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.5;fillColor=#ffff88;strokeColor=#36393d;" parent="1" vertex="1">
+                    <mxGeometry x="50" y="580" width="150" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="E_Note1" style="edgeStyle=none;rounded=0;html=1;endArrow=none;dashed=1;strokeColor=#5B6770;" parent="1" source="Note1" target="UC2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="E3" style="edgeStyle=none;rounded=0;html=1;endArrow=none;strokeColor=#5B6770;" parent="1" source="Actor_Investigator" target="UC3" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="E4" style="edgeStyle=none;rounded=0;html=1;endArrow=none;strokeColor=#5B6770;" parent="1" source="Actor_Investigator" target="UC4" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="E5" style="edgeStyle=none;rounded=0;html=1;endArrow=none;strokeColor=#5B6770;" parent="1" source="Actor_Investigator" target="UC5" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="E6" style="edgeStyle=none;rounded=0;html=1;endArrow=none;strokeColor=#5B6770;" parent="1" source="Actor_Investigator" target="UC6" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="Note2" value="Post-Transfer Phase:&#xa;Triggered only after SAR is compiled" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.5;fillColor=#ffff88;strokeColor=#36393d;" parent="1" vertex="1">
+                    <mxGeometry x="640" y="660" width="150" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="E_Note2" style="edgeStyle=none;rounded=0;html=1;endArrow=none;dashed=1;strokeColor=#5B6770;" parent="1" source="Note2" target="UC6" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

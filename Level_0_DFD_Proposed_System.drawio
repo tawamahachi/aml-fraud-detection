@@ -1,0 +1,60 @@
+<mxfile host="65bd71144e">
+    <diagram id="Level0-DFD" name="Level 0 DFD - Proposed System">
+        <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                
+                <!-- Central Process (Circle) -->
+                <mxCell id="Sys" value="AML INTELLIGENCE&lt;br&gt;SYSTEM" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#ffffff;strokeColor=#000000;fontStyle=0;fontSize=14;" parent="1" vertex="1">
+                    <mxGeometry x="500" y="150" width="300" height="300" as="geometry"/>
+                </mxCell>
+                
+                <!-- External Entities (Left aligned) -->
+                <mxCell id="Bank" value="CORE BANKING&lt;br&gt;SYSTEM" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=0;fontSize=12;" parent="1" vertex="1">
+                    <mxGeometry x="80" y="170" width="160" height="60" as="geometry"/>
+                </mxCell>
+                
+                <mxCell id="Officer" value="COMPLIANCE&lt;br&gt;OFFICER" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=0;fontSize=12;" parent="1" vertex="1">
+                    <mxGeometry x="80" y="270" width="160" height="60" as="geometry"/>
+                </mxCell>
+                
+                <mxCell id="Sanctions" value="GLOBAL SANCTIONS&lt;br&gt;LISTS (OFAC, UN, EU)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=0;fontSize=12;" parent="1" vertex="1">
+                    <mxGeometry x="80" y="370" width="160" height="60" as="geometry"/>
+                </mxCell>
+
+                <!-- Flows for Bank -->
+                <mxCell id="flow_bank_out" value="Transaction Info" style="endArrow=open;endFill=0;html=1;endSize=8;strokeColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=none;entryX=0;entryY=0.1166;entryDx=0;entryDy=0;exitX=1;exitY=0.25;exitDx=0;exitDy=0;" parent="1" source="Bank" target="Sys" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="flow_bank_in" value="Integrated Risk Score" style="endArrow=open;endFill=0;html=1;endSize=8;strokeColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=none;entryX=1;entryY=0.75;entryDx=0;entryDy=0;exitX=0;exitY=0.2166;exitDx=0;exitDy=0;" parent="1" source="Sys" target="Bank" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <!-- Flows for Officer -->
+                <mxCell id="flow_officer_in" value="Review Alerts &amp;amp; Request Explanations" style="endArrow=open;endFill=0;html=1;endSize=8;strokeColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=none;entryX=0;entryY=0.45;entryDx=0;entryDy=0;exitX=1;exitY=0.25;exitDx=0;exitDy=0;" parent="1" source="Officer" target="Sys" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="flow_officer_out1" value="Threat Alerts &amp;amp; Fraud Classifications" style="endArrow=open;endFill=0;html=1;endSize=8;strokeColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=none;entryX=1;entryY=0.5;entryDx=0;entryDy=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;" parent="1" source="Sys" target="Officer" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="flow_officer_out2" value="Graph Visuals &amp;amp; XAI Reports" style="endArrow=open;endFill=0;html=1;endSize=8;strokeColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=none;entryX=1;entryY=0.75;entryDx=0;entryDy=0;exitX=0;exitY=0.55;exitDx=0;exitDy=0;" parent="1" source="Sys" target="Officer" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <!-- Flows for Sanctions -->
+                <mxCell id="flow_sanctions_out" value="Entity Check Requests" style="endArrow=open;endFill=0;html=1;endSize=8;strokeColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=none;entryX=0;entryY=0.7833;entryDx=0;entryDy=0;exitX=1;exitY=0.25;exitDx=0;exitDy=0;" parent="1" source="Sanctions" target="Sys" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+                <mxCell id="flow_sanctions_in" value="Watchlist Data (Exact &amp;amp; Fuzzy Matches)" style="endArrow=open;endFill=0;html=1;endSize=8;strokeColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=none;entryX=1;entryY=0.75;entryDx=0;entryDy=0;exitX=0;exitY=0.8833;exitDx=0;exitDy=0;" parent="1" source="Sys" target="Sanctions" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>
